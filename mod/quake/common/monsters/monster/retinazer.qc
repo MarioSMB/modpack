@@ -35,7 +35,7 @@ bool RetinazerCheckAttack(entity this)
 
 	traceline(spot1, spot2, false, this);
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 	{	// don't have a clear shot, so move to a side
 		if(this.attack_state != AS_SLIDING)
 		{

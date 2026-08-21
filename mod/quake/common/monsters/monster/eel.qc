@@ -102,7 +102,7 @@ void eel_melee(entity this)
 
 	traceline(this.origin, this.enemy.origin, false, this);
 
-	if(trace_ent != this.enemy)
+	if(trace_ent != this.enemy && trace_ent.owner.driving != this.enemy)
 		attackOK = false;       // don't have a clear shot
 	if(trace_inopen && trace_inwater)
 		attackOK = false;           // sight line crossed contents

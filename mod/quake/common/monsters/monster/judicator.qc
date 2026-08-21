@@ -1775,7 +1775,7 @@ bool JudgeCheckAttack(entity this)
 	if(trace_inopen && trace_inwater)
 		return false;			// sight line crossed contents
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 		return false;	// don't have a clear shot
 
 	if(this.jump_flag < time && infront(this, this.enemy))

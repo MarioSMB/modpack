@@ -1,0 +1,6 @@
+#pragma once
+
+#ifdef SVQC
+void TeleportPhysObject(entity obj, vector org, vector rot, float keep_velocity);
+void StartPhysObject(entity this);
+#endif

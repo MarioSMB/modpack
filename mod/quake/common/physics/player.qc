@@ -821,6 +821,14 @@ void PM_Main(entity this, float dt)
 	this.button_chat_old = PHYS_INPUT_BUTTON_BUTTON_CHAT(this);
 #endif
 
+	if(STAT(DRIVING, this))
+	{
+#ifdef SVQC
+		TryUpdateVehicle(this, dt);
+#endif
+		return;
+	}
+
 	if(this.move_movetype == MOVETYPE_NONE)
 		return;
 

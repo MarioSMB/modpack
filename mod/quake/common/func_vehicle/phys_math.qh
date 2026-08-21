@@ -1,0 +1,8 @@
+#pragma once
+
+float sign(float f);
+float MoveTowards(float current, float target, float maxDelta);
+float MoveTowardsAngle(float current, float target, float maxDelta);
+float invlerp(float a, float b, float v);
+float remap(float v, float ilow, float ihigh, float olow, float ohigh);
+vector SinCos_Trick(float num);

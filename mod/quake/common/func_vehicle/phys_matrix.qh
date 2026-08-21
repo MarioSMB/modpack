@@ -1,0 +1,16 @@
+#pragma once
+
+vector crossproduct(vector a, vector b);
+
+#ifdef SVQC
+void Matrix_RotateByAxisAngle(vector axis, float angle);
+void Matrix_TransposeMatrix();
+void Matrix_Multiply(vector m1forward, vector m1left, vector m1up, vector m2forward, vector m2left, vector m2up);
+vector Matrix_MultiplyPoint(vector v);
+void Matrix_Adjugate();
+float Matrix_Determinant();
+void Matrix_Inverse();
+void Matrix_CalculateObjectMatrix(entity obj);
+float AngleBetweenVectors(vector a, vector b, vector axis);
+vector RotateVectorAxisAngle(vector v, vector axis, float angle);
+#endif

@@ -2585,6 +2585,8 @@ void PlayerUseKey(entity this)
 		Tank_Eject(this, false);
 	else if(gametype == GAMETYPE_TD)
 		td_BuildMode_Toggle(this);
+	else // FIXME, can't enter vehicles in tower defence this way
+		Car_CheckAttach(this);
 }
 
 /*
@@ -2936,6 +2938,8 @@ void PlayerPostThink(entity this)
 	if(this.tank)
 		Tank_PlayerPostThink(this);
 
+	//TryUpdateVehicle(this);
+
 	earthquake_postthink(this); // !deathmatch?
 
 	if (autocvar_sv_maxidle > 0)
@@ -3013,6 +3017,8 @@ void PlayerPostThink(entity this)
 
 		if(STAT(CANNON, this))
 			{ /* do nothing */ }
+		else if(this.driving)
+			{ /* do nothing */ }
 		else if(this.tank)
 			Tank_WeaponFrame(this);
 		else if(STAT(TD_BUILDMODE, this))
@@ -3027,7 +3033,7 @@ void PlayerPostThink(entity this)
 			}
 		}
 
-		if(!this.tank && !this.clockwork)
+		if(!this.tank && !this.clockwork && !this.driving)
 			W_Passives(this);
 
 		GrappleHookFrame(this);

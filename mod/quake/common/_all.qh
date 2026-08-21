@@ -87,6 +87,7 @@ REGISTER_NET_TEMP(ENT_CLIENT_INIT)
 #include "turrets/_mod.qh"
 #include "td/_mod.qh"
 #include "jumpsdonewell/_mod.qh"
+#include "func_vehicle/_mod.qh"
 
 #ifdef CSQC
 #include "../common/triggers/trigger/viewloc.qh"

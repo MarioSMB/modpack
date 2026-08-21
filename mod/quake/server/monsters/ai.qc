@@ -860,7 +860,7 @@ bool visible(entity this, entity targ)
 	
 	if(trace_inopen && trace_inwater)
 		return false; // sight line crossed contents
-	if(trace_fraction == 1)
+	if(trace_fraction == 1 && trace_ent.owner.driving == targ)
 	{
 		this.visible_distance = vlen(spot2 - spot1);
 		return true;

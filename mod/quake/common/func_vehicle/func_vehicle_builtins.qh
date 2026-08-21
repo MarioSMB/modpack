@@ -1,0 +1,15 @@
+#pragma once
+
+#ifdef SVQC
+entity triton(entity this);
+
+entity hotrod(entity this);
+
+entity atv(entity this);
+
+entity bulldozer(entity this);
+
+entity forklift(entity this);
+
+entity apc(entity this);
+#endif

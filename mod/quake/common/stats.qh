@@ -267,6 +267,11 @@ REGISTER_STAT(SLIDE_ON, BOOL)
 REGISTER_STAT(CANNON, BOOL)
 
 #ifdef SVQC
+#include "func_vehicle/phys_defs.qh"
+#endif
+REGISTER_STAT(DRIVING, BOOL, (this.driving) ? true : false)
+
+#ifdef SVQC
 #include "../server/horde.qh"
 #endif
 REGISTER_STAT(KEYS_SILVER, INT, keys_silver)

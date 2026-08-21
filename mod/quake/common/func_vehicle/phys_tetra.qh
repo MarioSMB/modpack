@@ -1,0 +1,22 @@
+#pragma once
+
+#ifdef SVQC
+vector maxvec(vector v1, vector v2);
+vector minvec(vector v1, vector v2);
+float GetTetraVolumeSextupled(entity tetra, float islocal);
+entity Tetrahedron_Circumcenter(entity a, entity b, entity c, entity d);
+entity SuperTetra(entity obj);
+void UpdateSupportTriangles(entity tetra, entity sup);
+float ContainsTriangle(entity tetra, entity tri);
+float SharesVertex(entity tetra1, entity tetra2);
+entity AddEntityToSupportList(entity list_pointer, string name);
+void GenerateTetrasForParticle(entity obj, entity e, entity bad_tetra_list, entity volume_list, entity support_triangles, entity super_tetra);
+void CleanUpOuterTetrasAndSupports(entity obj);
+void ThinkGenerateTetras(entity this);
+void GenerateTetrahedrons(entity obj);
+bool CheckIfStickExists(entity p1, entity p2, entity sticklist);
+entity AddStick(entity p1, entity p2, entity obj);
+void GenerateSticksForTetra(entity tetra, entity obj);
+void ThinkGenerateSticks(entity this);
+void GenerateSticksFromTetrahedrons(entity obj);
+#endif

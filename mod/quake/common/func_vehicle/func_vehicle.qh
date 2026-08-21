@@ -1,0 +1,36 @@
+#pragma once
+
+#ifdef SVQC
+.entity frontright, frontleft, backright, backleft;
+.entity gun, driver;
+
+.float max_forward_speed;
+.float max_reverse_speed;
+.float max_roll_speed;
+
+.float accelerate_forward;
+.float accelerate_reverse;
+.float accelerate_roll;
+
+.float max_turn;
+.float turn_speed;
+
+.vector autolevel_force;
+.vector autolevel_maxangle;
+
+const int VEHICLE_NO_ROOF = 1;
+const int VEHICLE_PERMANENT_GUN = 2;
+const int VEHICLE_TANK = 4;
+
+void Spin_Tires(entity this);
+
+vector Car_SpringyOrigin(entity this);
+
+void Car_CheckAttach(entity this);
+
+void Car_AttachToVehicle(entity ply, entity car);
+
+void TryUpdateVehicle(entity this, float dt);
+
+void StartFuncVehicle(entity this);
+#endif
