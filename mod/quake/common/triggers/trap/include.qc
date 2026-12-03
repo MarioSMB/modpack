@@ -3,6 +3,7 @@
 #include "buzzsaw.qc"
 #include "gravity_well.qc"
 #include "lightning.qc"
+#include "pendulum.qc"
 #include "pinhead.qc"
 #include "spike_mine.qc"
 #include "spikeshooter.qc"

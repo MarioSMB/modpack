@@ -1,7 +1,5 @@
 #ifdef SVQC
 
-const int ENT_STARTOFF = 64;	// Global spawnflags setting
-
 const int FUNC_SKILLSTARTOPEN = 1;	// Reverse setup for lighting issues
 const int FUNC_SKILLCHAOSMODE = 2;	// Check for chaos setup instead of skill
 const int FUNC_SKILLSTARTDIS = 32;	// Pillar starts in disabled state

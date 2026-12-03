@@ -33,6 +33,9 @@ const int SPAWN_ALT_TARG = 16384;	// fire the four target keys at different time
 
 const int START_OFF = BIT(0);
 
+// Arcane Dimensions entity state system
+const int ENT_STARTOFF = 64;	// Global spawnflags setting
+
 .float save_nextthink;
 
 .bool target_random;
