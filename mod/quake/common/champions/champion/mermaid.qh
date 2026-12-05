@@ -96,5 +96,4 @@ REGISTER_CHAMPION(Mermaid, NEW(Mermaid));
 
 #ifdef SVQC
 .float mermaid_bubble_time;
-.bool mermaid_cannon;
 #endif

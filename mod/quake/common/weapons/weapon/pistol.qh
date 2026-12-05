@@ -11,7 +11,7 @@ CLASS(Pistol, Weapon)
 /* crosshair */ ATTRIB(Pistol, w_crosshair_color, vector, '0.5 0.25 0');
 /* wepimg    */ ATTRIB(Pistol, model2, string, "pistol");
 /* refname   */ ATTRIB(Pistol, netname, string, "pistol");
-/* wepname   */ ATTRIB(Pistol, m_name, string, _("Pistol"));
+/* wepname   */ ATTRIB(Pistol, m_name, string, TR("Pistol"));
 /* framerate */ ATTRIB(Pistol, m_delta, float, 0.05);
 
 ENDCLASS(Pistol)

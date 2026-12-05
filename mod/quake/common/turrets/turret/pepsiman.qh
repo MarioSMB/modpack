@@ -13,7 +13,7 @@ CLASS(PepsimanVendingMachine, Turret)
 /* head_model */ ATTRIB(PepsimanVendingMachine, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(PepsimanVendingMachine, netname, string, "vendingmachine");
-/* fullname   */ ATTRIB(PepsimanVendingMachine, m_name, string, _("Vending Machine"));
+/* fullname   */ ATTRIB(PepsimanVendingMachine, m_name, string, TR("Vending Machine"));
 /* description*/ ATTRIB(PepsimanVendingMachine, m_description, string, "Dispenses soda cans that roll through enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(PepsimanVendingMachine, impulse, int, 0);

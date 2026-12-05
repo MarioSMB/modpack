@@ -20,7 +20,7 @@ CLASS(Squeaker, Weapon)
 /* crosshair */ ATTRIB(Squeaker, w_crosshair_color, vector, '0.6 1 0.07');
 /* wepimg    */ ATTRIB(Squeaker, model2, string, "squeaker");
 /* refname   */ ATTRIB(Squeaker, netname, string, "squeaker");
-/* wepname   */ ATTRIB(Squeaker, m_name, string, _("Squeaker"));
+/* wepname   */ ATTRIB(Squeaker, m_name, string, TR("Squeaker"));
 
 ENDCLASS(Squeaker)
 REGISTER_WEAPON(SQUEAKER, NEW(Squeaker));

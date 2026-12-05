@@ -46,7 +46,9 @@ string getWrappedLine_remaining;
 string getWrappedLine(float w, vector theFontSize, textLengthUpToWidth_widthFunction_t tw);
 string getWrappedLineLen(float w, textLengthUpToLength_lenFunction_t tw);
 
+#ifdef CSQC
 string translate_key(string key);
+#endif
 
 vector decompressShortVector(float data);
 float compressShortVector(vector vec);

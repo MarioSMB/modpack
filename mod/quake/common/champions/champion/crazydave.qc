@@ -75,16 +75,16 @@ METHOD(CrazyDave, m_playerspawn, void(Champions this, entity actor))
 METHOD(CrazyDave, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_CrazyDave_Cannon_Launch, ATTN_NORM);
-	actor.crazydave_cannon = true;
+	actor.cannon_fired = true;
 	CrazyDave_reset(actor);
 }
 
 METHOD(CrazyDave, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.crazydave_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_CrazyDave_Cannon_Land, ATTN_NORM);
-	actor.crazydave_cannon = false;
+	actor.cannon_fired = false;
 	CrazyDave_reset(actor);
 	return false;
 }

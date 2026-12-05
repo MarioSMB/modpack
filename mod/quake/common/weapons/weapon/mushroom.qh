@@ -18,7 +18,7 @@ CLASS(Mushroom, Weapon)
 /* crosshair */ ATTRIB(Mushroom, w_crosshair_color, vector, '0.25 1 0.25');
 /* wepimg    */ ATTRIB(Mushroom, model2, string, "mushroom");
 /* refname   */ ATTRIB(Mushroom, netname, string, "mushroom");
-/* wepname   */ ATTRIB(Mushroom, m_name, string, _("Mushroom"));
+/* wepname   */ ATTRIB(Mushroom, m_name, string, TR("Mushroom"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Mushroom, m_musicnote, Sound, SND_MUSHROOM_MUSICNOTE);
 #endif

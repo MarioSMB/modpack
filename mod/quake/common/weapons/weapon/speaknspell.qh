@@ -15,7 +15,7 @@ CLASS(SpeakNSpell, Weapon)
 /* crosshair */ ATTRIB(SpeakNSpell, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(SpeakNSpell, model2, string, "speaknspell");
 /* refname   */ ATTRIB(SpeakNSpell, netname, string, "speaknspell");
-/* wepname   */ ATTRIB(SpeakNSpell, m_name, string, _("Speak & Spell"));
+/* wepname   */ ATTRIB(SpeakNSpell, m_name, string, TR("Speak & Spell"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(SpeakNSpell, m_musicnote, Sound, SND_SPEAKNSPELL_MUSICNOTE);
 #endif

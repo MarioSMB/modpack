@@ -483,42 +483,28 @@ void Gremlin_FlipTouch(entity this, entity toucher);
 void Gremlin_Melee(entity this, float side);
 void Gremlin_Gorge(entity this, float side);
 
-void gremlin_stand1(entity this);
-void gremlin_stand17(entity this) { set_animofs(this, anim_gremlin_stand, 17, gremlin_stand1); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand16(entity this) { set_animofs(this, anim_gremlin_stand, 16, gremlin_stand17); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand15(entity this) { set_animofs(this, anim_gremlin_stand, 15, gremlin_stand16); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand14(entity this) { set_animofs(this, anim_gremlin_stand, 14, gremlin_stand15); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand13(entity this) { set_animofs(this, anim_gremlin_stand, 13, gremlin_stand14); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand12(entity this) { set_animofs(this, anim_gremlin_stand, 12, gremlin_stand13); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand11(entity this) { set_animofs(this, anim_gremlin_stand, 11, gremlin_stand12); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand10(entity this) { set_animofs(this, anim_gremlin_stand, 10, gremlin_stand11); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand9(entity this) { set_animofs(this, anim_gremlin_stand, 9, gremlin_stand10); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand8(entity this) { set_animofs(this, anim_gremlin_stand, 8, gremlin_stand9); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand7(entity this) { set_animofs(this, anim_gremlin_stand, 7, gremlin_stand8); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand6(entity this) { set_animofs(this, anim_gremlin_stand, 6, gremlin_stand7); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand5(entity this) { set_animofs(this, anim_gremlin_stand, 5, gremlin_stand6); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand4(entity this) { set_animofs(this, anim_gremlin_stand, 4, gremlin_stand5); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand3(entity this) { set_animofs(this, anim_gremlin_stand, 3, gremlin_stand4); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand2(entity this) { set_animofs(this, anim_gremlin_stand, 2, gremlin_stand3); gremlin_stand(this); this.nextthink = time + 0.2; }
-void gremlin_stand1(entity this) { set_animofs(this, anim_gremlin_stand, 1, gremlin_stand2); gremlin_stand(this); this.nextthink = time + 0.2; }
+void gremlin_stand1(entity this)
+{
+	monster_animate(this, anim_gremlin_stand, 17, gremlin_stand1, gremlin_stand1);
 
-void gremlin_walk1(entity this);
-void gremlin_walk12(entity this) { set_animofs(this, anim_gremlin_walk, 12, gremlin_walk1); gremlin_walk(this, 8); }
-void gremlin_walk11(entity this) { set_animofs(this, anim_gremlin_walk, 11, gremlin_walk12); gremlin_walk(this, 8); }
-void gremlin_walk10(entity this) { set_animofs(this, anim_gremlin_walk, 10, gremlin_walk11); gremlin_walk(this, 8); }
-void gremlin_walk9(entity this) { set_animofs(this, anim_gremlin_walk, 9, gremlin_walk10); gremlin_walk(this, 8); }
-void gremlin_walk8(entity this) { set_animofs(this, anim_gremlin_walk, 8, gremlin_walk9); gremlin_walk(this, 8); }
-void gremlin_walk7(entity this) { set_animofs(this, anim_gremlin_walk, 7, gremlin_walk8); gremlin_walk(this, 8); }
-void gremlin_walk6(entity this) { set_animofs(this, anim_gremlin_walk, 6, gremlin_walk7); gremlin_walk(this, 8); }
-void gremlin_walk5(entity this) { set_animofs(this, anim_gremlin_walk, 5, gremlin_walk6); gremlin_walk(this, 8); }
-void gremlin_walk4(entity this) { set_animofs(this, anim_gremlin_walk, 4, gremlin_walk5); gremlin_walk(this, 8); }
-void gremlin_walk3(entity this) { set_animofs(this, anim_gremlin_walk, 3, gremlin_walk4); gremlin_walk(this, 8); }
-void gremlin_walk2(entity this) { set_animofs(this, anim_gremlin_walk, 2, gremlin_walk3); gremlin_walk(this, 8); }
+	gremlin_stand(this);
+	this.nextthink = time + 0.2;
+}
+
 void gremlin_walk1(entity this)
 {
-	set_animofs(this, anim_gremlin_walk, 1, gremlin_walk2);
-	if(random() < 0.1)
-		_sound(this, CH_VOICE, "grem/idle.wav", 1, ATTN_IDLE);
+	monster_animate(this, anim_gremlin_walk, 12, gremlin_walk1, gremlin_walk1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			if(random() < 0.1)
+				_sound(this, CH_VOICE, "grem/idle.wav", 1, ATTN_IDLE);
+			break;
+		}
+	}
+
 	gremlin_walk(this, 8);
 }
 

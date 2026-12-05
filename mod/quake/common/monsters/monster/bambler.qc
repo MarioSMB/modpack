@@ -27,30 +27,40 @@ void bam_stand1(entity this)
 	ai_stand(this);	
 }
 
-void bam_walk1(entity this);
-void bam_walk12(entity this)
+void bam_walk1(entity this)
 {
-	set_animofs(this, anim_bam_walk, 12, bam_walk1);
-	ai_walk(this, 7);
-	if(random() > 0.8)
+	monster_animate(this, anim_bam_walk, 12, bam_walk1, bam_walk1);
+
+	float mspeed = 10;
+	switch(this.walkframe + 1)
 	{
-		if(this.spawnflags & MON_BAMBLER_ELMO)
-			_sound(this, CH_VOICE, "bambler/elmo_idle.wav", 1, ATTN_NORM);
-		else
-			_sound(this, CH_VOICE, "bambler/sidle.wav", 1, ATTN_IDLE);
+		case 1: mspeed = 10; break;
+		case 2: mspeed = 9; break;
+		case 3: mspeed = 9; break;
+		case 4: mspeed = 5; break;
+		case 5: mspeed = 6; break;
+		case 6: mspeed = 12; break;
+		case 7: mspeed = 8; break;
+		case 8: mspeed = 3; break;
+		case 9: mspeed = 13; break;
+		case 10: mspeed = 9; break;
+		case 11: mspeed = 7; break;
+		case 12:
+		{
+			mspeed = 7;
+			if(random() > 0.8)
+			{
+				if(this.spawnflags & MON_BAMBLER_ELMO)
+					_sound(this, CH_VOICE, "bambler/elmo_idle.wav", 1, ATTN_NORM);
+				else
+					_sound(this, CH_VOICE, "bambler/sidle.wav", 1, ATTN_IDLE);
+			}
+			break;
+		}
 	}
+
+	ai_walk(this, mspeed);
 }
-void bam_walk11(entity this) { set_animofs(this, anim_bam_walk, 11, bam_walk12); ai_walk(this, 7); }
-void bam_walk10(entity this) { set_animofs(this, anim_bam_walk, 10, bam_walk11); ai_walk(this, 9); }
-void bam_walk9(entity this) { set_animofs(this, anim_bam_walk, 9, bam_walk10); ai_walk(this, 13); }
-void bam_walk8(entity this) { set_animofs(this, anim_bam_walk, 8, bam_walk9); ai_walk(this, 3); }
-void bam_walk7(entity this) { set_animofs(this, anim_bam_walk, 7, bam_walk8); ai_walk(this, 8); }
-void bam_walk6(entity this) { set_animofs(this, anim_bam_walk, 6, bam_walk7); ai_walk(this, 12); }
-void bam_walk5(entity this) { set_animofs(this, anim_bam_walk, 5, bam_walk6); ai_walk(this, 6); }
-void bam_walk4(entity this) { set_animofs(this, anim_bam_walk, 4, bam_walk5); ai_walk(this, 5); }
-void bam_walk3(entity this) { set_animofs(this, anim_bam_walk, 3, bam_walk4); ai_walk(this, 9); }
-void bam_walk2(entity this) { set_animofs(this, anim_bam_walk, 2, bam_walk3); ai_walk(this, 9); }
-void bam_walk1(entity this) { set_animofs(this, anim_bam_walk, 1, bam_walk2); ai_walk(this, 10); }
 
 void bam_run1(entity this);
 void bam_run6(entity this)
@@ -135,57 +145,52 @@ void bamClaw(entity this, float side)
 	}
 }
 
-void bam_swingl9(entity this)
-{
-	set_animofs(this, anim_bam_swingl, 9, bam_run1); 
-	ai_charge(this, 8);
-	if(random()<0.5)
-		setthink(this, bam_swingr1);
-}
-void bam_swingl8(entity this) { set_animofs(this, anim_bam_swingl, 8, bam_swingl9); ai_charge(this, 4); }
-void bam_swingl7(entity this)
-{
-	set_animofs(this, anim_bam_swingl, 7, bam_swingl8);
-	ai_charge(this, 5);
-	bamClaw(this, 250);
-}
-void bam_swingl6(entity this) { set_animofs(this, anim_bam_swingl, 6, bam_swingl7); ai_charge(this, 9); }
-void bam_swingl5(entity this) { set_animofs(this, anim_bam_swingl, 5, bam_swingl6); ai_charge(this, 7); }
-void bam_swingl4(entity this) { set_animofs(this, anim_bam_swingl, 4, bam_swingl5); ai_charge(this, 3); }
-void bam_swingl3(entity this) { set_animofs(this, anim_bam_swingl, 3, bam_swingl4); ai_charge(this, 7); }
-void bam_swingl2(entity this) { set_animofs(this, anim_bam_swingl, 2, bam_swingl3); ai_charge(this, 3); }
 void bam_swingl1(entity this)
 {
-	set_animofs(this, anim_bam_swingl, 1, bam_swingl2); 
-	_sound(this, CH_VOICE, "bambler/melee2.wav", 1, ATTN_NORM);
-	ai_charge(this, 5);
+	monster_animate(this, anim_bam_swingl, 9, bam_swingl1, bam_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: _sound(this, CH_VOICE, "bambler/melee2.wav", 1, ATTN_NORM); ai_charge(this, 5); break;
+		case 2: ai_charge(this, 3); break;
+		case 3: ai_charge(this, 7); break;
+		case 4: ai_charge(this, 3); break;
+		case 5: ai_charge(this, 7); break;
+		case 6: ai_charge(this, 9); break;
+		case 7: ai_charge(this, 5); bamClaw(this, 250); break;
+		case 8: ai_charge(this, 4); break;
+		case 9:
+		{
+			ai_charge(this, 8);
+			if(random() < 0.5)
+				setthink(this, bam_swingr1);
+			break;
+		}
+	}
 }
 
-void bam_swingr9(entity this)
-{
-	set_animofs(this, anim_bam_swingr, 9, bam_run1);
-	//ai_charge(this, 1);
-	ai_charge(this, 10);
-	if(random() < 0.5)
-		setthink(this, bam_swingl1);
-}
-void bam_swingr8(entity this) { set_animofs(this, anim_bam_swingr, 8, bam_swingr9); ai_charge(this, 3); }
-void bam_swingr7(entity this)
-{
-	set_animofs(this, anim_bam_swingr, 7, bam_swingr8);
-	ai_charge(this, 6);
-	bamClaw(this, -250);
-}
-void bam_swingr6(entity this) { set_animofs(this, anim_bam_swingr, 6, bam_swingr7); ai_charge(this, 6); }
-void bam_swingr5(entity this) { set_animofs(this, anim_bam_swingr, 5, bam_swingr6); ai_charge(this, 3); }
-void bam_swingr4(entity this) { set_animofs(this, anim_bam_swingr, 4, bam_swingr5); ai_charge(this, 7); }
-void bam_swingr3(entity this) { set_animofs(this, anim_bam_swingr, 3, bam_swingr4); ai_charge(this, 14); }
-void bam_swingr2(entity this) { set_animofs(this, anim_bam_swingr, 2, bam_swingr3); ai_charge(this, 8); }
 void bam_swingr1(entity this)
 {
-	set_animofs(this, anim_bam_swingr, 1, bam_swingr2); 
-	_sound(this, CH_VOICE, "bambler/melee1.wav", 1, ATTN_NORM);
-	ai_charge(this, 1);
+	monster_animate(this, anim_bam_swingr, 9, bam_swingr1, bam_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: _sound(this, CH_VOICE, "bambler/melee1.wav", 1, ATTN_NORM); ai_charge(this, 1); break;
+		case 2: ai_charge(this, 8); break;
+		case 3: ai_charge(this, 14); break;
+		case 4: ai_charge(this, 7); break;
+		case 5: ai_charge(this, 3); break;
+		case 6: ai_charge(this, 6); break;
+		case 7: ai_charge(this, 6); bamClaw(this, -250); break;
+		case 8: ai_charge(this, 3); break;
+		case 9:
+		{
+			ai_charge(this, 10);
+			if(random() < 0.5)
+				setthink(this, bam_swingl1);
+			break;
+		}
+	}
 }
 
 void bam_melee(entity this)
@@ -202,12 +207,10 @@ void bam_melee(entity this)
 
 //============================================================================
 
-void bam_pain6(entity this) { set_animofs(this, anim_bam_pain, 6, bam_run1); }
-void bam_pain5(entity this) { set_animofs(this, anim_bam_pain, 5, bam_pain6); }
-void bam_pain4(entity this) { set_animofs(this, anim_bam_pain, 4, bam_pain5); }
-void bam_pain3(entity this) { set_animofs(this, anim_bam_pain, 3, bam_pain4); }
-void bam_pain2(entity this) { set_animofs(this, anim_bam_pain, 2, bam_pain3); }
-void bam_pain1(entity this) { set_animofs(this, anim_bam_pain, 1, bam_pain2); }
+void bam_pain1(entity this)
+{
+	monster_animate(this, anim_bam_pain, 6, bam_pain1, bam_run1);
+}
 
 void bam_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -234,22 +237,10 @@ void bam_pain(entity this, entity attacker, float damage, int deathtype)
 
 //============================================================================
 
-
-void bam_death11(entity this)
+void bam_death1(entity this)
 {
-	set_animofs(this, anim_bam_death, 11, bam_death11);
-	CorpseThink(this);
+	monster_animate(this, anim_bam_death, 11, bam_death1, CorpseThink);
 }
-void bam_death10(entity this) { set_animofs(this, anim_bam_death, 10, bam_death11); }
-void bam_death9(entity this) { set_animofs(this, anim_bam_death, 9, bam_death10); }
-void bam_death8(entity this) { set_animofs(this, anim_bam_death, 8, bam_death9); }
-void bam_death7(entity this) { set_animofs(this, anim_bam_death, 7, bam_death8); }
-void bam_death6(entity this) { set_animofs(this, anim_bam_death, 6, bam_death7); }
-void bam_death5(entity this) { set_animofs(this, anim_bam_death, 5, bam_death6); }
-void bam_death4(entity this) { set_animofs(this, anim_bam_death, 4, bam_death5); }
-void bam_death3(entity this) { set_animofs(this, anim_bam_death, 3, bam_death4); }
-void bam_death2(entity this) { set_animofs(this, anim_bam_death, 2, bam_death3); }
-void bam_death1(entity this) { set_animofs(this, anim_bam_death, 1, bam_death2); this.solid = SOLID_NOT; }
 
 void bam_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -273,6 +264,7 @@ void bam_die(entity this, entity inflictor, entity attacker, int deathtype)
 	}
 
 // regular death
+	this.solid = SOLID_NOT;
 	if(this.spawnflags & MON_BAMBLER_ELMO)
 		_sound(this, CH_VOICE, "bambler/elmo_die.wav", 1, ATTN_NORM);
 	else

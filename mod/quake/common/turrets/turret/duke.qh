@@ -13,7 +13,7 @@ CLASS(DukeFlakCannon, Turret)
 /* head_model */ ATTRIB(DukeFlakCannon, head_model, string, "progs/tur_flakcannon.iqm");
 #endif
 /* netname    */ ATTRIB(DukeFlakCannon, netname, string, "flakcannon");
-/* fullname   */ ATTRIB(DukeFlakCannon, m_name, string, _("Flak Cannon"));
+/* fullname   */ ATTRIB(DukeFlakCannon, m_name, string, TR("Flak Cannon"));
 /* description*/ ATTRIB(DukeFlakCannon, m_description, string, "Fires a long range missile that explodes");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DukeFlakCannon, impulse, int, 0);
@@ -71,7 +71,7 @@ CLASS(DukeTwinGun, Turret)
 /* head_model */ ATTRIB(DukeTwinGun, head_model, string, "progs/tur_twingun.iqm");
 #endif
 /* netname    */ ATTRIB(DukeTwinGun, netname, string, "twingun");
-/* fullname   */ ATTRIB(DukeTwinGun, m_name, string, _("Twin Gun"));
+/* fullname   */ ATTRIB(DukeTwinGun, m_name, string, TR("Twin Gun"));
 /* description*/ ATTRIB(DukeTwinGun, m_description, string, "Rapidly shoots nearby enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DukeTwinGun, impulse, int, 1);
@@ -129,7 +129,7 @@ CLASS(DukeRocketLauncher, Turret)
 /* head_model */ ATTRIB(DukeRocketLauncher, head_model, string, "progs/tur_rocketlauncher.iqm");
 #endif
 /* netname    */ ATTRIB(DukeRocketLauncher, netname, string, "rocketlauncher");
-/* fullname   */ ATTRIB(DukeRocketLauncher, m_name, string, _("Rocket Launcher"));
+/* fullname   */ ATTRIB(DukeRocketLauncher, m_name, string, TR("Rocket Launcher"));
 /* description*/ ATTRIB(DukeRocketLauncher, m_description, string, "Launches a powerful rocket");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DukeRocketLauncher, impulse, int, 2);

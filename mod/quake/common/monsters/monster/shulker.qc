@@ -239,32 +239,8 @@ void shulker_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void shulker_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void shulker_die7(entity this) { set_anim(this, this.walkframe, shulker_vanish); this.nextthink = time + 0.7; this.angles_z = 90; }
-void shulker_die6(entity this) { set_anim(this, this.walkframe, shulker_die7); this.angles_z = 90; }
-void shulker_die5(entity this) { set_anim(this, this.walkframe, shulker_die6); this.angles_z = 75; }
-void shulker_die4(entity this) { set_anim(this, this.walkframe, shulker_die5); this.angles_z = 60; }
-void shulker_die3(entity this) { set_anim(this, this.walkframe, shulker_die4); this.angles_z = 45; }
-void shulker_die2(entity this) { set_anim(this, this.walkframe, shulker_die3); this.angles_z = 30; }
-void shulker_die1(entity this) { set_anim(this, this.walkframe, shulker_die2); this.solid = SOLID_NOT; this.angles_z = 15; }
-
 void shulker_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
-	float r = random();
-	if(r < 0.25)
-		_sound(this, CH_VOICE, "shulker/death1.wav", 1, ATTN_NORM);
-	else if(r < 0.50)
-		_sound(this, CH_VOICE, "shulker/death2.wav", 1, ATTN_NORM);
-	else if(r < 0.75)
-		_sound(this, CH_VOICE, "shulker/death3.wav", 1, ATTN_NORM);
-	else
-		_sound(this, CH_VOICE, "shulker/death4.wav", 1, ATTN_NORM);
-
 	int killed_type = Death_SpecialType(this, inflictor, attacker, deathtype);
 	switch(killed_type)
 	{
@@ -278,9 +254,18 @@ void shulker_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	this.colormod = '1 0.6 0.6';
-	this.angles_z = 0;
-	shulker_die1(this);
+	float r = random();
+	if(r < 0.25)
+		_sound(this, CH_VOICE, "shulker/death1.wav", 1, ATTN_NORM);
+	else if(r < 0.50)
+		_sound(this, CH_VOICE, "shulker/death2.wav", 1, ATTN_NORM);
+	else if(r < 0.75)
+		_sound(this, CH_VOICE, "shulker/death3.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "shulker/death4.wav", 1, ATTN_NORM);
+
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 /*QUAKED monster_shulker (1 0 0) (-16 -16 -24) (16 16 40) Ambush

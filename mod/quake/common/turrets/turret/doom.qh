@@ -13,7 +13,7 @@ CLASS(DoomConcreteBarrier, Turret)
 /* head_model */ ATTRIB(DoomConcreteBarrier, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(DoomConcreteBarrier, netname, string, "concretebarrier");
-/* fullname   */ ATTRIB(DoomConcreteBarrier, m_name, string, _("Concrete Barrier"));
+/* fullname   */ ATTRIB(DoomConcreteBarrier, m_name, string, TR("Concrete Barrier"));
 /* description*/ ATTRIB(DoomConcreteBarrier, m_description, string, "Armored wall that blocks monsters paths");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DoomConcreteBarrier, impulse, int, 0);
@@ -39,7 +39,7 @@ CLASS(DoomAutoMachineGun, Turret)
 /* head_model */ ATTRIB(DoomAutoMachineGun, head_model, string, "progs/tur_automg.mdl");
 #endif
 /* netname    */ ATTRIB(DoomAutoMachineGun, netname, string, "automg");
-/* fullname   */ ATTRIB(DoomAutoMachineGun, m_name, string, _("Auto MachineGun"));
+/* fullname   */ ATTRIB(DoomAutoMachineGun, m_name, string, TR("Auto MachineGun"));
 /* description*/ ATTRIB(DoomAutoMachineGun, m_description, string, "Blasts multiple high velocity rounds at enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DoomAutoMachineGun, impulse, int, 1);
@@ -97,7 +97,7 @@ CLASS(DoomPhaser, Turret)
 /* head_model */ ATTRIB(DoomPhaser, head_model, string, "progs/tur_phaser.mdl");
 #endif
 /* netname    */ ATTRIB(DoomPhaser, netname, string, "phaser");
-/* fullname   */ ATTRIB(DoomPhaser, m_name, string, _("Phaser"));
+/* fullname   */ ATTRIB(DoomPhaser, m_name, string, TR("Phaser"));
 /* description*/ ATTRIB(DoomPhaser, m_description, string, "Fires a wide-range laser at enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DoomPhaser, impulse, int, 2);
@@ -161,7 +161,7 @@ CLASS(DoomCoil, Turret)
 /* head_model */ ATTRIB(DoomCoil, head_model, string, "progs/tur_coil.mdl");
 #endif
 /* netname    */ ATTRIB(DoomCoil, netname, string, "coil");
-/* fullname   */ ATTRIB(DoomCoil, m_name, string, _("Coil"));
+/* fullname   */ ATTRIB(DoomCoil, m_name, string, TR("Coil"));
 /* description*/ ATTRIB(DoomCoil, m_description, string, "Zaps nearby enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DoomCoil, impulse, int, 3);

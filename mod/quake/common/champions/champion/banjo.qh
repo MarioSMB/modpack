@@ -97,7 +97,6 @@ REGISTER_CHAMPION(BanjoKazooie, NEW(BanjoKazooie));
 #endif
 
 #ifdef SVQC
-.bool banjo_cannon;
 .bool banjo_landed;
 .float banjo_sigilsound;
 #endif

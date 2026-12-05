@@ -11,7 +11,7 @@ CLASS(CoconutGun, Weapon)
 /* crosshair */ ATTRIB(CoconutGun, w_crosshair_color, vector, '1 0.75 0');
 /* wepimg    */ ATTRIB(CoconutGun, model2, string, "coconutgun");
 /* refname   */ ATTRIB(CoconutGun, netname, string, "coconutgun");
-/* wepname   */ ATTRIB(CoconutGun, m_name, string, _("Coconut Gun"));
+/* wepname   */ ATTRIB(CoconutGun, m_name, string, TR("Coconut Gun"));
 
 ENDCLASS(CoconutGun)
 REGISTER_WEAPON(COCONUTGUN, NEW(CoconutGun));

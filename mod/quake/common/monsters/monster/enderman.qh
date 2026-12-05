@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_ENDERMAN,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was displaced by an Enderman"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_ENDERMAN,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was displaced by an Enderman"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_ENDERMAN,               1,  NULL,           INFO_DEATH_SELF_MON_ENDERMAN,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_ENDERMAN,           DEATH_SELF_MON_ENDERMAN,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Enderman, Monster)
     ATTRIB(Enderman, m_model, Model, MDL_MON_ENDERMAN);
 #endif
     ATTRIB(Enderman, netname, string, "enderman");
-    ATTRIB(Enderman, m_name, string, _("Enderman"));
+    ATTRIB(Enderman, m_name, string, TR("Enderman"));
 ENDCLASS(Enderman)
 
 REGISTER_MONSTER(ENDERMAN, NEW(Enderman));

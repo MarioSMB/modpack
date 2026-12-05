@@ -140,34 +140,6 @@ void creeper_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void creeper_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void creeper_die21(entity this) { set_animofs(this, anim_creeper_death, 21, creeper_vanish); this.nextthink = time + 0.7; }
-void creeper_die20(entity this) { set_animofs(this, anim_creeper_death, 20, creeper_die21); this.nextthink = time + 0.05; }
-void creeper_die19(entity this) { set_animofs(this, anim_creeper_death, 19, creeper_die20); this.nextthink = time + 0.05; }
-void creeper_die18(entity this) { set_animofs(this, anim_creeper_death, 18, creeper_die19); this.nextthink = time + 0.05; }
-void creeper_die17(entity this) { set_animofs(this, anim_creeper_death, 17, creeper_die18); this.nextthink = time + 0.05; }
-void creeper_die16(entity this) { set_animofs(this, anim_creeper_death, 16, creeper_die17); this.nextthink = time + 0.05; }
-void creeper_die15(entity this) { set_animofs(this, anim_creeper_death, 15, creeper_die16); this.nextthink = time + 0.05; }
-void creeper_die14(entity this) { set_animofs(this, anim_creeper_death, 14, creeper_die15); this.nextthink = time + 0.05; }
-void creeper_die13(entity this) { set_animofs(this, anim_creeper_death, 13, creeper_die14); this.nextthink = time + 0.05; }
-void creeper_die12(entity this) { set_animofs(this, anim_creeper_death, 12, creeper_die13); this.nextthink = time + 0.05; }
-void creeper_die11(entity this) { set_animofs(this, anim_creeper_death, 11, creeper_die12); this.nextthink = time + 0.05; }
-void creeper_die10(entity this) { set_animofs(this, anim_creeper_death, 10, creeper_die11); this.nextthink = time + 0.05; }
-void creeper_die9(entity this) { set_animofs(this, anim_creeper_death, 9, creeper_die10); this.nextthink = time + 0.05; }
-void creeper_die8(entity this) { set_animofs(this, anim_creeper_death, 8, creeper_die9); this.nextthink = time + 0.05; }
-void creeper_die7(entity this) { set_animofs(this, anim_creeper_death, 7, creeper_die8); this.nextthink = time + 0.05; }
-void creeper_die6(entity this) { set_animofs(this, anim_creeper_death, 6, creeper_die7); this.nextthink = time + 0.05; }
-void creeper_die5(entity this) { set_animofs(this, anim_creeper_death, 5, creeper_die6); this.nextthink = time + 0.05; }
-void creeper_die4(entity this) { set_animofs(this, anim_creeper_death, 4, creeper_die5); this.nextthink = time + 0.05; }
-void creeper_die3(entity this) { set_animofs(this, anim_creeper_death, 3, creeper_die4); this.nextthink = time + 0.05; }
-void creeper_die2(entity this) { set_animofs(this, anim_creeper_death, 2, creeper_die3); this.nextthink = time + 0.05; }
-void creeper_die1(entity this) { set_animofs(this, anim_creeper_death, 1, creeper_die2); this.solid = SOLID_NOT; this.nextthink = time + 0.05; }
-
 void creeper_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
 	if(DEATH_IS(deathtype, DEATH_MONSTER_CREEPER) && attacker == this)
@@ -176,8 +148,6 @@ void creeper_die(entity this, entity inflictor, entity attacker, int deathtype)
 		delete(this);
 		return;
 	}
-
-	_sound(this, CH_VOICE, "creeper/death.wav", 1, ATTN_NORM);
 
 	if(DEATH_IS(deathtype, DEATH_MONSTER_SKELETON))
 	{
@@ -204,8 +174,10 @@ void creeper_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	this.colormod = '1 0.6 0.6';
-	creeper_die1(this);
+	_sound(this, CH_VOICE, "creeper/death.wav", 1, ATTN_NORM);
+
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 /*QUAKED monster_creeper (1 0 0) (-16 -16 -24) (16 16 40) Ambush

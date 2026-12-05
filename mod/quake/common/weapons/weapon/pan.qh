@@ -15,7 +15,7 @@ CLASS(Pan, Weapon)
 /* crosshair */ ATTRIB(Pan, w_crosshair_color, vector, '0.23 0.24 0.25');
 /* wepimg    */ ATTRIB(Pan, model2, string, "pan");
 /* refname   */ ATTRIB(Pan, netname, string, "pan");
-/* wepname   */ ATTRIB(Pan, m_name, string, _("Frying Pan"));
+/* wepname   */ ATTRIB(Pan, m_name, string, TR("Frying Pan"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Pan, m_musicnote, Sound, SND_PAN_MUSICNOTE);
 #endif

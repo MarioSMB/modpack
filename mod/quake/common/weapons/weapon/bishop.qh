@@ -34,7 +34,7 @@ CLASS(Bishop, Weapon)
 /* crosshair */ ATTRIB(Bishop, w_crosshair_color, vector, '0.49 0.97 1');
 /* wepimg    */ ATTRIB(Bishop, model2, string, "bishop");
 /* refname   */ ATTRIB(Bishop, netname, string, "bishop");
-/* wepname   */ ATTRIB(Bishop, m_name, string, _("Enchanted Bishop"));
+/* wepname   */ ATTRIB(Bishop, m_name, string, TR("Enchanted Bishop"));
 
 ENDCLASS(Bishop)
 REGISTER_WEAPON(BISHOP, NEW(Bishop));

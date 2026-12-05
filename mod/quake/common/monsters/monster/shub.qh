@@ -14,8 +14,8 @@ CLASS(Shub, Monster)
     ATTRIB(Shub, m_model, Model, MDL_MON_SHUB);
 #endif
     ATTRIB(Shub, netname, string, "shub");
-    ATTRIB(Shub, m_name, string, _("Shub-Niggurath"));
-    ATTRIB(Shub, m_description, string, _("The All Mother"));
+    ATTRIB(Shub, m_name, string, TR("Shub-Niggurath"));
+    ATTRIB(Shub, m_description, string, TR("The All Mother"));
     ATTRIB(Shub, m_color, vector, '0.87 0.72 0.52');
 ENDCLASS(Shub)
 

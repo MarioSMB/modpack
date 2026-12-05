@@ -13,7 +13,7 @@ CLASS(DryadWorldTree, Turret)
 /* head_model */ ATTRIB(DryadWorldTree, head_model, string, "");
 #endif
 /* netname    */ ATTRIB(DryadWorldTree, netname, string, "worldtree");
-/* fullname   */ ATTRIB(DryadWorldTree, m_name, string, _("World Tree"));
+/* fullname   */ ATTRIB(DryadWorldTree, m_name, string, TR("World Tree"));
 /* description*/ ATTRIB(DryadWorldTree, m_description, string, "Slowly heals nearby defenses and players");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DryadWorldTree, impulse, int, 0);
@@ -41,7 +41,7 @@ CLASS(DryadHornetsNest, Turret)
 /* head_model */ ATTRIB(DryadHornetsNest, head_model, string, "progs/tur_hornetsnest.iqm");
 #endif
 /* netname    */ ATTRIB(DryadHornetsNest, netname, string, "hornetsnest");
-/* fullname   */ ATTRIB(DryadHornetsNest, m_name, string, _("Moss Hornet's Nest"));
+/* fullname   */ ATTRIB(DryadHornetsNest, m_name, string, TR("Moss Hornet's Nest"));
 /* description*/ ATTRIB(DryadHornetsNest, m_description, string, "Releases a Moss Hornet that poisons enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DryadHornetsNest, impulse, int, 1);
@@ -99,7 +99,7 @@ CLASS(DryadHarpyPerch, Turret)
 /* head_model */ ATTRIB(DryadHarpyPerch, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(DryadHarpyPerch, netname, string, "harpyperch");
-/* fullname   */ ATTRIB(DryadHarpyPerch, m_name, string, _("Harpy's Perch"));
+/* fullname   */ ATTRIB(DryadHarpyPerch, m_name, string, TR("Harpy's Perch"));
 /* description*/ ATTRIB(DryadHarpyPerch, m_description, string, "Rapidly launches feathers");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DryadHarpyPerch, impulse, int, 2);
@@ -157,7 +157,7 @@ CLASS(DryadSlimePit, Turret)
 /* head_model */ ATTRIB(DryadSlimePit, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(DryadSlimePit, netname, string, "slimepit");
-/* fullname   */ ATTRIB(DryadSlimePit, m_name, string, _("Slime Pit"));
+/* fullname   */ ATTRIB(DryadSlimePit, m_name, string, TR("Slime Pit"));
 /* description*/ ATTRIB(DryadSlimePit, m_description, string, "Lobs Slimes that slow enemies briefly");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DryadSlimePit, impulse, int, 3);
@@ -215,7 +215,7 @@ CLASS(DryadAngryNimbus, Turret)
 /* head_model */ ATTRIB(DryadAngryNimbus, head_model, string, "progs/nimbus.mdl");
 #endif
 /* netname    */ ATTRIB(DryadAngryNimbus, netname, string, "angrynimbus");
-/* fullname   */ ATTRIB(DryadAngryNimbus, m_name, string, _("Angry Nimbus"));
+/* fullname   */ ATTRIB(DryadAngryNimbus, m_name, string, TR("Angry Nimbus"));
 /* description*/ ATTRIB(DryadAngryNimbus, m_description, string, "Sends out an Angry Nimbus that\nchases targets and rains pain on all below it");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DryadAngryNimbus, impulse, int, 4);

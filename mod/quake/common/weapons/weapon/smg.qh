@@ -11,7 +11,7 @@ CLASS(SubMachineGun, Weapon)
 /* crosshair */ ATTRIB(SubMachineGun, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(SubMachineGun, model2, string, "smg");
 /* refname   */ ATTRIB(SubMachineGun, netname, string, "smg");
-/* wepname   */ ATTRIB(SubMachineGun, m_name, string, _("SubMachine Gun"));
+/* wepname   */ ATTRIB(SubMachineGun, m_name, string, TR("SubMachine Gun"));
 
 ENDCLASS(SubMachineGun)
 REGISTER_WEAPON(SMG, NEW(SubMachineGun));

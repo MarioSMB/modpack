@@ -13,7 +13,7 @@ CLASS(MimeMimeJr, Turret)
 /* head_model */ ATTRIB(MimeMimeJr, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(MimeMimeJr, netname, string, "mimejr");
-/* fullname   */ ATTRIB(MimeMimeJr, m_name, string, _("Mime Jr."));
+/* fullname   */ ATTRIB(MimeMimeJr, m_name, string, TR("Mime Jr."));
 /* description*/ ATTRIB(MimeMimeJr, m_description, string, "Miiiiiime!");
 #ifdef GAMEQC
 /* number     */ ATTRIB(MimeMimeJr, impulse, int, 0);

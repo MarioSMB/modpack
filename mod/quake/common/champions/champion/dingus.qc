@@ -9,15 +9,15 @@ METHOD(Dingus, m_activate, void(Champions this, entity actor))
 METHOD(Dingus, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Dingus_Death2, ATTN_NORM);
-	actor.dingus_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Dingus, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.dingus_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.dingus_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 

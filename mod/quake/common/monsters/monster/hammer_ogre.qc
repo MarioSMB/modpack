@@ -156,7 +156,7 @@ void hogreham_slam17(entity this)
 			if(trace_inopen && trace_inwater)
 				return;			// sight line crossed contents
 
-			if(trace_ent != targ)
+			if(trace_ent != targ && trace_ent.owner.driving != targ)
 				return;	// don't have a clear shot
 
 			this.attack_finished = time + 1 * random();
@@ -223,11 +223,11 @@ void hogreham_shoot1(entity this) { set_animofs(this, anim_hogreham_shoot, 1, ho
 //============================================================================
 // painA - Quick backwards flex
 //----------------------------------------------------------------------
-void hogreham_painA5(entity this) { set_animofs(this, anim_hogreham_painA, 5, hogreham_run1); }
-void hogreham_painA4(entity this) { set_animofs(this, anim_hogreham_painA, 4, hogreham_painA5); }
-void hogreham_painA3(entity this) { set_animofs(this, anim_hogreham_painA, 3, hogreham_painA4); }
-void hogreham_painA2(entity this) { set_animofs(this, anim_hogreham_painA, 2, hogreham_painA3); }
-void hogreham_painA1(entity this) { set_animofs(this, anim_hogreham_painA, 1, hogreham_painA2); }
+
+void hogreham_painA1(entity this)
+{
+	monster_animate(this, anim_hogreham_painA, 5, hogreham_painA1, hogreham_run1);
+}
 
 //----------------------------------------------------------------------
 // painB - Stagger backwards
@@ -416,7 +416,7 @@ bool OgreHamCheckAttack(entity this)
 	if(trace_inopen && trace_inwater)
 		return false;			// sight line crossed contents
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 	{
 		return false;	// don't have a clear shot
 	}

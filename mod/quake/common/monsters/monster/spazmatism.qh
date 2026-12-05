@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SPAZMATISM,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was fumigated by Spazmatism"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SPAZMATISM,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was fumigated by Spazmatism"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SPAZMATISM,                1,  NULL,           INFO_DEATH_SELF_MON_SPAZMATISM,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SPAZMATISM,            DEATH_SELF_MON_SPAZMATISM,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Spazmatism, Monster)
     ATTRIB(Spazmatism, m_model, Model, MDL_MON_SPAZMATISM);
 #endif
     ATTRIB(Spazmatism, netname, string, "spazmatism");
-    ATTRIB(Spazmatism, m_name, string, _("Spazmatism"));
+    ATTRIB(Spazmatism, m_name, string, TR("Spazmatism"));
     ATTRIB(Spazmatism, m_color, vector, '0.66 0.11 0.11');
 ENDCLASS(Spazmatism)
 

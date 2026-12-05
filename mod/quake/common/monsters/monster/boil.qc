@@ -48,23 +48,33 @@ void boil_stand1(entity this)
 		boil_idle_sound(this);
 }
 
-void boil_walk1(entity this);
-void boil_walk16(entity this) { set_animofs(this, anim_boil_walk, 16, boil_walk1); ai_walk(this, 2); }
-void boil_walk15(entity this) { set_animofs(this, anim_boil_walk, 15, boil_walk16); ai_walk(this, 2); }
-void boil_walk14(entity this) { set_animofs(this, anim_boil_walk, 14, boil_walk15); ai_walk(this, 3); }
-void boil_walk13(entity this) { set_animofs(this, anim_boil_walk, 13, boil_walk14); ai_walk(this, 3); }
-void boil_walk12(entity this) { set_animofs(this, anim_boil_walk, 12, boil_walk13); ai_walk(this, 2); }
-void boil_walk11(entity this) { set_animofs(this, anim_boil_walk, 11, boil_walk12); ai_walk(this, 1); }
-void boil_walk10(entity this) { set_animofs(this, anim_boil_walk, 10, boil_walk11); ai_walk(this, 3); monster_footstep(this, true); }
-void boil_walk9(entity this) { set_animofs(this, anim_boil_walk, 9, boil_walk10); ai_walk(this, 0); }
-void boil_walk8(entity this) { set_animofs(this, anim_boil_walk, 8, boil_walk9); ai_walk(this, 2); }
-void boil_walk7(entity this) { set_animofs(this, anim_boil_walk, 7, boil_walk8); ai_walk(this, 1); }
-void boil_walk6(entity this) { set_animofs(this, anim_boil_walk, 6, boil_walk7); ai_walk(this, 2); }
-void boil_walk5(entity this) { set_animofs(this, anim_boil_walk, 5, boil_walk6); ai_walk(this, 3); }
-void boil_walk4(entity this) { set_animofs(this, anim_boil_walk, 4, boil_walk5); ai_walk(this, 3); }
-void boil_walk3(entity this) { set_animofs(this, anim_boil_walk, 3, boil_walk4); ai_walk(this, 4); }
-void boil_walk2(entity this) { set_animofs(this, anim_boil_walk, 2, boil_walk3); ai_walk(this, 3); monster_footstep(this, true); }
-void boil_walk1(entity this) { set_animofs(this, anim_boil_walk, 1, boil_walk2); boil_idle_sound(this); ai_walk(this, 0); }
+void boil_walk1(entity this)
+{
+	monster_animate(this, anim_boil_walk, 16, boil_walk1, boil_walk1);
+
+	float mspeed = 0;
+	switch(this.walkframe + 1)
+	{
+		case 1: boil_idle_sound(this); break;
+		case 2: mspeed = 3; monster_footstep(this, true); break;
+		case 3: mspeed = 4; break;
+		case 4: mspeed = 3; break;
+		case 5: mspeed = 3; break;
+		case 6: mspeed = 2; break;
+		case 7: mspeed = 1; break;
+		case 8: mspeed = 2; break;
+		case 9: mspeed = 0; break;
+		case 10: mspeed = 3; monster_footstep(this, true); break;
+		case 11: mspeed = 1; break;
+		case 12: mspeed = 2; break;
+		case 13: mspeed = 3; break;
+		case 14: mspeed = 3; break;
+		case 15: mspeed = 2; break;
+		case 16: mspeed = 2; break;
+	}
+
+	ai_walk(this, mspeed);
+}
 
 void boil_run1(entity this);
 void boil_run8(entity this) { set_animofs(this, anim_boil_run, 8, boil_run1); ai_run(this, 4); }

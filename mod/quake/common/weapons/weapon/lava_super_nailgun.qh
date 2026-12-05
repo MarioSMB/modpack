@@ -12,7 +12,7 @@ CLASS(LavaSuperNailgun, Weapon)
 /* wepimg    */ ATTRIB(LavaSuperNailgun, model2, string, "lava2");
 /* refname   */ ATTRIB(LavaSuperNailgun, netname, string, "lavasupernailgun");
 /* replace   */ ATTRIB(LavaSuperNailgun, weaponreplace, string, "supernailgun");
-/* wepname   */ ATTRIB(LavaSuperNailgun, m_name, string, _("Lava Super Nailgun"));
+/* wepname   */ ATTRIB(LavaSuperNailgun, m_name, string, TR("Lava Super Nailgun"));
 
 ENDCLASS(LavaSuperNailgun)
 REGISTER_WEAPON(LAVA_SUPER_NAILGUN, NEW(LavaSuperNailgun));

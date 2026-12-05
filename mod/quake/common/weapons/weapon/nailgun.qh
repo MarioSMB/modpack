@@ -11,7 +11,7 @@ CLASS(Nailgun, Weapon)
 /* crosshair */ ATTRIB(Nailgun, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(Nailgun, model2, string, "nail");
 /* refname   */ ATTRIB(Nailgun, netname, string, "nailgun");
-/* wepname   */ ATTRIB(Nailgun, m_name, string, _("Nailgun"));
+/* wepname   */ ATTRIB(Nailgun, m_name, string, TR("Nailgun"));
 /* Xonotic   */ ATTRIB(Nailgun, m_deprecated_netname, string, "machinegun");
 
 ENDCLASS(Nailgun)

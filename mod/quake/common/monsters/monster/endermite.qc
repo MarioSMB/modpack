@@ -119,19 +119,6 @@ void endermite_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void endermite_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void endermite_die6(entity this) { set_anim(this, anim_endermite_death, endermite_vanish); this.angles_z = 90; this.nextthink = time + 0.67; }
-void endermite_die5(entity this) { set_anim(this, anim_endermite_death, endermite_die6); this.angles_z = 75; }
-void endermite_die4(entity this) { set_anim(this, anim_endermite_death, endermite_die5); this.angles_z = 60; }
-void endermite_die3(entity this) { set_anim(this, anim_endermite_death, endermite_die4); this.angles_z = 45; }
-void endermite_die2(entity this) { set_anim(this, anim_endermite_death, endermite_die3); this.angles_z = 30; }
-void endermite_die1(entity this) { set_anim(this, anim_endermite_death, endermite_die2); this.angles_z = 15; this.solid = SOLID_NOT; }
-
 void endermite_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
 	_sound(this, CH_VOICE, "silverfish/kill.wav", 1, ATTN_NORM);
@@ -149,10 +136,8 @@ void endermite_die(entity this, entity inflictor, entity attacker, int deathtype
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	this.angles_z = 0;
-	this.colormod = '1 0.6 0.6';
-	this.glowmod = this.colormod;
-	endermite_die1(this);
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 /*QUAKED monster_endermite (1 0 0) (-16 -16 -24) (16 16 40) Ambush

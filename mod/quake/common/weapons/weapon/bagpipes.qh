@@ -17,7 +17,7 @@ CLASS(Bagpipes, Weapon)
 /* crosshair */ ATTRIB(Bagpipes, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(Bagpipes, model2, string, "bagpipes");
 /* refname   */ ATTRIB(Bagpipes, netname, string, "bagpipes");
-/* wepname   */ ATTRIB(Bagpipes, m_name, string, _("Bagpipes"));
+/* wepname   */ ATTRIB(Bagpipes, m_name, string, TR("Bagpipes"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Bagpipes, m_musicnote, Sound, SND_BAGPIPES_MUSICNOTE);
 #endif

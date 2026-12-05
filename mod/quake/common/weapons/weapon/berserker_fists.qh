@@ -11,7 +11,7 @@ CLASS(BerserkerFists, Weapon)
 /* crosshair */ ATTRIB(BerserkerFists, w_crosshair_color, vector, '1 0 0');
 /* wepimg    */ ATTRIB(BerserkerFists, model2, string, "berserk");
 /* refname   */ ATTRIB(BerserkerFists, netname, string, "berserk");
-/* wepname   */ ATTRIB(BerserkerFists, m_name, string, _("BerserkerFists"));
+/* wepname   */ ATTRIB(BerserkerFists, m_name, string, TR("BerserkerFists"));
 /* framerate */ ATTRIB(BerserkerFists, m_delta, float, 0.05);
 
 ENDCLASS(BerserkerFists)

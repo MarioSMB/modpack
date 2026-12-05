@@ -16,7 +16,7 @@ CLASS(Driller, Weapon)
 /* wepimg    */ ATTRIB(Driller, model2, string, "driller");
 /* refname   */ ATTRIB(Driller, netname, string, "driller");
 /* replace   */ ATTRIB(Driller, weaponreplace, string, "rocketlauncher");
-/* wepname   */ ATTRIB(Driller, m_name, string, _("Driller"));
+/* wepname   */ ATTRIB(Driller, m_name, string, TR("Driller"));
 
 ENDCLASS(Driller)
 REGISTER_WEAPON(DRILLER, NEW(Driller));

@@ -96,15 +96,15 @@ METHOD(Clippy, m_killed, void(Champions this, entity targ, entity inflictor, ent
 METHOD(Clippy, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Clippy_Falling, ATTN_NORM);
-	actor.clippy_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Clippy, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.clippy_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Clippy_Cannon_Land, ATTN_NORM);
-	actor.clippy_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 

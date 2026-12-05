@@ -19,7 +19,7 @@ CLASS(Cannon, Weapon)
 /* crosshair */ ATTRIB(Cannon, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(Cannon, model2, string, "cannon");
 /* refname   */ ATTRIB(Cannon, netname, string, "cannon");
-/* wepname   */ ATTRIB(Cannon, m_name, string, _("Cannon"));
+/* wepname   */ ATTRIB(Cannon, m_name, string, TR("Cannon"));
 
 ENDCLASS(Cannon)
 REGISTER_WEAPON(CANNON, NEW(Cannon));
@@ -30,6 +30,8 @@ SPAWNFUNC_WEAPON(weapon_cannon, WEP_CANNON)
 .entity cannon_targ;
 .bool cannonball;
 .entity cannon_prev;
+
+.bool cannon_fired; // entity was launched from a cannon
 
 void cannon_clear(entity this);
 

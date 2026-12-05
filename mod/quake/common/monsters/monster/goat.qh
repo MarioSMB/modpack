@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_GOAT,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was rammed by a Goat"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_GOAT,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was rammed by a Goat"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_GOAT,               1,  NULL,           INFO_DEATH_SELF_MON_GOAT,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_GOAT,           DEATH_SELF_MON_GOAT,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(MCGoat, Monster)
     ATTRIB(MCGoat, m_model, Model, MDL_MON_GOAT);
 #endif
     ATTRIB(MCGoat, netname, string, "goat");
-    ATTRIB(MCGoat, m_name, string, _("Goat"));
+    ATTRIB(MCGoat, m_name, string, TR("Goat"));
     /* kirby power (by technicality) */
     ATTRIB(MCGoat, star_valid, bool, true);
 ENDCLASS(MCGoat)

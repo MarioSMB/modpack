@@ -53,21 +53,30 @@ void arf_stand1(entity this)
 	ai_stand(this);	
 }
 
-void arf_walk1(entity this);
-void arf_walk14(entity this) { set_animofs(this, anim_arachnofloyd_walk, 14, arf_walk1); ai_walk(this, 4); }
-void arf_walk13(entity this) { set_animofs(this, anim_arachnofloyd_walk, 13, arf_walk14); ai_walk(this, 0); }
-void arf_walk12(entity this) { set_animofs(this, anim_arachnofloyd_walk, 12, arf_walk13); ai_walk(this, 2); arf_step(this, 2); }
-void arf_walk11(entity this) { set_animofs(this, anim_arachnofloyd_walk, 11, arf_walk12); ai_walk(this, 4); }
-void arf_walk10(entity this) { set_animofs(this, anim_arachnofloyd_walk, 10, arf_walk11); ai_walk(this, 8); arf_whirr(this); }
-void arf_walk9(entity this) { set_animofs(this, anim_arachnofloyd_walk, 9, arf_walk10); ai_walk(this, 8); }
-void arf_walk8(entity this) { set_animofs(this, anim_arachnofloyd_walk, 8, arf_walk9); ai_walk(this, 8); }
-void arf_walk7(entity this) { set_animofs(this, anim_arachnofloyd_walk, 7, arf_walk8); ai_walk(this, 8); }
-void arf_walk6(entity this) { set_animofs(this, anim_arachnofloyd_walk, 6, arf_walk7); ai_walk(this, 8); }
-void arf_walk5(entity this) { set_animofs(this, anim_arachnofloyd_walk, 5, arf_walk6); ai_walk(this, 4); }
-void arf_walk4(entity this) { set_animofs(this, anim_arachnofloyd_walk, 4, arf_walk5); ai_walk(this, 0); arf_step(this, 1); }
-void arf_walk3(entity this) { set_animofs(this, anim_arachnofloyd_walk, 3, arf_walk4); ai_walk(this, 2); }
-void arf_walk2(entity this) { set_animofs(this, anim_arachnofloyd_walk, 2, arf_walk3); ai_walk(this, 4); arf_whirr(this); }
-void arf_walk1(entity this) { set_animofs(this, anim_arachnofloyd_walk, 1, arf_walk2); ai_walk(this, 10); }
+void arf_walk1(entity this)
+{
+	monster_animate(this, anim_arachnofloyd_walk, 14, arf_walk1, arf_walk1);
+
+	float mspeed = 10;
+	switch(this.walkframe + 1)
+	{
+		case 2: mspeed = 4; arf_whirr(this); break;
+		case 3: mspeed = 2; break;
+		case 4: mspeed = 0; arf_step(this, 1); break;
+		case 5: mspeed = 4; break;
+		case 6: mspeed = 8; break;
+		case 7: mspeed = 8; break;
+		case 8: mspeed = 8; break;
+		case 9: mspeed = 8; break;
+		case 10: mspeed = 8; arf_whirr(this); break;
+		case 11: mspeed = 4; break;
+		case 12: mspeed = 2; arf_step(this, 2); break;
+		case 13: mspeed = 0; break;
+		case 14: mspeed = 4; break;
+	}
+
+	ai_walk(this, mspeed);
+}
 
 void arf_run_fr(entity this, float dist)
 {
@@ -76,51 +85,41 @@ void arf_run_fr(entity this, float dist)
 	this.nextthink = time + 0.075; 
 }
 
-void arf_run1(entity this);
-void arf_run14(entity this) { set_animofs(this, anim_arachnofloyd_walk, 14, arf_run1); arf_run_fr(this, 6); }
-void arf_run13(entity this) { set_animofs(this, anim_arachnofloyd_walk, 13, arf_run14); arf_run_fr(this, 0); }
-void arf_run12(entity this) { set_animofs(this, anim_arachnofloyd_walk, 12, arf_run13); arf_run_fr(this, 2); arf_step(this, 2); }
-void arf_run11(entity this) { set_animofs(this, anim_arachnofloyd_walk, 11, arf_run12); arf_run_fr(this, 6); }
-void arf_run10(entity this) { set_animofs(this, anim_arachnofloyd_walk, 10, arf_run11); arf_run_fr(this, 12); }
-void arf_run9(entity this) { set_animofs(this, anim_arachnofloyd_walk, 9, arf_run10); arf_run_fr(this, 12); arf_whirr(this); }
-void arf_run8(entity this) { set_animofs(this, anim_arachnofloyd_walk, 8, arf_run9); arf_run_fr(this, 12); }
-void arf_run7(entity this) { set_animofs(this, anim_arachnofloyd_walk, 7, arf_run8); arf_run_fr(this, 12); }
-void arf_run6(entity this) { set_animofs(this, anim_arachnofloyd_walk, 6, arf_run7); arf_run_fr(this, 4); }
-void arf_run5(entity this) { set_animofs(this, anim_arachnofloyd_walk, 5, arf_run6); arf_run_fr(this, 0); }
-void arf_run4(entity this) { set_animofs(this, anim_arachnofloyd_walk, 4, arf_run5); arf_run_fr(this, 0); arf_step(this, 1); }
-void arf_run3(entity this) { set_animofs(this, anim_arachnofloyd_walk, 3, arf_run4); arf_run_fr(this, 4); }
-void arf_run2(entity this) { set_animofs(this, anim_arachnofloyd_walk, 2, arf_run3); arf_run_fr(this, 8); }
-void arf_run1(entity this) { set_animofs(this, anim_arachnofloyd_walk, 1, arf_run2); arf_run_fr(this, 12); arf_whirr(this); }
+void arf_run1(entity this)
+{
+	monster_animate(this, anim_arachnofloyd_walk, 14, arf_run1, arf_run1);
 
-void arf_paina9(entity this) { set_animofs(this, anim_arachnofloyd_paina, 9, arf_run1); }
-void arf_paina8(entity this) { set_animofs(this, anim_arachnofloyd_paina, 8, arf_paina9); }
-void arf_paina7(entity this) { set_animofs(this, anim_arachnofloyd_paina, 7, arf_paina8); }
-void arf_paina6(entity this) { set_animofs(this, anim_arachnofloyd_paina, 6, arf_paina7); }
-void arf_paina5(entity this) { set_animofs(this, anim_arachnofloyd_paina, 5, arf_paina6); }
-void arf_paina4(entity this) { set_animofs(this, anim_arachnofloyd_paina, 4, arf_paina5); }
-void arf_paina3(entity this) { set_animofs(this, anim_arachnofloyd_paina, 3, arf_paina4); }
-void arf_paina2(entity this) { set_animofs(this, anim_arachnofloyd_paina, 2, arf_paina3); }
-void arf_paina1(entity this) { set_animofs(this, anim_arachnofloyd_paina, 1, arf_paina2); }
+	float mspeed = 12;
+	switch(this.walkframe + 1)
+	{
+		case 1: arf_whirr(this); break;
+		case 2: mspeed = 8; break;
+		case 3: mspeed = 4; break;
+		case 4: mspeed = 0; arf_step(this, 1); break;
+		case 5: mspeed = 0; break;
+		case 6: mspeed = 4; break;
+		case 7: mspeed = 12; break;
+		case 8: mspeed = 12; break;
+		case 9: mspeed = 12; arf_whirr(this); break;
+		case 10: mspeed = 12; break;
+		case 11: mspeed = 6; break;
+		case 12: mspeed = 2; arf_step(this, 2); break;
+		case 13: mspeed = 0; break;
+		case 14: mspeed = 6; break;
+	}
 
-void arf_painb19(entity this) { set_animofs(this, anim_arachnofloyd_painb, 19, arf_run1); }
-void arf_painb18(entity this) { set_animofs(this, anim_arachnofloyd_painb, 18, arf_painb19); }
-void arf_painb17(entity this) { set_animofs(this, anim_arachnofloyd_painb, 17, arf_painb18); }
-void arf_painb16(entity this) { set_animofs(this, anim_arachnofloyd_painb, 16, arf_painb17); }
-void arf_painb15(entity this) { set_animofs(this, anim_arachnofloyd_painb, 15, arf_painb16); }
-void arf_painb14(entity this) { set_animofs(this, anim_arachnofloyd_painb, 14, arf_painb15); }
-void arf_painb13(entity this) { set_animofs(this, anim_arachnofloyd_painb, 13, arf_painb14); }
-void arf_painb12(entity this) { set_animofs(this, anim_arachnofloyd_painb, 12, arf_painb13); }
-void arf_painb11(entity this) { set_animofs(this, anim_arachnofloyd_painb, 11, arf_painb12); }
-void arf_painb10(entity this) { set_animofs(this, anim_arachnofloyd_painb, 10, arf_painb11); }
-void arf_painb9(entity this) { set_animofs(this, anim_arachnofloyd_painb, 9, arf_painb10); }
-void arf_painb8(entity this) { set_animofs(this, anim_arachnofloyd_painb, 8, arf_painb9); }
-void arf_painb7(entity this) { set_animofs(this, anim_arachnofloyd_painb, 7, arf_painb8); }
-void arf_painb6(entity this) { set_animofs(this, anim_arachnofloyd_painb, 6, arf_painb7); }
-void arf_painb5(entity this) { set_animofs(this, anim_arachnofloyd_painb, 5, arf_painb6); }
-void arf_painb4(entity this) { set_animofs(this, anim_arachnofloyd_painb, 4, arf_painb5); }
-void arf_painb3(entity this) { set_animofs(this, anim_arachnofloyd_painb, 3, arf_painb4); }
-void arf_painb2(entity this) { set_animofs(this, anim_arachnofloyd_painb, 2, arf_painb3); }
-void arf_painb1(entity this) { set_animofs(this, anim_arachnofloyd_painb, 1, arf_painb2); }
+	arf_run_fr(this, mspeed);
+}
+
+void arf_paina1(entity this)
+{
+	monster_animate(this, anim_arachnofloyd_paina, 9, arf_paina1, arf_run1);
+}
+
+void arf_painb1(entity this)
+{
+	monster_animate(this, anim_arachnofloyd_painb, 19, arf_painb1, arf_run1);
+}
 
 void arf_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -165,29 +164,10 @@ void arf_explode(entity this)
 	delete(this);
 }
 
-void arf_die23(entity this) { set_animofs(this, anim_arachnofloyd_death, 23, arf_die23); arf_explode(this); }
-void arf_die22(entity this) { set_animofs(this, anim_arachnofloyd_death, 22, arf_die23); }
-void arf_die21(entity this) { set_animofs(this, anim_arachnofloyd_death, 21, arf_die22); }
-void arf_die20(entity this) { set_animofs(this, anim_arachnofloyd_death, 20, arf_die21); }
-void arf_die19(entity this) { set_animofs(this, anim_arachnofloyd_death, 19, arf_die20); }
-void arf_die18(entity this) { set_animofs(this, anim_arachnofloyd_death, 18, arf_die19); }
-void arf_die17(entity this) { set_animofs(this, anim_arachnofloyd_death, 17, arf_die18); }
-void arf_die16(entity this) { set_animofs(this, anim_arachnofloyd_death, 16, arf_die17); }
-void arf_die15(entity this) { set_animofs(this, anim_arachnofloyd_death, 15, arf_die16); }
-void arf_die14(entity this) { set_animofs(this, anim_arachnofloyd_death, 14, arf_die15); }
-void arf_die13(entity this) { set_animofs(this, anim_arachnofloyd_death, 13, arf_die14); }
-void arf_die12(entity this) { set_animofs(this, anim_arachnofloyd_death, 12, arf_die13); }
-void arf_die11(entity this) { set_animofs(this, anim_arachnofloyd_death, 11, arf_die12); }
-void arf_die10(entity this) { set_animofs(this, anim_arachnofloyd_death, 10, arf_die11); }
-void arf_die9(entity this) { set_animofs(this, anim_arachnofloyd_death, 9, arf_die10); }
-void arf_die8(entity this) { set_animofs(this, anim_arachnofloyd_death, 8, arf_die9); }
-void arf_die7(entity this) { set_animofs(this, anim_arachnofloyd_death, 7, arf_die8); }
-void arf_die6(entity this) { set_animofs(this, anim_arachnofloyd_death, 6, arf_die7); }
-void arf_die5(entity this) { set_animofs(this, anim_arachnofloyd_death, 5, arf_die6); }
-void arf_die4(entity this) { set_animofs(this, anim_arachnofloyd_death, 4, arf_die5); }
-void arf_die3(entity this) { set_animofs(this, anim_arachnofloyd_death, 3, arf_die4); }
-void arf_die2(entity this) { set_animofs(this, anim_arachnofloyd_death, 2, arf_die3); }
-void arf_die1(entity this) { set_animofs(this, anim_arachnofloyd_death, 1, arf_die2); this.solid = SOLID_NOT; }
+void arf_die1(entity this)
+{
+	monster_animate(this, anim_arachnofloyd_death, 23, arf_die1, arf_explode);
+}
 
 void arf_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -204,6 +184,7 @@ void arf_die(entity this, entity inflictor, entity attacker, int deathtype)
 	}
 
 // regular death
+	this.solid = SOLID_NOT;
 	_sound(this, CH_VOICE, "arachnofloyd/death2.wav", 1, ATTN_NORM);
 	arf_die1(this);
 }
@@ -221,29 +202,37 @@ void arf_touch_jump(entity this, entity toucher)
 	}
 }
 
-void arf_leap11(entity this) { set_animofs(this, anim_arachnofloyd_leap, 11, arf_run1); this.attack_finished = time + 2; check_onground(this); }
-void arf_leap10(entity this) { set_animofs(this, anim_arachnofloyd_leap, 10, arf_leap11); check_onground(this); }
-void arf_leap9(entity this) { set_animofs(this, anim_arachnofloyd_leap, 9, arf_leap10); check_onground(this); }
-void arf_leap8(entity this) { set_animofs(this, anim_arachnofloyd_leap, 8, arf_leap9); check_onground(this); }
-void arf_leap7(entity this) { set_animofs(this, anim_arachnofloyd_leap, 7, arf_leap8); check_onground(this); }
-void arf_leap6(entity this)
+void arf_leap1(entity this)
 {
-	set_animofs(this, anim_arachnofloyd_leap, 6, arf_leap7);
-	ai_face(this);
-	this.yaw_speed = 20;
-	_sound(this, CH_VOICE, "arachnofloyd/leap.wav", 0.7, ATTN_NORM);
-	fixedmakevectors(this.angles);
-	UNSET_ONGROUND(this);
-	//setorigin(this, this.origin + '0 0 16');
-	this.velocity = v_forward * 400;
-	this.velocity_z += 275;
-	settouch(this, arf_touch_jump);
+	monster_animate(this, anim_arachnofloyd_leap, 11, arf_leap1, arf_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: this.yaw_speed = 30; ai_face(this); break;
+		case 2:
+		case 3:
+		case 4:
+		case 5: ai_face(this); break;
+		case 6:
+		{
+			ai_face(this);
+			this.yaw_speed = 20;
+			_sound(this, CH_VOICE, "arachnofloyd/leap.wav", 0.7, ATTN_NORM);
+			fixedmakevectors(this.angles);
+			UNSET_ONGROUND(this);
+			//setorigin(this, this.origin + '0 0 16');
+			this.velocity = v_forward * 400;
+			this.velocity_z += 275;
+			settouch(this, arf_touch_jump);
+			break;
+		}
+		case 7:
+		case 8:
+		case 9:
+		case 10: check_onground(this); break;
+		case 11: this.attack_finished = time + 2; check_onground(this); break;
+	}
 }
-void arf_leap5(entity this) { set_animofs(this, anim_arachnofloyd_leap, 5, arf_leap6); ai_face(this); }
-void arf_leap4(entity this) { set_animofs(this, anim_arachnofloyd_leap, 4, arf_leap5); ai_face(this); }
-void arf_leap3(entity this) { set_animofs(this, anim_arachnofloyd_leap, 3, arf_leap4); ai_face(this); }
-void arf_leap2(entity this) { set_animofs(this, anim_arachnofloyd_leap, 2, arf_leap3); ai_face(this); }
-void arf_leap1(entity this) { set_animofs(this, anim_arachnofloyd_leap, 1, arf_leap2); this.yaw_speed = 30; ai_face(this); }
 
 
 
@@ -309,43 +298,51 @@ void arf_lightning_think(entity this)
 	this.nextthink = time + 0.05;
 }
 
-void arf_light11(entity this)
-{
-	set_animofs(this, anim_arachnofloyd_light, 11, arf_run1);
-	ai_face(this);
-	arf_fire_lightning(this, 1);
-	this.attack_finished = time + 3.25;
-}
-void arf_light10(entity this) { set_animofs(this, anim_arachnofloyd_light, 10, arf_light11); ai_face(this); arf_fire_lightning(this, -1); }
-void arf_light9(entity this) { set_animofs(this, anim_arachnofloyd_light, 9, arf_light10); ai_face(this); arf_fire_lightning(this, 1); }
-void arf_light8(entity this) { set_animofs(this, anim_arachnofloyd_light, 8, arf_light9); ai_face(this); arf_fire_lightning(this, -1); }
-void arf_light7(entity this)
-{
-	set_animofs(this, anim_arachnofloyd_light, 7, arf_light8);
-	ai_face(this);
-	//delete(this.sibling);
-	_sound(this, CH_WEAPON_SINGLE, "shambler/sboom.wav", 1, ATTN_NORM);
-	arf_fire_lightning(this, 1);
-}
-void arf_light6(entity this) { set_animofs(this, anim_arachnofloyd_light, 6, arf_light7); ai_face(this); arf_charge_lightning(this, 2); }
-void arf_light5(entity this) { set_animofs(this, anim_arachnofloyd_light, 5, arf_light6); ai_face(this); arf_charge_lightning(this, 1); }
-void arf_light4(entity this) { set_animofs(this, anim_arachnofloyd_light, 4, arf_light5); ai_face(this); arf_charge_lightning(this, 2); }
-void arf_light3(entity this) { set_animofs(this, anim_arachnofloyd_light, 3, arf_light4); ai_face(this); arf_charge_lightning(this, 1); }
-void arf_light2(entity this) { set_animofs(this, anim_arachnofloyd_light, 2, arf_light3); ai_face(this); arf_charge_lightning(this, 2); }
 void arf_light1(entity this)
 {
-	set_animofs(this, anim_arachnofloyd_light, 1, arf_light2);
-	ai_face(this);
+	monster_animate(this, anim_arachnofloyd_light, 11, arf_light1, arf_run1);
 
-	if(!this.sibling)
-		this.sibling = spawn();
-	this.sibling.owner = this;
-	this.sibling.nextthink = time + 0.05;
-	setthink(this.sibling, arf_lightning_think);
-	this.sibling.attack_finished = time + 0.7;
-	_setmodel(this.sibling, "progs/s_light.mdl");
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			ai_face(this);
 
-	arf_charge_lightning(this, 1);
+			if(!this.sibling)
+				this.sibling = spawn();
+			this.sibling.owner = this;
+			this.sibling.nextthink = time + 0.05;
+			setthink(this.sibling, arf_lightning_think);
+			this.sibling.attack_finished = time + 0.7;
+			_setmodel(this.sibling, "progs/s_light.mdl");
+
+			arf_charge_lightning(this, 1);
+			break;
+		}
+		case 2: ai_face(this); arf_charge_lightning(this, 2); break;
+		case 3: ai_face(this); arf_charge_lightning(this, 1); break;
+		case 4: ai_face(this); arf_charge_lightning(this, 2); break;
+		case 5: ai_face(this); arf_charge_lightning(this, 1); break;
+		case 6: ai_face(this); arf_charge_lightning(this, 2); break;
+		case 7:
+		{
+			ai_face(this);
+			//delete(this.sibling);
+			_sound(this, CH_WEAPON_SINGLE, "shambler/sboom.wav", 1, ATTN_NORM);
+			arf_fire_lightning(this, 1);
+			break;
+		}
+		case 8: ai_face(this); arf_fire_lightning(this, -1); break;
+		case 9: ai_face(this); arf_fire_lightning(this, 1); break;
+		case 10: ai_face(this); arf_fire_lightning(this, -1); break;
+		case 11:
+		{
+			ai_face(this);
+			arf_fire_lightning(this, 1);
+			this.attack_finished = time + 3.25;
+			break;
+		}
+	}
 }
 
 /*

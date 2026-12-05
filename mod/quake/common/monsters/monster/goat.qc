@@ -252,19 +252,6 @@ void goat_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void goat_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void goat_die6(entity this) { set_animofs(this, anim_goat_death, 6, goat_vanish); this.angles_z = 90; this.nextthink = time + 0.7;}
-void goat_die5(entity this) { set_animofs(this, anim_goat_death, 5, goat_die6); this.angles_z = 75; }
-void goat_die4(entity this) { set_animofs(this, anim_goat_death, 4, goat_die5); this.angles_z = 60; }
-void goat_die3(entity this) { set_animofs(this, anim_goat_death, 3, goat_die4); this.angles_z = 45; }
-void goat_die2(entity this) { set_animofs(this, anim_goat_death, 2, goat_die3); this.angles_z = 30; }
-void goat_die1(entity this) { set_animofs(this, anim_goat_death, 1, goat_die2); this.angles_z = 15; this.solid = SOLID_NOT; }
-
 void goat_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
 	float r = random();
@@ -288,9 +275,8 @@ void goat_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	this.colormod = '1 0.6 0.6';
-	this.angles_z = 0;
-	goat_die1(this);
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 /*QUAKED monster_goat (1 0 0) (-16 -16 -24) (16 16 40) Ambush

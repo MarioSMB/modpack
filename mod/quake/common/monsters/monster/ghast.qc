@@ -37,7 +37,7 @@ bool GhastCheckAttack(entity this)
 
 	traceline(spot1, spot2, false, this);
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 	{	// don't have a clear shot, so move to a side
 		if(this.attack_state != AS_STRAIGHT)
 		{
@@ -290,32 +290,6 @@ void ghast_pain3(entity this) { set_anim(this, anim_ghast, ghast_pain4); this.co
 void ghast_pain2(entity this) { set_anim(this, anim_ghast, ghast_pain3); this.colormod = '1 0.6 0.6'; }
 void ghast_pain1(entity this) { set_anim(this, anim_ghast, ghast_pain2); }
 
-void ghast_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void ghast_death7(entity this) { set_anim(this, anim_ghast, ghast_vanish); this.nextthink = time + 0.7; this.angles_z = 90; }
-void ghast_death6(entity this) { set_anim(this, anim_ghast, ghast_death7); this.angles_z = 75; }
-void ghast_death5(entity this) { set_anim(this, anim_ghast, ghast_death6); this.angles_z = 60; }
-void ghast_death4(entity this) { set_anim(this, anim_ghast, ghast_death5); this.angles_z = 45; }
-void ghast_death3(entity this) { set_anim(this, anim_ghast, ghast_death4); this.angles_z = 30; }
-void ghast_death2(entity this) { set_anim(this, anim_ghast, ghast_death3); this.angles_z = 15; }
-void ghast_death1(entity this)
-{
-	set_anim(this, anim_ghast, ghast_death2);
-	set_movetype(this, MOVETYPE_TOSS);
-	this.skin = 0;
-	this.colormod = '1 0.6 0.6';
-	this.angles_z = 0;
-	this.velocity_x = -200 + 400*random();
-	this.velocity_y = -200 + 400*random();
-	this.velocity_z = 100 + 100*random();
-	UNSET_ONGROUND(this);
-	this.solid = SOLID_NOT;
-}
-
 void ghast_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
 	_sound(this, CH_VOICE, "ghast/death.wav", 1, ATTN_NORM);
@@ -333,7 +307,8 @@ void ghast_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	ghast_death1(this);
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 void Ghast_Pain(entity this, entity attacker, float damage, int deathtype)

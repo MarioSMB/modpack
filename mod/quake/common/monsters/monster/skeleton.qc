@@ -312,34 +312,8 @@ void skeleton_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void skeleton_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void skeleton_die7(entity this) { set_anim(this, anim_skeleton_stand, skeleton_vanish); this.nextthink = time + 0.7; this.angles_z = 90; }
-void skeleton_die6(entity this) { set_anim(this, anim_skeleton_stand, skeleton_die7); this.angles_z = 90; }
-void skeleton_die5(entity this) { set_anim(this, anim_skeleton_stand, skeleton_die6); this.angles_z = 75; }
-void skeleton_die4(entity this) { set_anim(this, anim_skeleton_stand, skeleton_die5); this.angles_z = 60; }
-void skeleton_die3(entity this) { set_anim(this, anim_skeleton_stand, skeleton_die4); this.angles_z = 45; }
-void skeleton_die2(entity this) { set_anim(this, anim_skeleton_stand, skeleton_die3); this.angles_z = 30; }
-void skeleton_die1(entity this) { set_anim(this, anim_skeleton_stand, skeleton_die2); this.solid = SOLID_NOT; this.angles_z = 15; }
-
 void skeleton_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
-	if(this.skin == 1)
-	{
-		if(random() < 0.5)
-			_sound(this, CH_VOICE, "stray/death1.wav", 1, ATTN_NORM);
-		else
-			_sound(this, CH_VOICE, "stray/death2.wav", 1, ATTN_NORM);
-	}
-	else if(this.skin == 2)
-		_sound(this, CH_VOICE, "bogged/death.wav", 1, ATTN_NORM);
-	else
-		_sound(this, CH_VOICE, "skeleton/death.wav", 1, ATTN_NORM);
-
 	int killed_type = Death_SpecialType(this, inflictor, attacker, deathtype);
 	switch(killed_type)
 	{
@@ -353,9 +327,20 @@ void skeleton_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	this.colormod = '1 0.6 0.6';
-	this.angles_z = 0;
-	skeleton_die1(this);
+	if(this.skin == 1)
+	{
+		if(random() < 0.5)
+			_sound(this, CH_VOICE, "stray/death1.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_VOICE, "stray/death2.wav", 1, ATTN_NORM);
+	}
+	else if(this.skin == 2)
+		_sound(this, CH_VOICE, "bogged/death.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "skeleton/death.wav", 1, ATTN_NORM);
+
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 /*QUAKED monster_skeleton (1 0 0) (-16 -16 -24) (16 16 40) Ambush

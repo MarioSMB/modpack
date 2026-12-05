@@ -700,6 +700,39 @@ void MonsterFade(entity this)
 	this.nextthink = time + fadetime; // wait a bit before fading
 }
 
+// special animation for blocky monsters: fall to the side and vanish
+// TODO: make this a death animation instead?
+void mcmonster_vanish(entity this)
+{
+	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
+	delete(this);
+}
+
+void mcmonster_deathanim(entity this)
+{
+	this.angles_z += 15;
+
+	if(this.angles_z >= 90)
+	{
+		this.angles_z = 90;
+		setthink(this, mcmonster_vanish);
+		this.nextthink = time + 0.7;
+
+		if(this.think1)
+			this.think1(this);
+	}
+}
+
+void mcmonster_die(entity this, void(entity) deadthink)
+{
+	this.colormod = '1 0.6 0.6';
+	this.angles_z = 0;
+	this.nextthink = time;
+	setthink(this, mcmonster_deathanim);
+	if(deadthink)
+		this.think1 = deadthink;
+}
+
 // boss controllers
 void controller_think(entity this)
 {

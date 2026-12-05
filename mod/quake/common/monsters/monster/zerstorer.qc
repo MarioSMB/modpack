@@ -41,67 +41,85 @@ void zer_stand1(entity this)
 	}
 }
 
-void zer_walk1(entity this);
-void zer_walk29(entity this) { set_animofs(this, anim_zer_walk, 29, zer_walk1); ai_walk(this, 3); }
-void zer_walk28(entity this) { set_animofs(this, anim_zer_walk, 28, zer_walk29); ai_walk(this, 4); }
-void zer_walk27(entity this) { set_animofs(this, anim_zer_walk, 27, zer_walk28); ai_walk(this, 3); }
-void zer_walk26(entity this) { set_animofs(this, anim_zer_walk, 26, zer_walk27); ai_walk(this, 2); }
-void zer_walk25(entity this) { set_animofs(this, anim_zer_walk, 25, zer_walk26); ai_walk(this, 3); }
-void zer_walk24(entity this) { set_animofs(this, anim_zer_walk, 24, zer_walk25); ai_walk(this, 4); }
-void zer_walk23(entity this) { set_animofs(this, anim_zer_walk, 23, zer_walk24); ai_walk(this, 5); }
-void zer_walk22(entity this) { set_animofs(this, anim_zer_walk, 22, zer_walk23); ai_walk(this, 2); }
-void zer_walk21(entity this) { set_animofs(this, anim_zer_walk, 21, zer_walk22); ai_walk(this, 2); }
-void zer_walk20(entity this) { set_animofs(this, anim_zer_walk, 20, zer_walk21); ai_walk(this, 3); }
-void zer_walk19(entity this) { set_animofs(this, anim_zer_walk, 19, zer_walk20); ai_walk(this, 3); }
-void zer_walk18(entity this) { set_animofs(this, anim_zer_walk, 18, zer_walk19); ai_walk(this, 4); }
-void zer_walk17(entity this) { set_animofs(this, anim_zer_walk, 17, zer_walk18); ai_walk(this, 3); }
-void zer_walk16(entity this) { set_animofs(this, anim_zer_walk, 16, zer_walk17); ai_walk(this, 2); }
-void zer_walk15(entity this) { set_animofs(this, anim_zer_walk, 15, zer_walk16); ai_walk(this, 3); }
-void zer_walk14(entity this) { set_animofs(this, anim_zer_walk, 14, zer_walk15); ai_walk(this, 4); }
-void zer_walk13(entity this) { set_animofs(this, anim_zer_walk, 13, zer_walk14); ai_walk(this, 5); }
-void zer_walk12(entity this) { set_animofs(this, anim_zer_walk, 12, zer_walk13); ai_walk(this, 2); }
-void zer_walk11(entity this) { set_animofs(this, anim_zer_walk, 11, zer_walk12); ai_walk(this, 2); }
-void zer_walk10(entity this) { set_animofs(this, anim_zer_walk, 10, zer_walk11); ai_walk(this, 3); }
-void zer_walk9(entity this) { set_animofs(this, anim_zer_walk, 9, zer_walk10); ai_walk(this, 3); }
-void zer_walk8(entity this) { set_animofs(this, anim_zer_walk, 8, zer_walk9); ai_walk(this, 4); }
-void zer_walk7(entity this) { set_animofs(this, anim_zer_walk, 7, zer_walk8); ai_walk(this, 3); }
-void zer_walk6(entity this) { set_animofs(this, anim_zer_walk, 6, zer_walk7); ai_walk(this, 2); }
-void zer_walk5(entity this) { set_animofs(this, anim_zer_walk, 5, zer_walk6); ai_walk(this, 3); }
-void zer_walk4(entity this) { set_animofs(this, anim_zer_walk, 4, zer_walk5); ai_walk(this, 4); }
-void zer_walk3(entity this) { set_animofs(this, anim_zer_walk, 3, zer_walk4); ai_walk(this, 5); }
-void zer_walk2(entity this) { set_animofs(this, anim_zer_walk, 2, zer_walk3); ai_walk(this, 4); }
 void zer_walk1(entity this)
 {
-	set_animofs(this, anim_zer_walk, 1, zer_walk2); 
-	if(random() < 0.2)
+	monster_animate(this, anim_zer_walk, 29, zer_walk1, zer_walk1);
+
+	float mspeed = 3;
+	switch(this.walkframe + 1)
 	{
-		if(random() > 0.5)
-			_sound(this, CH_VOICE, "zer/idle1.wav", 1, ATTN_IDLE);
-		else
-			_sound(this, CH_VOICE, "zer/idle2.wav", 1, ATTN_IDLE);
+		case 1:
+		{
+			if(random() < 0.2)
+			{
+				if(random() > 0.5)
+					_sound(this, CH_VOICE, "zer/idle1.wav", 1, ATTN_IDLE);
+				else
+					_sound(this, CH_VOICE, "zer/idle2.wav", 1, ATTN_IDLE);
+			}
+			break;
+		}
+		case 2: mspeed = 4; break;
+		case 3: mspeed = 5; break;
+		case 4: mspeed = 4; break;
+		case 5: mspeed = 3; break;
+		case 6: mspeed = 2; break;
+		case 7: mspeed = 3; break;
+		case 8: mspeed = 4; break;
+		case 9: mspeed = 3; break;
+		case 10: mspeed = 3; break;
+		case 11: mspeed = 2; break;
+		case 12: mspeed = 2; break;
+		case 13: mspeed = 5; break;
+		case 14: mspeed = 4; break;
+		case 15: mspeed = 3; break;
+		case 16: mspeed = 2; break;
+		case 17: mspeed = 3; break;
+		case 18: mspeed = 4; break;
+		case 19: mspeed = 3; break;
+		case 20: mspeed = 3; break;
+		case 21: mspeed = 2; break;
+		case 22: mspeed = 2; break;
+		case 23: mspeed = 5; break;
+		case 24: mspeed = 4; break;
+		case 25: mspeed = 3; break;
+		case 26: mspeed = 2; break;
+		case 27: mspeed = 3; break;
+		case 28: mspeed = 4; break;
+		case 29: mspeed = 3; break;
 	}
-	ai_walk(this, 3);
+
+	ai_walk(this, mspeed);
 }
 
-void zer_run1(entity this);
-void zer_run8(entity this) { set_animofs(this, anim_zer_run, 8, zer_run1); ai_run(this, 14); }
-void zer_run7(entity this) { set_animofs(this, anim_zer_run, 7, zer_run8); ai_run(this, 20); }
-void zer_run6(entity this) { set_animofs(this, anim_zer_run, 6, zer_run7); ai_run(this, 14); }
-void zer_run5(entity this) { set_animofs(this, anim_zer_run, 5, zer_run6); ai_run(this, 9); }
-void zer_run4(entity this) { set_animofs(this, anim_zer_run, 4, zer_run5); ai_run(this, 7); }
-void zer_run3(entity this) { set_animofs(this, anim_zer_run, 3, zer_run4); ai_run(this, 9); }
-void zer_run2(entity this) { set_animofs(this, anim_zer_run, 2, zer_run3); ai_run(this, 13); }
 void zer_run1(entity this)
 {
-	set_animofs(this, anim_zer_run, 1, zer_run2); 
-	if(random() < 0.2)
+	monster_animate(this, anim_zer_run, 8, zer_run1, zer_run1);
+
+	float mspeed = 20;
+	switch(this.walkframe + 1)
 	{
-		if(random() > 0.5)
-			_sound(this, CH_VOICE, "zer/idle1.wav", 1, ATTN_IDLE);
-		else
-			_sound(this, CH_VOICE, "zer/fly.wav", 1, ATTN_IDLE);
+		case 1:
+		{
+			if(random() < 0.2)
+			{
+				if(random() > 0.5)
+					_sound(this, CH_VOICE, "zer/idle1.wav", 1, ATTN_IDLE);
+				else
+					_sound(this, CH_VOICE, "zer/fly.wav", 1, ATTN_IDLE);
+			}
+			break;
+		}
+		case 2: mspeed = 13; break;
+		case 3: mspeed = 9; break;
+		case 4: mspeed = 7; break;
+		case 5: mspeed = 9; break;
+		case 6: mspeed = 14; break;
+		case 7: mspeed = 20; break;
+		case 8: mspeed = 14; break;
 	}
-	ai_run(this, 20);
+
+	ai_run(this, mspeed);
 }
 
 void ZerMissile(entity this);
@@ -162,25 +180,41 @@ void zer_atkc3(entity this) { set_animofs(this, anim_zer_atk, 3, zer_atkc4); ai_
 void zer_atkc2(entity this) { set_animofs(this, anim_zer_atk, 2, zer_atkc3); ai_face(this); }
 void zer_atkc1(entity this) { set_animofs(this, anim_zer_atk, 1, zer_atkc2); ai_face(this); }
 
-void zer_pain8(entity this) { set_animofs(this, anim_zer_pain, 8, zer_run1); ai_pain(this, 1); }
-void zer_pain7(entity this) { set_animofs(this, anim_zer_pain, 7, zer_pain8); ai_pain(this, 1); }
-void zer_pain6(entity this) { set_animofs(this, anim_zer_pain, 6, zer_pain7); ai_painforward(this, 5); }
-void zer_pain5(entity this) { set_animofs(this, anim_zer_pain, 5, zer_pain6); ai_pain(this, 1); }
-void zer_pain4(entity this) { set_animofs(this, anim_zer_pain, 4, zer_pain5); ai_pain(this, 1); }
-void zer_pain3(entity this) { set_animofs(this, anim_zer_pain, 3, zer_pain4); ai_pain(this, 1); }
-void zer_pain2(entity this) { set_animofs(this, anim_zer_pain, 2, zer_pain3); ai_painforward(this, 5); }
-void zer_pain1(entity this) { set_animofs(this, anim_zer_pain, 1, zer_pain2); ai_pain(this, 1); }
+void zer_pain1(entity this)
+{
+	monster_animate(this, anim_zer_pain, 8, zer_pain1, zer_run1);
 
-void zer_paina10(entity this) { set_animofs(this, anim_zer_paina, 10, zer_run1); ai_pain(this, 1); }
-void zer_paina9(entity this) { set_animofs(this, anim_zer_paina, 9, zer_paina10); ai_pain(this, 1); }
-void zer_paina8(entity this) { set_animofs(this, anim_zer_paina, 8, zer_paina9); ai_pain(this, 1); }
-void zer_paina7(entity this) { set_animofs(this, anim_zer_paina, 7, zer_paina8); ai_pain(this, 1); }
-void zer_paina6(entity this) { set_animofs(this, anim_zer_paina, 6, zer_paina7); ai_painforward(this, 5); }
-void zer_paina5(entity this) { set_animofs(this, anim_zer_paina, 5, zer_paina6); ai_pain(this, 1); }
-void zer_paina4(entity this) { set_animofs(this, anim_zer_paina, 4, zer_paina5); ai_pain(this, 1); }
-void zer_paina3(entity this) { set_animofs(this, anim_zer_paina, 3, zer_paina4); ai_pain(this, 1); }
-void zer_paina2(entity this) { set_animofs(this, anim_zer_paina, 2, zer_paina3); ai_painforward(this, 5); }
-void zer_paina1(entity this) { set_animofs(this, anim_zer_paina, 1, zer_paina2); ai_pain(this, 1); }
+	switch(this.walkframe + 1)
+	{
+		case 1: ai_pain(this, 1); break;
+		case 2: ai_painforward(this, 5); break;
+		case 3: ai_pain(this, 1); break;
+		case 4: ai_pain(this, 1); break;
+		case 5: ai_pain(this, 1); break;
+		case 6: ai_painforward(this, 5); break;
+		case 7: ai_pain(this, 1); break;
+		case 8: ai_pain(this, 1); break;
+	}
+}
+
+void zer_paina1(entity this)
+{
+	monster_animate(this, anim_zer_paina, 10, zer_paina1, zer_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: ai_pain(this, 1); break;
+		case 2: ai_painforward(this, 5); break;
+		case 3: ai_pain(this, 1); break;
+		case 4: ai_pain(this, 1); break;
+		case 5: ai_pain(this, 1); break;
+		case 6: ai_painforward(this, 5); break;
+		case 7: ai_pain(this, 1); break;
+		case 8: ai_pain(this, 1); break;
+		case 9: ai_pain(this, 1); break;
+		case 10: ai_pain(this, 1); break;
+	}
+}
 
 void zer_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -196,7 +230,6 @@ void zer_pain(entity this, entity attacker, float damage, int deathtype)
 		zer_pain1(this);
 	else
 		zer_paina1(this);
-
 }
 
 void zer_gib(entity this, entity inflictor)
@@ -240,54 +273,15 @@ void zer_gibthink(entity this)
 	zer_gib(this, this);
 }
 
-void zer_die21(entity this) { set_animofs(this, anim_zer_die, 21, zer_gibthink); }
-void zer_die20(entity this) { set_animofs(this, anim_zer_die, 20, zer_die21); }
-void zer_die19(entity this) { set_animofs(this, anim_zer_die, 19, zer_die20); }
-void zer_die18(entity this) { set_animofs(this, anim_zer_die, 18, zer_die19); }
-void zer_die17(entity this) { set_animofs(this, anim_zer_die, 17, zer_die18); }
-void zer_die16(entity this) { set_animofs(this, anim_zer_die, 16, zer_die17); }
-void zer_die15(entity this) { set_animofs(this, anim_zer_die, 15, zer_die16); }
-void zer_die14(entity this) { set_animofs(this, anim_zer_die, 14, zer_die15); }
-void zer_die13(entity this) { set_animofs(this, anim_zer_die, 13, zer_die14); }
-void zer_die12(entity this) { set_animofs(this, anim_zer_die, 12, zer_die13); }
-void zer_die11(entity this) { set_animofs(this, anim_zer_die, 11, zer_die12); }
-void zer_die10(entity this) { set_animofs(this, anim_zer_die, 10, zer_die11); }
-void zer_die9(entity this) { set_animofs(this, anim_zer_die, 9, zer_die10); }
-void zer_die8(entity this) { set_animofs(this, anim_zer_die, 8, zer_die9); }
-void zer_die7(entity this) { set_animofs(this, anim_zer_die, 7, zer_die8); }
-void zer_die6(entity this) { set_animofs(this, anim_zer_die, 6, zer_die7); }
-void zer_die5(entity this) { set_animofs(this, anim_zer_die, 5, zer_die6); }
-void zer_die4(entity this) { set_animofs(this, anim_zer_die, 4, zer_die5); }
-void zer_die3(entity this) { set_animofs(this, anim_zer_die, 3, zer_die4); }
-void zer_die2(entity this) { set_animofs(this, anim_zer_die, 2, zer_die3); }
-void zer_die1(entity this) { set_animofs(this, anim_zer_die, 1, zer_die2); this.solid = SOLID_NOT; }
+void zer_die1(entity this)
+{
+	monster_animate(this, anim_zer_die, 21, zer_die1, zer_gibthink);
+}
 
-void zer_dieb26(entity this) { set_animofs(this, anim_zer_dieb, 26, zer_gibthink); }
-void zer_dieb25(entity this) { set_animofs(this, anim_zer_dieb, 25, zer_dieb26); }
-void zer_dieb24(entity this) { set_animofs(this, anim_zer_dieb, 24, zer_dieb25); }
-void zer_dieb23(entity this) { set_animofs(this, anim_zer_dieb, 23, zer_dieb24); }
-void zer_dieb22(entity this) { set_animofs(this, anim_zer_dieb, 22, zer_dieb23); }
-void zer_dieb21(entity this) { set_animofs(this, anim_zer_dieb, 21, zer_dieb22); }
-void zer_dieb20(entity this) { set_animofs(this, anim_zer_dieb, 20, zer_dieb21); }
-void zer_dieb19(entity this) { set_animofs(this, anim_zer_dieb, 19, zer_dieb20); }
-void zer_dieb18(entity this) { set_animofs(this, anim_zer_dieb, 18, zer_dieb19); }
-void zer_dieb17(entity this) { set_animofs(this, anim_zer_dieb, 17, zer_dieb18); }
-void zer_dieb16(entity this) { set_animofs(this, anim_zer_dieb, 16, zer_dieb17); }
-void zer_dieb15(entity this) { set_animofs(this, anim_zer_dieb, 15, zer_dieb16); }
-void zer_dieb14(entity this) { set_animofs(this, anim_zer_dieb, 14, zer_dieb15); }
-void zer_dieb13(entity this) { set_animofs(this, anim_zer_dieb, 13, zer_dieb14); }
-void zer_dieb12(entity this) { set_animofs(this, anim_zer_dieb, 12, zer_dieb13); }
-void zer_dieb11(entity this) { set_animofs(this, anim_zer_dieb, 11, zer_dieb12); }
-void zer_dieb10(entity this) { set_animofs(this, anim_zer_dieb, 10, zer_dieb11); }
-void zer_dieb9(entity this) { set_animofs(this, anim_zer_dieb, 9, zer_dieb10); }
-void zer_dieb8(entity this) { set_animofs(this, anim_zer_dieb, 8, zer_dieb9); }
-void zer_dieb7(entity this) { set_animofs(this, anim_zer_dieb, 7, zer_dieb8); }
-void zer_dieb6(entity this) { set_animofs(this, anim_zer_dieb, 6, zer_dieb7); }
-void zer_dieb5(entity this) { set_animofs(this, anim_zer_dieb, 5, zer_dieb6); }
-void zer_dieb4(entity this) { set_animofs(this, anim_zer_dieb, 4, zer_dieb5); }
-void zer_dieb3(entity this) { set_animofs(this, anim_zer_dieb, 3, zer_dieb4); }
-void zer_dieb2(entity this) { set_animofs(this, anim_zer_dieb, 2, zer_dieb3); }
-void zer_dieb1(entity this) { set_animofs(this, anim_zer_dieb, 1, zer_dieb2); this.solid = SOLID_NOT; }
+void zer_dieb1(entity this)
+{
+	monster_animate(this, anim_zer_dieb, 26, zer_dieb1, zer_gibthink);
+}
 
 void zer_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -308,6 +302,7 @@ void zer_die(entity this, entity inflictor, entity attacker, int deathtype)
 	}
 
 // regular death
+	this.solid = SOLID_NOT;
 	if(random() > 0.5)
 	{
 		_sound(this, CH_VOICE, "zer/death1.wav", 1, ATTN_NORM);

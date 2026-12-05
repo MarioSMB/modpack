@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_BRAIN_CREEPER,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1's entrails were ripped out by Brain of Cthulhu"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_BRAIN_CREEPER,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1's entrails were ripped out by Brain of Cthulhu"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_BRAIN_CREEPER,               1,  NULL,           INFO_DEATH_SELF_MON_BRAIN_CREEPER,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_BRAIN_CREEPER,           DEATH_SELF_MON_BRAIN_CREEPER,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(BrainCreeper, Monster)
     ATTRIB(BrainCreeper, m_model, Model, MDL_MON_BRAIN_CREEPER);
 #endif
     ATTRIB(BrainCreeper, netname, string, "brain_creeper");
-    ATTRIB(BrainCreeper, m_name, string, _("Brain Creeper"));
+    ATTRIB(BrainCreeper, m_name, string, TR("Brain Creeper"));
     ATTRIB(BrainCreeper, m_color, vector, '0.81 0.16 0.08');
 ENDCLASS(BrainCreeper)
 

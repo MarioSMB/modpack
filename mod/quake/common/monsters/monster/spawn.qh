@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SPAWN,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was slimed by a Spawn"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SPAWN,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was slimed by a Spawn"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SPAWN,               1,  NULL,           INFO_DEATH_SELF_MON_SPAWN,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SPAWN,           DEATH_SELF_MON_SPAWN,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Spawn, Monster)
     ATTRIB(Spawn, m_model, Model, MDL_MON_SPAWN);
 #endif
     ATTRIB(Spawn, netname, string, "spawn");
-    ATTRIB(Spawn, m_name, string, _("Spawn"));
+    ATTRIB(Spawn, m_name, string, TR("Spawn"));
     /* kirby power */
     ATTRIB(Spawn, star_valid, bool, true);
     ATTRIB(Spawn, star_viewmodel, string, "star_boil");

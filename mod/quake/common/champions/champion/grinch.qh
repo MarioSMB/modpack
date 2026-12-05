@@ -114,6 +114,4 @@ REGISTER_CHAMPION(Grinch, NEW(Grinch));
 #ifdef SVQC
 .bool grinch_max;
 .float grinch_lastmaxcheck;
-
-.bool grinch_cannon;
 #endif

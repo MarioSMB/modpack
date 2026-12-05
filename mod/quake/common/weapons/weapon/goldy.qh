@@ -20,7 +20,7 @@ CLASS(Goldy, Weapon)
 /* crosshair */ ATTRIB(Goldy, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(Goldy, model2, string, "goldy");
 /* refname   */ ATTRIB(Goldy, netname, string, "goldy");
-/* wepname   */ ATTRIB(Goldy, m_name, string, _("Goldy"));
+/* wepname   */ ATTRIB(Goldy, m_name, string, TR("Goldy"));
 
 ENDCLASS(Goldy)
 REGISTER_WEAPON(GOLDY, NEW(Goldy));

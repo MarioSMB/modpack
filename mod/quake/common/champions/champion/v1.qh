@@ -160,8 +160,6 @@ REGISTER_CHAMPION(V1, NEW(V1));
 #endif
 
 #ifdef SVQC
-.bool v1_cannon;
-
 .float v1_antispam;
 .float v1_bash_time;
 #endif

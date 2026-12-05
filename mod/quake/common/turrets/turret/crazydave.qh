@@ -13,7 +13,7 @@ CLASS(CrazyDaveSunflower, Turret)
 /* head_model */ ATTRIB(CrazyDaveSunflower, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(CrazyDaveSunflower, netname, string, "sunflower");
-/* fullname   */ ATTRIB(CrazyDaveSunflower, m_name, string, _("Sunflower"));
+/* fullname   */ ATTRIB(CrazyDaveSunflower, m_name, string, TR("Sunflower"));
 /* description*/ ATTRIB(CrazyDaveSunflower, m_description, string, "Produces fuel occasionally");
 #ifdef GAMEQC
 /* number     */ ATTRIB(CrazyDaveSunflower, impulse, int, 0);
@@ -39,7 +39,7 @@ CLASS(CrazyDavePeashooter, Turret)
 /* head_model */ ATTRIB(CrazyDavePeashooter, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(CrazyDavePeashooter, netname, string, "peashooter");
-/* fullname   */ ATTRIB(CrazyDavePeashooter, m_name, string, _("Peashooter"));
+/* fullname   */ ATTRIB(CrazyDavePeashooter, m_name, string, TR("Peashooter"));
 /* description*/ ATTRIB(CrazyDavePeashooter, m_description, string, "Spits out peas");
 #ifdef GAMEQC
 /* number     */ ATTRIB(CrazyDavePeashooter, impulse, int, 1);
@@ -97,7 +97,7 @@ CLASS(CrazyDaveWalnut, Turret)
 /* head_model */ ATTRIB(CrazyDaveWalnut, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(CrazyDaveWalnut, netname, string, "walnut");
-/* fullname   */ ATTRIB(CrazyDaveWalnut, m_name, string, _("Walnut"));
+/* fullname   */ ATTRIB(CrazyDaveWalnut, m_name, string, TR("Walnut"));
 /* description*/ ATTRIB(CrazyDaveWalnut, m_description, string, "Nutty barricade");
 #ifdef GAMEQC
 /* number     */ ATTRIB(CrazyDaveWalnut, impulse, int, 2);
@@ -123,7 +123,7 @@ CLASS(CrazyDaveSnowPea, Turret)
 /* head_model */ ATTRIB(CrazyDaveSnowPea, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(CrazyDaveSnowPea, netname, string, "snowpea");
-/* fullname   */ ATTRIB(CrazyDaveSnowPea, m_name, string, _("Snow Pea"));
+/* fullname   */ ATTRIB(CrazyDaveSnowPea, m_name, string, TR("Snow Pea"));
 /* description*/ ATTRIB(CrazyDaveSnowPea, m_description, string, "Spits out frozen pees that slow enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(CrazyDaveSnowPea, impulse, int, 3);
@@ -181,7 +181,7 @@ CLASS(CrazyDavePotatoMine, Turret)
 /* head_model */ ATTRIB(CrazyDavePotatoMine, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(CrazyDavePotatoMine, netname, string, "potatomine");
-/* fullname   */ ATTRIB(CrazyDavePotatoMine, m_name, string, _("Potato Mine"));
+/* fullname   */ ATTRIB(CrazyDavePotatoMine, m_name, string, TR("Potato Mine"));
 /* description*/ ATTRIB(CrazyDavePotatoMine, m_description, string, "Explodes when an enemy comes too close");
 #ifdef GAMEQC
 /* number     */ ATTRIB(CrazyDavePotatoMine, impulse, int, 4);

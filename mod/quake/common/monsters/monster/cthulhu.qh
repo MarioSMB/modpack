@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_CTHULHU,                 1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was sublimated by Cthulhu"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_CTHULHU,                 1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was sublimated by Cthulhu"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_CTHULHU,            1,  NULL,           INFO_DEATH_SELF_MON_CTHULHU,           CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_CTHULHU,        DEATH_SELF_MON_CTHULHU,        DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(Cthulhu, Monster)
     ATTRIB(Cthulhu, m_model, Model, MDL_MON_CTHULHU);
 #endif
     ATTRIB(Cthulhu, netname, string, "cthulhu");
-    ATTRIB(Cthulhu, m_name, string, _("Cthulhu"));
-    ATTRIB(Cthulhu, m_description, string, _("Priest of the Great Old Ones"));
+    ATTRIB(Cthulhu, m_name, string, TR("Cthulhu"));
+    ATTRIB(Cthulhu, m_description, string, TR("Priest of the Great Old Ones"));
     ATTRIB(Cthulhu, m_color, vector, '0.01 0.45 0.05');
 ENDCLASS(Cthulhu)
 

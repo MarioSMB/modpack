@@ -130,48 +130,37 @@ void cth_stand1(entity this)
 	ai_stand(this);
 }
 
-void cth_walk1(entity this);
-void cth_walk13(entity this) { set_animofs(this, anim_cthulhu_walk, 13, cth_walk1); ai_walk(this, 16); }
-void cth_walk12(entity this) { set_animofs(this, anim_cthulhu_walk, 12, cth_walk13); ai_walk(this, 16); }
-void cth_walk11(entity this) { set_animofs(this, anim_cthulhu_walk, 11, cth_walk12); ai_walk(this, 16); }
-void cth_walk10(entity this) { set_animofs(this, anim_cthulhu_walk, 10, cth_walk11); ai_walk(this, 16); }
-void cth_walk9(entity this) { set_animofs(this, anim_cthulhu_walk, 9, cth_walk10); ai_walk(this, 16); }
-void cth_walk8(entity this) { set_animofs(this, anim_cthulhu_walk, 8, cth_walk9); ai_walk(this, 16); }
-void cth_walk7(entity this) { set_animofs(this, anim_cthulhu_walk, 7, cth_walk8); ai_walk(this, 16); cthulhu_footstep(this, false); }
-void cth_walk6(entity this) { set_animofs(this, anim_cthulhu_walk, 6, cth_walk7); ai_walk(this, 16); }
-void cth_walk5(entity this) { set_animofs(this, anim_cthulhu_walk, 5, cth_walk6); ai_walk(this, 16); }
-void cth_walk4(entity this) { set_animofs(this, anim_cthulhu_walk, 4, cth_walk5); ai_walk(this, 16); }
-void cth_walk3(entity this) { set_animofs(this, anim_cthulhu_walk, 3, cth_walk4); ai_walk(this, 16); }
-void cth_walk2(entity this) { set_animofs(this, anim_cthulhu_walk, 2, cth_walk3); ai_walk(this, 16); }
-void cth_walk1(entity this) { set_animofs(this, anim_cthulhu_walk, 1, cth_walk2); ai_walk(this, 16); cthulhu_footstep(this, false); }
-
-void cth_run20(entity this) { set_animofs(this, anim_cthulhu_run, 20, cth_run1); cth_run(this); cthulhu_footstep(this, false); }
-void cth_run19(entity this) { set_animofs(this, anim_cthulhu_run, 19, cth_run20); cth_run(this); }
-void cth_run18(entity this) { set_animofs(this, anim_cthulhu_run, 18, cth_run19); cth_run(this); }
-void cth_run17(entity this) { set_animofs(this, anim_cthulhu_run, 17, cth_run18); cth_run(this); }
-void cth_run16(entity this) { set_animofs(this, anim_cthulhu_run, 16, cth_run17); cth_run(this); }
-void cth_run15(entity this) { set_animofs(this, anim_cthulhu_run, 15, cth_run16); cth_run(this); }
-void cth_run14(entity this) { set_animofs(this, anim_cthulhu_run, 14, cth_run15); cth_run(this); }
-void cth_run13(entity this) { set_animofs(this, anim_cthulhu_run, 13, cth_run14); cth_run(this); }
-void cth_run12(entity this) { set_animofs(this, anim_cthulhu_run, 12, cth_run13); cth_run(this); }
-void cth_run11(entity this) { set_animofs(this, anim_cthulhu_run, 11, cth_run12); cth_run(this); }
-void cth_run10(entity this) { set_animofs(this, anim_cthulhu_run, 10, cth_run11); cth_run(this); cthulhu_footstep(this, false); }
-void cth_run9(entity this) { set_animofs(this, anim_cthulhu_run, 9, cth_run10); cth_run(this); }
-void cth_run8(entity this) { set_animofs(this, anim_cthulhu_run, 8, cth_run9); cth_run(this); }
-void cth_run7(entity this)
+void cth_walk1(entity this)
 {
-	set_animofs(this, anim_cthulhu_run, 7, cth_run8);
-	if(time > this.cthtaunt_timer)
-		CthulhuTaunt(this);
+	monster_animate(this, anim_cthulhu_walk, 13, cth_walk1, cth_walk1);
 
-	ai_run(this, 40);
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		case 7: cthulhu_footstep(this, false); break;
+	}
+
+	ai_walk(this, 16);
 }
-void cth_run6(entity this) { set_animofs(this, anim_cthulhu_run, 6, cth_run7); cth_run(this); }
-void cth_run5(entity this) { set_animofs(this, anim_cthulhu_run, 5, cth_run6); cth_run(this); }
-void cth_run4(entity this) { set_animofs(this, anim_cthulhu_run, 4, cth_run5); cth_run(this); }
-void cth_run3(entity this) { set_animofs(this, anim_cthulhu_run, 3, cth_run4); cth_run(this); }
-void cth_run2(entity this) { set_animofs(this, anim_cthulhu_run, 2, cth_run3); cth_run(this); }
-void cth_run1(entity this) { set_animofs(this, anim_cthulhu_run, 1, cth_run2); cth_run(this); }
+
+void cth_run1(entity this)
+{
+	monster_animate(this, anim_cthulhu_run, 20, cth_run1, cth_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 7:
+		{
+			if(time > this.cthtaunt_timer)
+				CthulhuTaunt(this);
+			break;
+		}
+		case 10:
+		case 20: cthulhu_footstep(this, false); break;
+	}
+
+	cth_run(this);
+}
 
 void cth_smash19(entity this) { set_animofs(this, anim_cthulhu_smash, 19, cth_run1); }
 void cth_smash18(entity this) { set_animofs(this, anim_cthulhu_smash, 18, cth_smash19); }
@@ -305,13 +294,15 @@ void cthulhu_missile(entity this, vector p)
 	_sound(this, CH_SHOTS, "boss1/throw.wav", 1, ATTN_NORM);
 }
 
-void cth_magic7(entity this) { set_animofs(this, anim_cthulhu_magic, 7, cth_run1); }
-void cth_magic6(entity this) { set_animofs(this, anim_cthulhu_magic, 6, cth_magic7); cthulhu_missile(this, '100 -100 200'); }
-void cth_magic5(entity this) { set_animofs(this, anim_cthulhu_magic, 5, cth_magic6); }
-void cth_magic4(entity this) { set_animofs(this, anim_cthulhu_magic, 4, cth_magic5); }
-void cth_magic3(entity this) { set_animofs(this, anim_cthulhu_magic, 3, cth_magic4); }
-void cth_magic2(entity this) { set_animofs(this, anim_cthulhu_magic, 2, cth_magic3); }
-void cth_magic1(entity this) { set_animofs(this, anim_cthulhu_magic, 1, cth_magic2); }
+void cth_magic1(entity this)
+{
+	monster_animate(this, anim_cthulhu_magic, 7, cth_magic1, cth_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 6: cthulhu_missile(this, '100 -100 200'); break;
+	}
+}
 
 /*
 ==========================
@@ -598,42 +589,21 @@ void cth_fadethink(entity this)
 	SUB_SetFade(this, time, 3);
 }
 
-void cth_death26(entity this)
+void cth_death1(entity this)
 {
-	set_animofs(this, anim_cthulhu_death, 26, cth_fadethink);
-	this.nextthink = time + 3;
-}
-void cth_death25(entity this) { set_animofs(this, anim_cthulhu_death, 25, cth_death26); }
-void cth_death24(entity this) { set_animofs(this, anim_cthulhu_death, 24, cth_death25); }
-void cth_death23(entity this) { set_animofs(this, anim_cthulhu_death, 23, cth_death24); }
-void cth_death22(entity this)
-{
-	set_animofs(this, anim_cthulhu_death, 22, cth_death23);
-	_sound(this, CH_VOICE, "cthulhu/step1.wav", 1, ATTN_CTHULHU);
+	monster_animate(this, anim_cthulhu_magic, 7, cth_death1, cth_fadethink);
 
-	cthulhu_screen_shake(this, 0.6, 700);
+	switch(this.walkframe + 1)
+	{
+		case 22:
+		{
+			_sound(this, CH_VOICE, "cthulhu/step1.wav", 1, ATTN_CTHULHU);
+			cthulhu_screen_shake(this, 0.6, 700);
+			break;
+		}
+		case 26: this.nextthink = time + 3; break;
+	}
 }
-void cth_death21(entity this) { set_animofs(this, anim_cthulhu_death, 21, cth_death22); }
-void cth_death20(entity this) { set_animofs(this, anim_cthulhu_death, 20, cth_death21); }
-void cth_death19(entity this) { set_animofs(this, anim_cthulhu_death, 19, cth_death20); }
-void cth_death18(entity this) { set_animofs(this, anim_cthulhu_death, 18, cth_death19); }
-void cth_death17(entity this) { set_animofs(this, anim_cthulhu_death, 17, cth_death18); }
-void cth_death16(entity this) { set_animofs(this, anim_cthulhu_death, 16, cth_death17); }
-void cth_death15(entity this) { set_animofs(this, anim_cthulhu_death, 15, cth_death16); }
-void cth_death14(entity this) { set_animofs(this, anim_cthulhu_death, 14, cth_death15); }
-void cth_death13(entity this) { set_animofs(this, anim_cthulhu_death, 13, cth_death14); }
-void cth_death12(entity this) { set_animofs(this, anim_cthulhu_death, 12, cth_death13); }
-void cth_death11(entity this) { set_animofs(this, anim_cthulhu_death, 11, cth_death12); }
-void cth_death10(entity this) { set_animofs(this, anim_cthulhu_death, 10, cth_death11); }
-void cth_death9(entity this) { set_animofs(this, anim_cthulhu_death, 9, cth_death10); }
-void cth_death8(entity this) { set_animofs(this, anim_cthulhu_death, 8, cth_death9); }
-void cth_death7(entity this) { set_animofs(this, anim_cthulhu_death, 7, cth_death8); }
-void cth_death6(entity this) { set_animofs(this, anim_cthulhu_death, 6, cth_death7); }
-void cth_death5(entity this) { set_animofs(this, anim_cthulhu_death, 5, cth_death6); }
-void cth_death4(entity this) { set_animofs(this, anim_cthulhu_death, 4, cth_death5); }
-void cth_death3(entity this) { set_animofs(this, anim_cthulhu_death, 3, cth_death4); }
-void cth_death2(entity this) { set_animofs(this, anim_cthulhu_death, 2, cth_death3); }
-void cth_death1(entity this) { set_animofs(this, anim_cthulhu_death, 1, cth_death2); this.solid = SOLID_NOT; }
 
 void cth_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -648,6 +618,8 @@ void cth_die(entity this, entity inflictor, entity attacker, int deathtype)
 		}
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
+
+	this.solid = SOLID_NOT;
 
 	if(this.spawnflags & MON_CTHULHU_ZOID)
 	{

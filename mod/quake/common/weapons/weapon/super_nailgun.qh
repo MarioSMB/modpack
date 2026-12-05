@@ -11,7 +11,7 @@ CLASS(SuperNailgun, Weapon)
 /* crosshair */ ATTRIB(SuperNailgun, w_crosshair_color, vector, '1 1 0.5');
 /* wepimg    */ ATTRIB(SuperNailgun, model2, string, "nail2");
 /* refname   */ ATTRIB(SuperNailgun, netname, string, "supernailgun");
-/* wepname   */ ATTRIB(SuperNailgun, m_name, string, _("Super Nailgun"));
+/* wepname   */ ATTRIB(SuperNailgun, m_name, string, TR("Super Nailgun"));
 /* Xonotic   */ ATTRIB(SuperNailgun, m_deprecated_netname, string, "electro");
 
 ENDCLASS(SuperNailgun)

@@ -53,33 +53,51 @@ void bulletkin_stand1(entity this)
 	ai_stand(this);
 }
 
-void bulletkin_walk1(entity this);
-void bulletkin_walk16(entity this) { set_animofs(this, anim_bulletkin_walk, 16, bulletkin_walk1); ai_walk(this, 2); }
-void bulletkin_walk15(entity this) { set_animofs(this, anim_bulletkin_walk, 15, bulletkin_walk16); ai_walk(this, 4); }
-void bulletkin_walk14(entity this) { set_animofs(this, anim_bulletkin_walk, 14, bulletkin_walk15); ai_walk(this, 3); }
-void bulletkin_walk13(entity this) { set_animofs(this, anim_bulletkin_walk, 13, bulletkin_walk14); ai_walk(this, 2); }
-void bulletkin_walk12(entity this) { set_animofs(this, anim_bulletkin_walk, 12, bulletkin_walk13); ai_walk(this, 1); }
-void bulletkin_walk11(entity this) { set_animofs(this, anim_bulletkin_walk, 11, bulletkin_walk12); ai_walk(this, 4); }
-void bulletkin_walk10(entity this) { set_animofs(this, anim_bulletkin_walk, 10, bulletkin_walk11); ai_walk(this, 4); monster_footstep(this, false); }
-void bulletkin_walk9(entity this) { set_animofs(this, anim_bulletkin_walk, 9, bulletkin_walk10); ai_walk(this, 2); }
-void bulletkin_walk8(entity this) { set_animofs(this, anim_bulletkin_walk, 8, bulletkin_walk9); ai_walk(this, 1); }
-void bulletkin_walk7(entity this) { set_animofs(this, anim_bulletkin_walk, 7, bulletkin_walk8); ai_walk(this, 2); }
-void bulletkin_walk6(entity this) { set_animofs(this, anim_bulletkin_walk, 6, bulletkin_walk7); ai_walk(this, 2); }
-void bulletkin_walk5(entity this) { set_animofs(this, anim_bulletkin_walk, 5, bulletkin_walk6); ai_walk(this, 1); }
-void bulletkin_walk4(entity this) { set_animofs(this, anim_bulletkin_walk, 4, bulletkin_walk5); ai_walk(this, 3); }
-void bulletkin_walk3(entity this) { set_animofs(this, anim_bulletkin_walk, 3, bulletkin_walk4); ai_walk(this, 4); }
-void bulletkin_walk2(entity this) { set_animofs(this, anim_bulletkin_walk, 2, bulletkin_walk3); ai_walk(this, 4); monster_footstep(this, false); }
-void bulletkin_walk1(entity this) { set_animofs(this, anim_bulletkin_walk, 1, bulletkin_walk2); ai_walk(this, 2); }
+void bulletkin_walk1(entity this)
+{
+	monster_animate(this, anim_bulletkin_walk, 16, bulletkin_walk1, bulletkin_walk1);
 
-void bulletkin_run1(entity this);
-void bulletkin_run8(entity this) { set_animofs(this, anim_bulletkin_run, 8, bulletkin_run1); ai_run(this, 11); }
-void bulletkin_run7(entity this) { set_animofs(this, anim_bulletkin_run, 7, bulletkin_run8); ai_run(this, 7); monster_footstep(this, false); }
-void bulletkin_run6(entity this) { set_animofs(this, anim_bulletkin_run, 6, bulletkin_run7); ai_run(this, 14); }
-void bulletkin_run5(entity this) { set_animofs(this, anim_bulletkin_run, 5, bulletkin_run6); ai_run(this, 14); }
-void bulletkin_run4(entity this) { set_animofs(this, anim_bulletkin_run, 4, bulletkin_run5); ai_run(this, 12); monster_footstep(this, false); }
-void bulletkin_run3(entity this) { set_animofs(this, anim_bulletkin_run, 3, bulletkin_run4); ai_run(this, 7); }
-void bulletkin_run2(entity this) { set_animofs(this, anim_bulletkin_run, 2, bulletkin_run3); ai_run(this, 14); }
-void bulletkin_run1(entity this) { set_animofs(this, anim_bulletkin_run, 1, bulletkin_run2); ai_run(this, 18); }
+	float mspeed = 2;
+	switch(this.walkframe + 1)
+	{
+		case 2: mspeed = 4; monster_footstep(this, false); break;
+		case 3: mspeed = 4; break;
+		case 4: mspeed = 3; break;
+		case 5: mspeed = 1; break;
+		case 6: mspeed = 2; break;
+		case 7: mspeed = 2; break;
+		case 8: mspeed = 1; break;
+		case 9: mspeed = 2; break;
+		case 10: mspeed = 4; monster_footstep(this, false); break;
+		case 11: mspeed = 4; break;
+		case 12: mspeed = 1; break;
+		case 13: mspeed = 2; break;
+		case 14: mspeed = 3; break;
+		case 15: mspeed = 4; break;
+		case 16: mspeed = 2; break;
+	}
+
+	ai_walk(this, mspeed);
+}
+
+void bulletkin_run1(entity this)
+{
+	monster_animate(this, anim_bulletkin_run, 8, bulletkin_run1, bulletkin_run1);
+
+	float mspeed = 18;
+	switch(this.walkframe + 1)
+	{
+		case 2: mspeed = 14; break;
+		case 3: mspeed = 7; break;
+		case 4: mspeed = 12; monster_footstep(this, false); break;
+		case 5: mspeed = 14; break;
+		case 6: mspeed = 14; break;
+		case 7: mspeed = 7; monster_footstep(this, false); break;
+		case 8: mspeed = 11; break;
+	}
+
+	ai_run(this, mspeed);
+}
 
 void bulletkin_atk1(entity this);
 void bulletkin_atk14(entity this)
@@ -101,45 +119,42 @@ void bulletkin_atk3(entity this) { set_animofs(this, anim_bulletkin_attack, 3, b
 void bulletkin_atk2(entity this) { set_animofs(this, anim_bulletkin_attack, 2, bulletkin_atk3); ai_face(this); monster_footstep(this, false); }
 void bulletkin_atk1(entity this) { set_animofs(this, anim_bulletkin_attack, 1, bulletkin_atk2); ai_face(this); }
 
-void bulletkin_paina4(entity this) { set_animofs(this, anim_bulletkin_paina, 4, bulletkin_run1); }
-void bulletkin_paina3(entity this) { set_animofs(this, anim_bulletkin_paina, 3, bulletkin_paina4); }
-void bulletkin_paina2(entity this) { set_animofs(this, anim_bulletkin_paina, 2, bulletkin_paina3); }
-void bulletkin_paina1(entity this) { set_animofs(this, anim_bulletkin_paina, 1, bulletkin_paina2); }
+void bulletkin_paina1(entity this)
+{
+	monster_animate(this, anim_bulletkin_paina, 4, bulletkin_paina1, bulletkin_run1);
+}
 
-void bulletkin_painb5(entity this) { set_animofs(this, anim_bulletkin_painb, 5, bulletkin_run1); }
-void bulletkin_painb4(entity this) { set_animofs(this, anim_bulletkin_painb, 4, bulletkin_painb5); }
-void bulletkin_painb3(entity this) { set_animofs(this, anim_bulletkin_painb, 3, bulletkin_painb4); }
-void bulletkin_painb2(entity this) { set_animofs(this, anim_bulletkin_painb, 2, bulletkin_painb3); }
-void bulletkin_painb1(entity this) { set_animofs(this, anim_bulletkin_painb, 1, bulletkin_painb2); }
+void bulletkin_painb1(entity this)
+{
+	monster_animate(this, anim_bulletkin_painb, 5, bulletkin_painb1, bulletkin_run1);
+}
 
-void bulletkin_painc8(entity this) { set_animofs(this, anim_bulletkin_painc, 8, bulletkin_run1); }
-void bulletkin_painc7(entity this) { set_animofs(this, anim_bulletkin_painc, 7, bulletkin_painc8); }
-void bulletkin_painc6(entity this) { set_animofs(this, anim_bulletkin_painc, 6, bulletkin_painc7); }
-void bulletkin_painc5(entity this) { set_animofs(this, anim_bulletkin_painc, 5, bulletkin_painc6); }
-void bulletkin_painc4(entity this) { set_animofs(this, anim_bulletkin_painc, 4, bulletkin_painc5); }
-void bulletkin_painc3(entity this) { set_animofs(this, anim_bulletkin_painc, 3, bulletkin_painc4); }
-void bulletkin_painc2(entity this) { set_animofs(this, anim_bulletkin_painc, 2, bulletkin_painc3); monster_footstep(this, false); }
-void bulletkin_painc1(entity this) { set_animofs(this, anim_bulletkin_painc, 1, bulletkin_painc2); }
+void bulletkin_painc1(entity this)
+{
+	monster_animate(this, anim_bulletkin_painc, 8, bulletkin_painc1, bulletkin_run1);
 
-void bulletkin_paind19(entity this) { set_animofs(this, anim_bulletkin_paind, 19, bulletkin_run1); }
-void bulletkin_paind18(entity this) { set_animofs(this, anim_bulletkin_paind, 18, bulletkin_paind19); }
-void bulletkin_paind17(entity this) { set_animofs(this, anim_bulletkin_paind, 17, bulletkin_paind18); ai_pain(this, 1); }
-void bulletkin_paind16(entity this) { set_animofs(this, anim_bulletkin_paind, 16, bulletkin_paind17); ai_pain(this, 1); }
-void bulletkin_paind15(entity this) { set_animofs(this, anim_bulletkin_paind, 15, bulletkin_paind16); }
-void bulletkin_paind14(entity this) { set_animofs(this, anim_bulletkin_paind, 14, bulletkin_paind15); }
-void bulletkin_paind13(entity this) { set_animofs(this, anim_bulletkin_paind, 13, bulletkin_paind14); ai_painforward(this, 1); }
-void bulletkin_paind12(entity this) { set_animofs(this, anim_bulletkin_paind, 12, bulletkin_paind13); ai_painforward(this, 1); }
-void bulletkin_paind11(entity this) { set_animofs(this, anim_bulletkin_paind, 11, bulletkin_paind12); ai_painforward(this, 1); }
-void bulletkin_paind10(entity this) { set_animofs(this, anim_bulletkin_paind, 10, bulletkin_paind11); }
-void bulletkin_paind9(entity this) { set_animofs(this, anim_bulletkin_paind, 9, bulletkin_paind10); }
-void bulletkin_paind8(entity this) { set_animofs(this, anim_bulletkin_paind, 8, bulletkin_paind9); }
-void bulletkin_paind7(entity this) { set_animofs(this, anim_bulletkin_paind, 7, bulletkin_paind8); }
-void bulletkin_paind6(entity this) { set_animofs(this, anim_bulletkin_paind, 6, bulletkin_paind7); }
-void bulletkin_paind5(entity this) { set_animofs(this, anim_bulletkin_paind, 5, bulletkin_paind6); ai_painforward(this, 1); }
-void bulletkin_paind4(entity this) { set_animofs(this, anim_bulletkin_paind, 4, bulletkin_paind5); ai_painforward(this, 2); }
-void bulletkin_paind3(entity this) { set_animofs(this, anim_bulletkin_paind, 3, bulletkin_paind4); monster_footstep(this, false); }
-void bulletkin_paind2(entity this) { set_animofs(this, anim_bulletkin_paind, 2, bulletkin_paind3); }
-void bulletkin_paind1(entity this) { set_animofs(this, anim_bulletkin_paind, 1, bulletkin_paind2); }
+	switch(this.walkframe + 1)
+	{
+		case 2: monster_footstep(this, false); break;
+	}
+}
+
+void bulletkin_paind1(entity this)
+{
+	monster_animate(this, anim_bulletkin_paind, 19, bulletkin_paind1, bulletkin_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 3: monster_footstep(this, false); break;
+		case 4: ai_painforward(this, 2); break;
+		case 5:
+		case 11:
+		case 12:
+		case 13: ai_painforward(this, 1); break;
+		case 16:
+		case 17: ai_pain(this, 1); break;
+	}
+}
 
 void bulletkin_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -215,42 +230,25 @@ void bulletkin_dead(entity this)
 	delete(this);
 }
 
-void bulletkin_die14(entity this)
+void bulletkin_die1(entity this)
 {
-	set_animofs(this, anim_bulletkin_death, 14, bulletkin_die14);
+	monster_animate(this, anim_bulletkin_death, 14, bulletkin_die1, bulletkin_dead);
 
-	bulletkin_dead(this);
+	switch(this.walkframe + 1)
+	{
+		case 4: ai_forward(this, 14); break;
+		case 5: ai_forward(this, 2); break;
+		case 9: ai_forward(this, 3); break;
+		case 10:
+		case 11:
+		case 12: ai_forward(this, 5); break;
+	}
 }
-void bulletkin_die13(entity this) { set_animofs(this, anim_bulletkin_death, 13, bulletkin_die14); }
-void bulletkin_die12(entity this) { set_animofs(this, anim_bulletkin_death, 12, bulletkin_die13); ai_forward(this, 5); }
-void bulletkin_die11(entity this) { set_animofs(this, anim_bulletkin_death, 11, bulletkin_die12); ai_forward(this, 5); }
-void bulletkin_die10(entity this) { set_animofs(this, anim_bulletkin_death, 10, bulletkin_die11); ai_forward(this, 5); }
-void bulletkin_die9(entity this) { set_animofs(this, anim_bulletkin_death, 9, bulletkin_die10); ai_forward(this, 3); }
-void bulletkin_die8(entity this) { set_animofs(this, anim_bulletkin_death, 8, bulletkin_die9); }
-void bulletkin_die7(entity this) { set_animofs(this, anim_bulletkin_death, 7, bulletkin_die8); }
-void bulletkin_die6(entity this) { set_animofs(this, anim_bulletkin_death, 6, bulletkin_die7); }
-void bulletkin_die5(entity this) { set_animofs(this, anim_bulletkin_death, 5, bulletkin_die6); ai_forward(this, 2); }
-void bulletkin_die4(entity this) { set_animofs(this, anim_bulletkin_death, 4, bulletkin_die5); ai_forward(this, 14); }
-void bulletkin_die3(entity this) { set_animofs(this, anim_bulletkin_death, 3, bulletkin_die4); }
-void bulletkin_die2(entity this) { set_animofs(this, anim_bulletkin_death, 2, bulletkin_die3); }
-void bulletkin_die1(entity this) { set_animofs(this, anim_bulletkin_death, 1, bulletkin_die2); this.solid = SOLID_NOT; }
 
-void bulletkin_fdie11(entity this)
+void bulletkin_fdie1(entity this)
 {
-	set_animofs(this, anim_bulletkin_fdeath, 11, bulletkin_fdie11);
-
-	bulletkin_dead(this);
+	monster_animate(this, anim_bulletkin_fdeath, 11, bulletkin_fdie1, bulletkin_dead);
 }
-void bulletkin_fdie10(entity this) { set_animofs(this, anim_bulletkin_fdeath, 10, bulletkin_fdie11); }
-void bulletkin_fdie9(entity this) { set_animofs(this, anim_bulletkin_fdeath, 9, bulletkin_fdie10); }
-void bulletkin_fdie8(entity this) { set_animofs(this, anim_bulletkin_fdeath, 8, bulletkin_fdie9); }
-void bulletkin_fdie7(entity this) { set_animofs(this, anim_bulletkin_fdeath, 7, bulletkin_fdie8); }
-void bulletkin_fdie6(entity this) { set_animofs(this, anim_bulletkin_fdeath, 6, bulletkin_fdie7); }
-void bulletkin_fdie5(entity this) { set_animofs(this, anim_bulletkin_fdeath, 5, bulletkin_fdie6); }
-void bulletkin_fdie4(entity this) { set_animofs(this, anim_bulletkin_fdeath, 4, bulletkin_fdie5); }
-void bulletkin_fdie3(entity this) { set_animofs(this, anim_bulletkin_fdeath, 3, bulletkin_fdie4); }
-void bulletkin_fdie2(entity this) { set_animofs(this, anim_bulletkin_fdeath, 2, bulletkin_fdie3); }
-void bulletkin_fdie1(entity this) { set_animofs(this, anim_bulletkin_fdeath, 1, bulletkin_fdie2); this.solid = SOLID_NOT; }
 
 void bulletkin_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -276,6 +274,7 @@ void bulletkin_die(entity this, entity inflictor, entity attacker, int deathtype
 	}
 
 // regular death
+	this.solid = SOLID_NOT;
 	_sound(this, CH_VOICE, "bulletkin/death.wav", 1, ATTN_NORM);
 	if(random() > 0.5)
 		bulletkin_die1(this);

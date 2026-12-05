@@ -103,7 +103,3 @@ REGISTER_CHAMPION(Pepsiman, NEW(Pepsiman));
 #ifdef CSQC
 #undef PEPSIMAN_STATS
 #endif
-
-#ifdef SVQC
-.bool pepsiman_cannon;
-#endif

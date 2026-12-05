@@ -69,5 +69,4 @@ REGISTER_CHAMPION(FloydChamp, NEW(FloydChamp));
 
 #ifdef SVQC
 .float floyd_shoot_time;
-.bool floyd_cannon;
 #endif

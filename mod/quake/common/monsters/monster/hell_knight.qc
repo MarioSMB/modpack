@@ -308,63 +308,55 @@ void hknight_run1(entity this) { set_animofs(this, anim_hknight_run, 1, hknight_
 
 //============================================================================
 
-void hknight_pain5(entity this) { set_animofs(this, anim_hknight_pain, 5, hknight_run1); }
-void hknight_pain4(entity this) { set_animofs(this, anim_hknight_pain, 4, hknight_pain5); }
-void hknight_pain3(entity this) { set_animofs(this, anim_hknight_pain, 3, hknight_pain4); }
-void hknight_pain2(entity this) { set_animofs(this, anim_hknight_pain, 2, hknight_pain3); }
 void hknight_pain1(entity this)
 {
-	set_animofs(this, anim_hknight_pain, 1, hknight_pain2);
-	if(this.spawnflags & 2) // statue
-		_sound(this, CH_VOICE, "statue/pain.wav", 1, ATTN_NORM);
-	else if(IsQBJMap())
+	monster_animate(this, anim_hknight_pain, 5, hknight_pain1, hknight_run1);
+
+	switch(this.walkframe + 1)
 	{
-		float r = random() * 4;
-		if(r < 1)
-			_sound(this, CH_VOICE, "hknight/hknight_pain_1.wav", 1, ATTN_NORM);
-		else if(r < 2)
-			_sound(this, CH_VOICE, "hknight/hknight_pain_2.wav", 1, ATTN_NORM);
-		else if(r < 3)
-			_sound(this, CH_VOICE, "hknight/hknight_pain_3.wav", 1, ATTN_NORM);
-		else
-			_sound(this, CH_VOICE, "hknight/hknight_pain_4.wav", 1, ATTN_NORM);
+		case 1:
+		{
+			if(this.spawnflags & 2) // statue
+				_sound(this, CH_VOICE, "statue/pain.wav", 1, ATTN_NORM);
+			else if(IsQBJMap())
+			{
+				float r = random() * 4;
+				if(r < 1)
+					_sound(this, CH_VOICE, "hknight/hknight_pain_1.wav", 1, ATTN_NORM);
+				else if(r < 2)
+					_sound(this, CH_VOICE, "hknight/hknight_pain_2.wav", 1, ATTN_NORM);
+				else if(r < 3)
+					_sound(this, CH_VOICE, "hknight/hknight_pain_3.wav", 1, ATTN_NORM);
+				else
+					_sound(this, CH_VOICE, "hknight/hknight_pain_4.wav", 1, ATTN_NORM);
+			}
+			else
+				_sound(this, CH_VOICE, "hknight/pain1.wav", 1, ATTN_NORM);
+			break;
+		}
 	}
-	else
-		_sound(this, CH_VOICE, "hknight/pain1.wav", 1, ATTN_NORM);
 }
 
 //============================================================================
 
-void hknight_die12(entity this)
+void hknight_die1(entity this)
 {
-	set_animofs(this, anim_hknight_death, 12, hknight_die12);
-	CorpseThink(this);
-}
-void hknight_die11(entity this) { set_animofs(this, anim_hknight_death, 11, hknight_die12); }
-void hknight_die10(entity this) { set_animofs(this, anim_hknight_death, 10, hknight_die11); }
-void hknight_die9(entity this) { set_animofs(this, anim_hknight_death, 9, hknight_die10); ai_forward(this, 11); }
-void hknight_die8(entity this) { set_animofs(this, anim_hknight_death, 8, hknight_die9); ai_forward(this, 10); }
-void hknight_die7(entity this) { set_animofs(this, anim_hknight_death, 7, hknight_die8); }
-void hknight_die6(entity this) { set_animofs(this, anim_hknight_death, 6, hknight_die7); }
-void hknight_die5(entity this) { set_animofs(this, anim_hknight_death, 5, hknight_die6); }
-void hknight_die4(entity this) { set_animofs(this, anim_hknight_death, 4, hknight_die5); }
-void hknight_die3(entity this) { set_animofs(this, anim_hknight_death, 3, hknight_die4); ai_forward(this, 7); }
-void hknight_die2(entity this) { set_animofs(this, anim_hknight_death, 2, hknight_die3); ai_forward(this, 8); }
-void hknight_die1(entity this) { set_animofs(this, anim_hknight_death, 1, hknight_die2); ai_forward(this, 10); this.solid = SOLID_NOT; }
+	monster_animate(this, anim_hknight_death, 12, hknight_die1, CorpseThink);
 
-void hknight_dieb9(entity this)
-{
-	set_animofs(this, anim_hknight_deathb, 9, hknight_dieb9);
-	CorpseThink(this);
+	switch(this.walkframe + 1)
+	{
+		case 1: ai_forward(this, 10); break;
+		case 2: ai_forward(this, 8); break;
+		case 3: ai_forward(this, 7); break;
+		case 8: ai_forward(this, 10); break;
+		case 9: ai_forward(this, 11); break;
+	}
 }
-void hknight_dieb8(entity this) { set_animofs(this, anim_hknight_deathb, 8, hknight_dieb9); }
-void hknight_dieb7(entity this) { set_animofs(this, anim_hknight_deathb, 7, hknight_dieb8); }
-void hknight_dieb6(entity this) { set_animofs(this, anim_hknight_deathb, 6, hknight_dieb7); }
-void hknight_dieb5(entity this) { set_animofs(this, anim_hknight_deathb, 5, hknight_dieb6); }
-void hknight_dieb4(entity this) { set_animofs(this, anim_hknight_deathb, 4, hknight_dieb5); }
-void hknight_dieb3(entity this) { set_animofs(this, anim_hknight_deathb, 3, hknight_dieb4); }
-void hknight_dieb2(entity this) { set_animofs(this, anim_hknight_deathb, 2, hknight_dieb3); }
-void hknight_dieb1(entity this) { set_animofs(this, anim_hknight_deathb, 1, hknight_dieb2); this.solid = SOLID_NOT; }
+
+void hknight_dieb1(entity this)
+{
+	monster_animate(this, anim_hknight_deathb, 9, hknight_dieb1, CorpseThink);
+}
 
 void hknight_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -397,6 +389,7 @@ void hknight_die(entity this, entity inflictor, entity attacker, int deathtype)
 	}
 
 // regular death
+	this.solid = SOLID_NOT;
 	if(this.spawnflags & 2) // statue
 		_sound(this, CH_VOICE, "statue/death.wav", 1, ATTN_NORM);
 	else if(IsQBJMap())

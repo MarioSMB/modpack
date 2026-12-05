@@ -15,7 +15,7 @@ CLASS(TheAxe, Weapon)
 /* crosshair */ ATTRIB(TheAxe, w_crosshair_color, vector, '1 0 0');
 /* wepimg    */ ATTRIB(TheAxe, model2, string, "theaxe");
 /* refname   */ ATTRIB(TheAxe, netname, string, "theaxe");
-/* wepname   */ ATTRIB(TheAxe, m_name, string, _("The Axe"));
+/* wepname   */ ATTRIB(TheAxe, m_name, string, TR("The Axe"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(TheAxe, m_musicnote, Sound, SND_THEAXE_MUSICNOTE);
 #endif

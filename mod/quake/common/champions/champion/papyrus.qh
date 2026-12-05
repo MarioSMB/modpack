@@ -122,8 +122,6 @@ REGISTER_CHAMPION(Papyrus, NEW(Papyrus));
 #endif
 
 #ifdef SVQC
-.bool papyrus_cannon;
-
 .float papyrus_dmgtime;
 
 void SendPapyrusLine(entity this, int liner);

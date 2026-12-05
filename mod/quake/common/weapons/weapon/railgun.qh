@@ -11,7 +11,7 @@ CLASS(Railgun, Weapon)
 /* crosshair */ ATTRIB(Railgun, w_crosshair_color, vector, '0 1 1');
 /* wepimg    */ ATTRIB(Railgun, model2, string, "railgun");
 /* refname   */ ATTRIB(Railgun, netname, string, "railgun");
-/* wepname   */ ATTRIB(Railgun, m_name, string, _("Railgun"));
+/* wepname   */ ATTRIB(Railgun, m_name, string, TR("Railgun"));
 /* framerate */ ATTRIB(Railgun, m_delta, float, 0.05);
 /* Xonotic   */ ATTRIB(Railgun, m_deprecated_netname, string, "vortex");
 

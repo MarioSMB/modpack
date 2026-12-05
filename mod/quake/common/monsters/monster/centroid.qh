@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_CENTROID,                 1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 stung by a Centroid"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_CENTROID,                 1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 stung by a Centroid"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_CENTROID,            1,  NULL,           INFO_DEATH_SELF_MON_CENTROID,           CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_CENTROID,        DEATH_SELF_MON_CENTROID,        DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Centroid, Monster)
     ATTRIB(Centroid, m_model, Model, MDL_MON_CENTROID);
 #endif
     ATTRIB(Centroid, netname, string, "scourge");
-    ATTRIB(Centroid, m_name, string, _("Centroid"));
+    ATTRIB(Centroid, m_name, string, TR("Centroid"));
 ENDCLASS(Centroid)
 
 REGISTER_MONSTER(CENTROID, NEW(Centroid));

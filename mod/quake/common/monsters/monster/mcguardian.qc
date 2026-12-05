@@ -92,12 +92,6 @@ void mcguardian_run(entity this)
 	ai_run(this, 12);
 }
 
-void mcguardian_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
 void mcguardian_attack(entity this)
 {
 	set_anim(this, anim_mcguardian_attack, mcguardian_attack);
@@ -132,20 +126,6 @@ void mcguardian_attack(entity this)
 		Send_Effect(EFFECT_GUARDIAN_BEAM, this.origin, this.enemy.origin, 1);
 }
 
-void mcguardian_death7(entity this) { set_anim(this, anim_mcguardian_death, mcguardian_vanish); this.angles_z = 90; this.nextthink = time + 0.7; }
-void mcguardian_death6(entity this) { set_anim(this, anim_mcguardian_death, mcguardian_death7); this.angles_z = 75; }
-void mcguardian_death5(entity this) { set_anim(this, anim_mcguardian_death, mcguardian_death6); this.angles_z = 60; }
-void mcguardian_death4(entity this) { set_anim(this, anim_mcguardian_death, mcguardian_death5); this.angles_z = 45; }
-void mcguardian_death3(entity this) { set_anim(this, anim_mcguardian_death, mcguardian_death4); this.angles_z = 30; }
-void mcguardian_death2(entity this) { set_anim(this, anim_mcguardian_death, mcguardian_death3); this.angles_z = 15; }
-void mcguardian_death1(entity this, entity inflictor, entity attacker)
-{
-	set_anim(this, anim_mcguardian_death, mcguardian_death2);
-	this.solid = SOLID_NOT;
-	this.colormod = '1 0.9 0.9';
-	this.angles_z = 0;
-}
-
 void mcguardian_pain6(entity this) { set_anim(this, anim_mcguardian_pain, mcguardian_run); this.colormod = (this.charmed) ? '0 1 0' : '1 1 1'; }
 void mcguardian_pain5(entity this) { set_anim(this, anim_mcguardian_pain, mcguardian_pain6); }
 void mcguardian_pain4(entity this) { set_anim(this, anim_mcguardian_pain, mcguardian_pain5); this.colormod = '1 0.8 0.8'; }
@@ -171,7 +151,8 @@ void mcguardian_die(entity this, entity inflictor, entity attacker, int deathtyp
 	}
 
 	// regular death
-	mcguardian_death1(this, inflictor, attacker);
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 void mcguardian_pain(entity this, entity attacker, float damage, int deathtype)

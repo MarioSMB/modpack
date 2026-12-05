@@ -90,7 +90,3 @@ REGISTER_CHAMPION(Erebus, NEW(Erebus));
 #ifdef CSQC
 #undef EREBUS_STATS
 #endif
-
-#ifdef SVQC
-.bool erebus_cannon;
-#endif

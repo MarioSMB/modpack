@@ -13,7 +13,7 @@ CLASS(GalenaTotem, Turret)
 /* head_model */ ATTRIB(GalenaTotem, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(GalenaTotem, netname, string, "totem");
-/* fullname   */ ATTRIB(GalenaTotem, m_name, string, _("Totem"));
+/* fullname   */ ATTRIB(GalenaTotem, m_name, string, TR("Totem"));
 /* description*/ ATTRIB(GalenaTotem, m_description, string, "Reduces the damage of enemies\nwithin the totem's ring of power");
 #ifdef GAMEQC
 /* number     */ ATTRIB(GalenaTotem, impulse, int, 0);
@@ -73,7 +73,7 @@ CLASS(GalenaAngelStatue, Turret)
 /* head_model */ ATTRIB(GalenaAngelStatue, head_model, string, "progs/angel_guardian.mdl");
 #endif
 /* netname    */ ATTRIB(GalenaAngelStatue, netname, string, "angelstatue");
-/* fullname   */ ATTRIB(GalenaAngelStatue, m_name, string, _("Angel Statue"));
+/* fullname   */ ATTRIB(GalenaAngelStatue, m_name, string, TR("Angel Statue"));
 /* description*/ ATTRIB(GalenaAngelStatue, m_description, string, "\"It doesn't do anything\"\nRevives nearby turrets below 20% health");
 #ifdef GAMEQC
 /* number     */ ATTRIB(GalenaAngelStatue, impulse, int, 1);

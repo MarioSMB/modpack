@@ -7,7 +7,7 @@ CLASS(Corrosion, Debuffs)
 #if 0
     // NOTE: status effect name and icon disabled as they are not displayed
     // re-enable if status effects are given a visual element
-    ATTRIB(Corrosion, m_name, string, _("Corrosion"));
+    ATTRIB(Corrosion, m_name, string, TR("Corrosion"));
     ATTRIB(Corrosion, m_icon, string, "buff_inferno");
 #endif
     ATTRIB(Corrosion, m_color, vector, '0.56 1 0.04');

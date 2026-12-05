@@ -161,14 +161,6 @@ void magmacube_vanish(entity this)
 	delete(this);
 }
 
-void magmacube_die7(entity this) { set_anim(this, 0, magmacube_vanish); this.nextthink = time + 0.7; this.angles_z = 90; }
-void magmacube_die6(entity this) { set_anim(this, 0, magmacube_die7); this.angles_z = 90; }
-void magmacube_die5(entity this) { set_anim(this, 0, magmacube_die6); this.angles_z = 75; }
-void magmacube_die4(entity this) { set_anim(this, 0, magmacube_die5); this.angles_z = 60; }
-void magmacube_die3(entity this) { set_anim(this, 0, magmacube_die4); this.angles_z = 45; }
-void magmacube_die2(entity this) { set_anim(this, 0, magmacube_die3); this.angles_z = 30; }
-void magmacube_die1(entity this) { set_anim(this, 0, magmacube_die2); this.solid = SOLID_NOT; this.angles_z = 15; }
-
 void magmacube_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
 	if(this.magmacube_size >= 3)
@@ -226,10 +218,8 @@ void magmacube_die(entity this, entity inflictor, entity attacker, int deathtype
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	this.colormod = '1 0.6 0.6';
-	this.glowmod = this.colormod;
-	this.angles_z = 0;
-	magmacube_die1(this);
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 void magmacube_touch(entity this, entity toucher)

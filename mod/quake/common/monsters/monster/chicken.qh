@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_CHICKEN,                 1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was pecked by a Chicken"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_CHICKEN,                 1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was pecked by a Chicken"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_CHICKEN,            1,  NULL,           INFO_DEATH_SELF_MON_CHICKEN,           CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_CHICKEN,        DEATH_SELF_MON_CHICKEN,        DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Chicken, Monster)
     ATTRIB(Chicken, m_model, Model, MDL_MON_CHICKEN);
 #endif
     ATTRIB(Chicken, netname, string, "chicken");
-    ATTRIB(Chicken, m_name, string, _("Chicken"));
+    ATTRIB(Chicken, m_name, string, TR("Chicken"));
 ENDCLASS(Chicken)
 
 REGISTER_MONSTER(CHICKEN, NEW(Chicken));

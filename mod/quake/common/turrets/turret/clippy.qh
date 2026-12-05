@@ -13,7 +13,7 @@ CLASS(ClippyRecycleBin, Turret)
 /* head_model */ ATTRIB(ClippyRecycleBin, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(ClippyRecycleBin, netname, string, "recyclebin");
-/* fullname   */ ATTRIB(ClippyRecycleBin, m_name, string, _("Recycle Bin"));
+/* fullname   */ ATTRIB(ClippyRecycleBin, m_name, string, TR("Recycle Bin"));
 /* description*/ ATTRIB(ClippyRecycleBin, m_description, string, "Lobs recycled balls of paper");
 #ifdef GAMEQC
 /* number     */ ATTRIB(ClippyRecycleBin, impulse, int, 0);

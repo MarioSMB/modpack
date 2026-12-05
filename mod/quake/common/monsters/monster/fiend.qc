@@ -138,12 +138,10 @@ void demon1_atta3(entity this) { set_animofs(this, anim_demon_attacka, 3, demon1
 void demon1_atta2(entity this) { set_animofs(this, anim_demon_attacka, 2, demon1_atta3); ai_charge(this, 0); monster_footstep(this, false); }
 void demon1_atta1(entity this) { set_animofs(this, anim_demon_attacka, 1, demon1_atta2); ai_charge(this, 4); }
 
-void demon1_pain6(entity this) { set_animofs(this, anim_demon_pain, 6, demon1_run1); }
-void demon1_pain5(entity this) { set_animofs(this, anim_demon_pain, 5, demon1_pain6); }
-void demon1_pain4(entity this) { set_animofs(this, anim_demon_pain, 4, demon1_pain5); }
-void demon1_pain3(entity this) { set_animofs(this, anim_demon_pain, 3, demon1_pain4); }
-void demon1_pain2(entity this) { set_animofs(this, anim_demon_pain, 2, demon1_pain3); }
-void demon1_pain1(entity this) { set_animofs(this, anim_demon_pain, 1, demon1_pain2); }
+void demon1_pain1(entity this)
+{
+	monster_animate(this, anim_demon_pain, 6, demon1_pain1, demon1_run1);
+}
 
 void demon1_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -164,26 +162,9 @@ void demon1_pain(entity this, entity attacker, float damage, int deathtype)
 	demon1_pain1(this);
 }
 
-void demon1_die9(entity this) 
-{
-	set_animofs(this, anim_demon_death, 9, demon1_die9);
-	CorpseThink(this);
-}
-void demon1_die8(entity this) { set_animofs(this, anim_demon_death, 8, demon1_die9); }
-void demon1_die7(entity this) { set_animofs(this, anim_demon_death, 7, demon1_die8); }
-void demon1_die6(entity this) { set_animofs(this, anim_demon_death, 6, demon1_die7); }
-void demon1_die5(entity this) { set_animofs(this, anim_demon_death, 5, demon1_die6); }
-void demon1_die4(entity this) { set_animofs(this, anim_demon_death, 4, demon1_die5); }
-void demon1_die3(entity this) { set_animofs(this, anim_demon_death, 3, demon1_die4); }
-void demon1_die2(entity this) { set_animofs(this, anim_demon_death, 2, demon1_die3); }
 void demon1_die1(entity this)
 {
-	set_animofs(this, anim_demon_death, 1, demon1_die2);
-	if(season == SEASON_XMAS)
-		_sound(this, CH_VOICE, "demon_xmas/ddeath.wav", 1, ATTN_NORM);
-	else
-		_sound(this, CH_VOICE, "demon/ddeath.wav", 1, ATTN_NORM);
-	this.solid = SOLID_NOT;
+	monster_animate(this, anim_demon_death, 9, demon1_die1, CorpseThink);
 }
 
 void demon_die(entity this, entity inflictor, entity attacker, int deathtype)
@@ -208,6 +189,12 @@ void demon_die(entity this, entity inflictor, entity attacker, int deathtype)
 		}
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
+
+	this.solid = SOLID_NOT;
+	if(season == SEASON_XMAS)
+		_sound(this, CH_VOICE, "demon_xmas/ddeath.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "demon/ddeath.wav", 1, ATTN_NORM);
 
 // regular death
 	demon1_die1(this);

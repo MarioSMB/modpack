@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_MCSLIME,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was slimed by a Slime"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_MCSLIME,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was slimed by a Slime"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_MCSLIME,               1,  NULL,           INFO_DEATH_SELF_MON_MCSLIME,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_MCSLIME,           DEATH_SELF_MON_MCSLIME,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(MCSlime, Monster)
     ATTRIB(MCSlime, m_model, Model, MDL_MON_MCSLIME);
 #endif
     ATTRIB(MCSlime, netname, string, "mcslime");
-    ATTRIB(MCSlime, m_name, string, _("Slime"));
+    ATTRIB(MCSlime, m_name, string, TR("Slime"));
 ENDCLASS(MCSlime)
 
 REGISTER_MONSTER(MCSLIME, NEW(MCSlime));

@@ -148,8 +148,6 @@ REGISTER_CHAMPION(Shantae, NEW(Shantae));
 #endif
 
 #ifdef SVQC
-.bool shantae_cannon;
-
 .float shantae_transformtime;
 .entity shantae_oldweapon;
 .int shantae_prevweapon;

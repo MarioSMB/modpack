@@ -2,7 +2,6 @@
 
 #ifdef SVQC
 void bee_run1(entity this);
-void bee_side1(entity this);
 
 void bee_anim(entity this, void(entity) tnk)
 {
@@ -59,30 +58,9 @@ void BeeAttackFinished(entity this)
 	setthink(this, bee_run1);
 }
 
-void BeeStopSide(entity this)
-{
-	this.attack_state = AS_STRAIGHT;
-	setthink(this, bee_run1);
-}
-
-void BeeStartSide(entity this)
-{
-	this.attack_state = AS_SLIDING;
-	setthink(this, bee_side1);
-}
-
 void bee_stand1(entity this) { bee_anim(this, bee_stand1); ai_stand(this); }
 
 void bee_walk1(entity this) { bee_anim(this, bee_walk1); ai_walk(this, 8); }
-
-void bee_side8(entity this) { bee_anim(this, bee_run1); ai_run(this, 16); BeeStopSide(this); }
-void bee_side7(entity this) { bee_anim(this, bee_side8); ai_run(this, 16); }
-void bee_side6(entity this) { bee_anim(this, bee_side7); ai_run(this, 16); }
-void bee_side5(entity this) { bee_anim(this, bee_side6); ai_run(this, 16); }
-void bee_side4(entity this) { bee_anim(this, bee_side5); ai_run(this, 16); }
-void bee_side3(entity this) { bee_anim(this, bee_side4); ai_run(this, 16); }
-void bee_side2(entity this) { bee_anim(this, bee_side3); ai_run(this, 16); }
-void bee_side1(entity this) { bee_anim(this, bee_side2); ai_run(this, 16); }
 
 void bee_run1(entity this) { bee_anim(this, bee_run1); ai_run(this, 24); }
 
@@ -160,7 +138,7 @@ void bee_fast(entity this)
 		bee_fastc1(this);
 }
 
-void bee_pain7(entity this) { bee_anim(this, bee_run1); BeeStopSide(this); }
+void bee_pain7(entity this) { bee_anim(this, bee_run1); this.attack_state = AS_STRAIGHT; }
 void bee_pain6(entity this) { bee_anim(this, bee_pain7); }
 void bee_pain5(entity this) { bee_anim(this, bee_pain6); }
 void bee_pain4(entity this) { bee_anim(this, bee_pain5); }

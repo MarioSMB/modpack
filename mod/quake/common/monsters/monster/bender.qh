@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_BENDER,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 bit Bender's shiny metal ass"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_BENDER,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 bit Bender's shiny metal ass"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_BENDER,               1,  NULL,           INFO_DEATH_SELF_MON_BENDER,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_BENDER,           DEATH_SELF_MON_BENDER,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Bender, Monster)
     ATTRIB(Bender, m_model, Model, MDL_MON_BENDER);
 #endif
     ATTRIB(Bender, netname, string, "bender");
-    ATTRIB(Bender, m_name, string, _("Bender"));
+    ATTRIB(Bender, m_name, string, TR("Bender"));
     /* kirby power */
     ATTRIB(Bender, star_valid, bool, true);
     ATTRIB(Bender, star_viewmodel, string, "star_bender");

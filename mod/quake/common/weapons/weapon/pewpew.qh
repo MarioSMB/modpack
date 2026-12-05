@@ -15,7 +15,7 @@ CLASS(PewPew, Weapon)
 /* crosshair */ ATTRIB(PewPew, w_crosshair_color, vector, '1 0 0');
 /* wepimg    */ ATTRIB(PewPew, model2, string, "pewpew");
 /* refname   */ ATTRIB(PewPew, netname, string, "pewpew");
-/* wepname   */ ATTRIB(PewPew, m_name, string, _("Pew Pew"));
+/* wepname   */ ATTRIB(PewPew, m_name, string, TR("Pew Pew"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(PewPew, m_musicnote, Sound, SND_PEWPEW_MUSICNOTE);
 #endif

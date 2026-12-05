@@ -15,7 +15,7 @@ CLASS(Otamatone, Weapon)
 /* crosshair */ ATTRIB(Otamatone, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(Otamatone, model2, string, "otamatone");
 /* refname   */ ATTRIB(Otamatone, netname, string, "otamatone");
-/* wepname   */ ATTRIB(Otamatone, m_name, string, _("Otamatone"));
+/* wepname   */ ATTRIB(Otamatone, m_name, string, TR("Otamatone"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Otamatone, m_musicnote, Sound, SND_OTAMATONE_MUSICNOTE);
 #endif

@@ -118,16 +118,16 @@ METHOD(Grinch, m_clear, void(Champions this, entity actor))
 METHOD(Grinch, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Grinch_Cannon_Launch, ATTN_NORM);
-	actor.grinch_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Grinch, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.grinch_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	// NOTE: disabled as his voice clip is short!
 	//stopsound(actor, CH_PLAYER_SINGLE);
-	actor.grinch_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

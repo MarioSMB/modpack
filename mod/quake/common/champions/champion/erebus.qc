@@ -51,16 +51,16 @@ METHOD(Erebus, m_clear, void(Champions this, entity actor))
 METHOD(Erebus, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Erebus_Falling, ATTN_NORM);
-	actor.erebus_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Erebus, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.erebus_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	// NOTE: disabled as his voice clip is short!
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.erebus_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

@@ -355,7 +355,7 @@ bool WardenCheckAttack(entity this)
 	if(trace_inopen && trace_inwater)
 		return false;			// sight line crossed contents
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 	{
 		return false;	// don't have a clear shot
 	}
@@ -403,26 +403,8 @@ void warden_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void warden_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void warden_die6(entity this) { set_anim(this, anim_warden_death, warden_vanish); this.angles_z = 90; this.nextthink = time + 0.6; }
-void warden_die5(entity this) { set_anim(this, anim_warden_death, warden_die6); this.angles_z = 75; }
-void warden_die4(entity this) { set_anim(this, anim_warden_death, warden_die5); this.angles_z = 60; }
-void warden_die3(entity this) { set_anim(this, anim_warden_death, warden_die4); this.angles_z = 45; }
-void warden_die2(entity this) { set_anim(this, anim_warden_death, warden_die3); this.angles_z = 30; }
-void warden_die1(entity this) { set_anim(this, anim_warden_death, warden_die2); this.angles_z = 15; this.solid = SOLID_NOT; }
-
 void warden_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
-	if(random() < 0.5)
-		_sound(this, CH_VOICE, "warden/death_1.wav", 1, ATTN_WARDEN);
-	else
-		_sound(this, CH_VOICE, "warden/death_2.wav", 1, ATTN_WARDEN);
-
 	int killed_type = Death_SpecialType(this, inflictor, attacker, deathtype);
 	switch(killed_type)
 	{
@@ -436,9 +418,13 @@ void warden_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	this.colormod = '1 0.6 0.6';
-	this.angles_z = 0;
-	warden_die1(this);
+	if(random() < 0.5)
+		_sound(this, CH_VOICE, "warden/death_1.wav", 1, ATTN_WARDEN);
+	else
+		_sound(this, CH_VOICE, "warden/death_2.wav", 1, ATTN_WARDEN);
+
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 /*QUAKED monster_warden (1 0 0) (-16 -16 -24) (16 16 40) Ambush

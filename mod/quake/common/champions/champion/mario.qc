@@ -16,15 +16,15 @@ METHOD(Mario, m_condition, bool(Champions this, entity actor))
 METHOD(Mario, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Mario_Death2, ATTN_NORM);
-	actor.mario_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Mario, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.mario_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Mario_Pain3, ATTN_NORM);
-	actor.mario_cannon = false;
+	actor.cannon_fired = false;
 	actor.jump_flag = 0;
 	return true;
 }

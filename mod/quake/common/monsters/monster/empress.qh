@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_EMPRESS,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1's parts were misplaced by Empress of Light"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_EMPRESS,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1's parts were misplaced by Empress of Light"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_EMPRESS,                1,  NULL,           INFO_DEATH_SELF_MON_EMPRESS,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_EMPRESS,            DEATH_SELF_MON_EMPRESS,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Empress, Monster)
     ATTRIB(Empress, m_model, Model, MDL_MON_EMPRESS);
 #endif
     ATTRIB(Empress, netname, string, "empress");
-    ATTRIB(Empress, m_name, string, _("Empress of Light"));
+    ATTRIB(Empress, m_name, string, TR("Empress of Light"));
     ATTRIB(Empress, m_color, vector, '0.71 0.20 0.86');
 ENDCLASS(Empress)
 

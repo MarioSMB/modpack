@@ -112,15 +112,15 @@ METHOD(Bean, m_activate, void(Champions this, entity actor))
 METHOD(Bean, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Bean_Death1, ATTN_NORM);
-	actor.bean_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Bean, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.bean_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.bean_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

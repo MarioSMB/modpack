@@ -11,7 +11,7 @@ CLASS(ProximityGun, Weapon)
 /* crosshair */ ATTRIB(ProximityGun, w_crosshair_color, vector, '1 0 0');
 /* wepimg    */ ATTRIB(ProximityGun, model2, string, "prox");
 /* refname   */ ATTRIB(ProximityGun, netname, string, "proximitygun");
-/* wepname   */ ATTRIB(ProximityGun, m_name, string, _("Proximity Gun"));
+/* wepname   */ ATTRIB(ProximityGun, m_name, string, TR("Proximity Gun"));
 /* Xonotic   */ ATTRIB(ProximityGun, m_deprecated_netname, string, "minelayer");
 
 ENDCLASS(ProximityGun)

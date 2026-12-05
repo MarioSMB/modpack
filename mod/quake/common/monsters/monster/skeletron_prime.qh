@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SKELETRON_PRIME,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 had an unfortunate encounter with Skeletron Prime"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SKELETRON_PRIME,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 had an unfortunate encounter with Skeletron Prime"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SKELETRON_PRIME,               1,  NULL,           INFO_DEATH_SELF_MON_SKELETRON_PRIME,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SKELETRON_PRIME,           DEATH_SELF_MON_SKELETRON_PRIME,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -20,7 +20,7 @@ CLASS(SkeletronPrime, Monster)
     ATTRIB(SkeletronPrime, m_model, Model, MDL_MON_SKELETRON_PRIME);
 #endif
     ATTRIB(SkeletronPrime, netname, string, "skeletron_prime");
-    ATTRIB(SkeletronPrime, m_name, string, _("Skeletron Prime"));
+    ATTRIB(SkeletronPrime, m_name, string, TR("Skeletron Prime"));
     ATTRIB(SkeletronPrime, m_color, vector, '1 0 0');
 ENDCLASS(SkeletronPrime)
 

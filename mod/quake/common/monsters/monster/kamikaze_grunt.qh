@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_KAMIKAZEGRUNT,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 had an unfortunate encounter with a Kamikaze Grunt"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_KAMIKAZEGRUNT,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 had an unfortunate encounter with a Kamikaze Grunt"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_KAMIKAZEGRUNT,               1,  NULL,           INFO_DEATH_SELF_MON_KAMIKAZEGRUNT,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_KAMIKAZEGRUNT,           DEATH_SELF_MON_KAMIKAZEGRUNT,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(KamikazeGrunt, Monster)
     ATTRIB(KamikazeGrunt, m_model, Model, MDL_MON_KAMIKAZEGRUNT);
 #endif
     ATTRIB(KamikazeGrunt, netname, string, "kamikaze");
-    ATTRIB(KamikazeGrunt, m_name, string, _("Kamikaze Grunt"));
+    ATTRIB(KamikazeGrunt, m_name, string, TR("Kamikaze Grunt"));
 ENDCLASS(KamikazeGrunt)
 
 REGISTER_MONSTER(KAMIKAZEGRUNT, NEW(KamikazeGrunt));

@@ -1,0 +1,20 @@
+#pragma once
+
+float lerpfloat(float a, float b, float mix);
+float vlensqr(vector v);
+vector SinCos(float num);
+#ifndef SVQC
+vector lerpVector(vector a, vector b, float mix);
+#endif
+float lerpHermite(float a, float b, float mix);
+vector lerpVectorHermite(vector a, vector b, float mix);
+#if 0
+float lerpCosine(float a, float b, float mix);
+#endif
+vector lerpVectorCosine(vector a, vector b, float mix);
+vector rotateVectorAround(vector b, vector a, float r);
+#ifndef SVQC
+vector vabs(vector v);
+vector vec_scale(vector a, vector b);
+#endif
+float cycle(float a, float limit);

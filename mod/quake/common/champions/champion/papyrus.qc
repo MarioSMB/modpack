@@ -124,15 +124,15 @@ METHOD(Papyrus, m_activate, void(Champions this, entity actor))
 METHOD(Papyrus, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Papyrus_Cannon_Launch, ATTN_NORM);
-	actor.papyrus_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Papyrus, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.papyrus_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.papyrus_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 

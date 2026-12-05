@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_CHTHON,                   1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 becomes one with Chthon"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_CHTHON,                   1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 becomes one with Chthon"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_CHTHON,              1,  NULL,           INFO_DEATH_SELF_MON_CHTHON,             CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_CHTHON,          DEATH_SELF_MON_CHTHON,          DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(Chthon, Monster)
     ATTRIB(Chthon, m_model, Model, MDL_MON_CHTHON);
 #endif
     ATTRIB(Chthon, netname, string, "chthon");
-    ATTRIB(Chthon, m_name, string, _("Chthon"));
-    ATTRIB(Chthon, m_description, string, _("Demon lord of the underworld"));
+    ATTRIB(Chthon, m_name, string, TR("Chthon"));
+    ATTRIB(Chthon, m_description, string, TR("Demon lord of the underworld"));
     /* kirby power */
     ATTRIB(Chthon, star_valid, bool, true);
     ATTRIB(Chthon, star_viewmodel, string, "star_chthon");

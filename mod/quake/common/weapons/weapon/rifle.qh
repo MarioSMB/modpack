@@ -11,7 +11,7 @@ CLASS(Rifle, Weapon)
 /* crosshair */ ATTRIB(Rifle, w_crosshair_color, vector, '0.886 0.620 0.353');
 /* wepimg    */ ATTRIB(Rifle, model2, string, "rifle");
 /* refname   */ ATTRIB(Rifle, netname, string, "rifle");
-/* wepname   */ ATTRIB(Rifle, m_name, string, _("Sniper Rifle"));
+/* wepname   */ ATTRIB(Rifle, m_name, string, TR("Sniper Rifle"));
 /* Xonotic   */ ATTRIB(Rifle, m_deprecated_netname, string, "rifle");
 
 ENDCLASS(Rifle)

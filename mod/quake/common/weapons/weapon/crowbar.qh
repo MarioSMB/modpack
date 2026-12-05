@@ -11,7 +11,7 @@ CLASS(Crowbar, Weapon)
 /* crosshair */ ATTRIB(Crowbar, w_crosshair_color, vector, '0.25 1 0.25');
 /* wepimg    */ ATTRIB(Crowbar, model2, string, "crowbar");
 /* refname   */ ATTRIB(Crowbar, netname, string, "crowbar");
-/* wepname   */ ATTRIB(Crowbar, m_name, string, _("Crowbar"));
+/* wepname   */ ATTRIB(Crowbar, m_name, string, TR("Crowbar"));
 
 ENDCLASS(Crowbar)
 REGISTER_WEAPON(CROWBAR, NEW(Crowbar));

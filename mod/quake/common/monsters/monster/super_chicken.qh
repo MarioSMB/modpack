@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SUPER_CHICKEN,                 1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was zapped by the Super Chicken"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SUPER_CHICKEN,                 1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was zapped by the Super Chicken"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SUPER_CHICKEN,            1,  NULL,           INFO_DEATH_SELF_MON_SUPER_CHICKEN,           CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SUPER_CHICKEN,        DEATH_SELF_MON_SUPER_CHICKEN,        DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(SuperChicken, Monster)
     ATTRIB(SuperChicken, m_model, Model, MDL_MON_SUPER_CHICKEN);
 #endif
     ATTRIB(SuperChicken, netname, string, "super_chicken");
-    ATTRIB(SuperChicken, m_name, string, _("Super Chicken"));
-    ATTRIB(SuperChicken, m_description, string, _("Big Mother Clucker"));
+    ATTRIB(SuperChicken, m_name, string, TR("Super Chicken"));
+    ATTRIB(SuperChicken, m_description, string, TR("Big Mother Clucker"));
     ATTRIB(SuperChicken, m_color, vector, '1 1 1');
 ENDCLASS(SuperChicken)
 

@@ -2,7 +2,7 @@
 
 #ifdef SVQC
 const int anim_cheddar_stand = 0;
-const int anim_cheddar_walk = 15;
+const int anim_cheddar_walk = 16; // NOTE: first frame of walk is busted
 const int anim_cheddar_run = 26;
 const int anim_cheddar_attack = 33;
 const int anim_cheddar_pain = 61;
@@ -12,7 +12,7 @@ const int anim_cheddar_death = 71;
 
 void cheddar_idle_sound(entity this)
 {
-	if(random() < 0.17 && time >= this.idle_finished)
+	if(time >= this.idle_finished && random() < 0.17)
 	{
 		this.idle_finished = time + 3;
 		if(random() <= 0.3)
@@ -39,38 +39,44 @@ void cheddar_stand1(entity this)
 		cheddar_idle_sound(this);
 }
 
-void cheddar_walk1(entity this);
-void cheddar_walk11(entity this) { set_animofs(this, anim_cheddar_walk, 11, cheddar_walk1); ai_walk(this, 2); }
-void cheddar_walk10(entity this) { set_animofs(this, anim_cheddar_walk, 10, cheddar_walk11); ai_walk(this, 3); }
-void cheddar_walk9(entity this) { set_animofs(this, anim_cheddar_walk, 9, cheddar_walk10); ai_walk(this, 3); }
-void cheddar_walk8(entity this) { set_animofs(this, anim_cheddar_walk, 8, cheddar_walk9); ai_walk(this, 4); }
-void cheddar_walk7(entity this) { set_animofs(this, anim_cheddar_walk, 7, cheddar_walk8); ai_walk(this, 3); }
-void cheddar_walk6(entity this) { set_animofs(this, anim_cheddar_walk, 6, cheddar_walk7); ai_walk(this, 3); }
-void cheddar_walk5(entity this) { set_animofs(this, anim_cheddar_walk, 5, cheddar_walk6); ai_walk(this, 3); }
-void cheddar_walk4(entity this) { set_animofs(this, anim_cheddar_walk, 4, cheddar_walk5); ai_walk(this, 4); }
-void cheddar_walk3(entity this) { set_animofs(this, anim_cheddar_walk, 3, cheddar_walk4); ai_walk(this, 3); }
-void cheddar_walk1(entity this) { set_animofs(this, anim_cheddar_walk, 2, cheddar_walk3); cheddar_idle_sound(this); ai_walk(this, 2); }
-#if 0
 void cheddar_walk1(entity this)
 {
-	set_animofs(this, anim_cheddar_walk, 1, cheddar_walk2);
-	cheddar_idle_sound(this);
-	ai_walk(this, 3);
-}
-#endif
+	monster_animate(this, anim_cheddar_walk, 10, cheddar_walk1, cheddar_walk1);
 
-void cheddar_run1(entity this);
-void cheddar_run7(entity this) { set_animofs(this, anim_cheddar_run, 7, cheddar_run1); ai_run(this, 11); }
-void cheddar_run6(entity this) { set_animofs(this, anim_cheddar_run, 6, cheddar_run7); ai_run(this, 13); }
-void cheddar_run5(entity this) { set_animofs(this, anim_cheddar_run, 5, cheddar_run6); ai_run(this, 12); }
-void cheddar_run4(entity this) { set_animofs(this, anim_cheddar_run, 4, cheddar_run5); ai_run(this, 7); }
-void cheddar_run3(entity this) { set_animofs(this, anim_cheddar_run, 3, cheddar_run4); ai_run(this, 10); }
-void cheddar_run2(entity this) { set_animofs(this, anim_cheddar_run, 2, cheddar_run3); ai_run(this, 13); }
+	float mspeed = 2;
+	switch(this.walkframe + 1)
+	{
+		case 1: cheddar_idle_sound(this); break;
+		case 2: mspeed = 3; break;
+		case 3: mspeed = 4; break;
+		case 4: mspeed = 3; break;
+		case 5: mspeed = 3; break;
+		case 6: mspeed = 3; break;
+		case 7: mspeed = 4; break;
+		case 8: mspeed = 3; break;
+		case 9: mspeed = 3; break;
+		case 10: mspeed = 2; break;
+	}
+
+	ai_walk(this, mspeed);
+}
+
 void cheddar_run1(entity this)
 {
-	set_animofs(this, anim_cheddar_run, 1, cheddar_run2);
-	cheddar_idle_sound(this);
-	ai_run(this, 12);
+	monster_animate(this, anim_cheddar_run, 7, cheddar_run1, cheddar_run1);
+
+	float mspeed = 12;
+	switch(this.walkframe + 1)
+	{
+		case 1: cheddar_idle_sound(this); break;
+		case 2: mspeed = 13; break;
+		case 3: mspeed = 10; break;
+		case 4: mspeed = 7; break;
+		case 6: mspeed = 13; break;
+		case 7: mspeed = 11; break;
+	}
+
+	ai_run(this, mspeed);
 }
 
 void cheddar_pool_touch(entity this, entity toucher)
@@ -209,34 +215,18 @@ void cheddar_spit(entity this, float offset, bool gibbing)
 	IL_PUSH(g_projectiles, newmis);
 }
 
-void cheddar_atk28(entity this) { set_animofs(this, anim_cheddar_attack, 28, cheddar_run1); }
-void cheddar_atk27(entity this) { set_animofs(this, anim_cheddar_attack, 27, cheddar_atk28); }
-void cheddar_atk26(entity this) { set_animofs(this, anim_cheddar_attack, 26, cheddar_atk27); }
-void cheddar_atk25(entity this) { set_animofs(this, anim_cheddar_attack, 25, cheddar_atk26); }
-void cheddar_atk24(entity this) { set_animofs(this, anim_cheddar_attack, 24, cheddar_atk25); }
-void cheddar_atk23(entity this) { set_animofs(this, anim_cheddar_attack, 23, cheddar_atk24); }
-void cheddar_atk22(entity this) { set_animofs(this, anim_cheddar_attack, 22, cheddar_atk23); cheddar_spit(this, 80, false); }
-void cheddar_atk21(entity this) { set_animofs(this, anim_cheddar_attack, 21, cheddar_atk22); }
-void cheddar_atk20(entity this) { set_animofs(this, anim_cheddar_attack, 20, cheddar_atk21); }
-void cheddar_atk19(entity this) { set_animofs(this, anim_cheddar_attack, 19, cheddar_atk20); }
-void cheddar_atk18(entity this) { set_animofs(this, anim_cheddar_attack, 18, cheddar_atk19); cheddar_spit(this, 0, false); }
-void cheddar_atk17(entity this) { set_animofs(this, anim_cheddar_attack, 17, cheddar_atk18); }
-void cheddar_atk16(entity this) { set_animofs(this, anim_cheddar_attack, 16, cheddar_atk17); }
-void cheddar_atk15(entity this) { set_animofs(this, anim_cheddar_attack, 15, cheddar_atk16); cheddar_spit(this, -80, false); }
-void cheddar_atk14(entity this) { set_animofs(this, anim_cheddar_attack, 14, cheddar_atk15); }
-void cheddar_atk13(entity this) { set_animofs(this, anim_cheddar_attack, 13, cheddar_atk14); }
-void cheddar_atk12(entity this) { set_animofs(this, anim_cheddar_attack, 12, cheddar_atk13); _sound(this, CH_WEAPON_SINGLE, "cheddar_goblin/spit.wav", 1, ATTN_NORM); }
-void cheddar_atk11(entity this) { set_animofs(this, anim_cheddar_attack, 11, cheddar_atk12); }
-void cheddar_atk10(entity this) { set_animofs(this, anim_cheddar_attack, 10, cheddar_atk11); }
-void cheddar_atk9(entity this) { set_animofs(this, anim_cheddar_attack, 9, cheddar_atk10); }
-void cheddar_atk8(entity this) { set_animofs(this, anim_cheddar_attack, 8, cheddar_atk9); }
-void cheddar_atk7(entity this) { set_animofs(this, anim_cheddar_attack, 7, cheddar_atk8); }
-void cheddar_atk6(entity this) { set_animofs(this, anim_cheddar_attack, 6, cheddar_atk7); }
-void cheddar_atk5(entity this) { set_animofs(this, anim_cheddar_attack, 5, cheddar_atk6); }
-void cheddar_atk4(entity this) { set_animofs(this, anim_cheddar_attack, 4, cheddar_atk5); }
-void cheddar_atk3(entity this) { set_animofs(this, anim_cheddar_attack, 3, cheddar_atk4); }
-void cheddar_atk2(entity this) { set_animofs(this, anim_cheddar_attack, 2, cheddar_atk3); }
-void cheddar_atk1(entity this) { set_animofs(this, anim_cheddar_attack, 1, cheddar_atk2); }
+void cheddar_atk1(entity this)
+{
+	monster_animate(this, anim_cheddar_attack, 28, cheddar_atk1, cheddar_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 12: _sound(this, CH_WEAPON_SINGLE, "cheddar_goblin/spit.wav", 1, ATTN_NORM); break;
+		case 15: cheddar_spit(this, -80, false); break;
+		case 18: cheddar_spit(this, 0, false); break;
+		case 22: cheddar_spit(this, 80, false); break;
+	}
+}
 
 void cheddar_attack(entity this)
 {
@@ -251,16 +241,16 @@ void cheddar_attack(entity this)
 
 //===========================================================================
 
-void cheddar_pain10(entity this) { set_animofs(this, anim_cheddar_pain, 10, cheddar_run1); }
-void cheddar_pain9(entity this) { set_animofs(this, anim_cheddar_pain, 9, cheddar_pain10);  }
-void cheddar_pain8(entity this) { set_animofs(this, anim_cheddar_pain, 8, cheddar_pain9);  }
-void cheddar_pain7(entity this) { set_animofs(this, anim_cheddar_pain, 7, cheddar_pain8); }
-void cheddar_pain6(entity this) { set_animofs(this, anim_cheddar_pain, 6, cheddar_pain7); }
-void cheddar_pain5(entity this) { set_animofs(this, anim_cheddar_pain, 5, cheddar_pain6); }
-void cheddar_pain4(entity this) { set_animofs(this, anim_cheddar_pain, 4, cheddar_pain5); }
-void cheddar_pain3(entity this) { set_animofs(this, anim_cheddar_pain, 3, cheddar_pain4); }
-void cheddar_pain2(entity this) { set_animofs(this, anim_cheddar_pain, 2, cheddar_pain3); ai_pain(this, 3); }
-void cheddar_pain1(entity this) { set_animofs(this, anim_cheddar_pain, 1, cheddar_pain2); ai_pain(this, 0); }
+void cheddar_pain1(entity this)
+{
+	monster_animate(this, anim_cheddar_pain, 10, cheddar_pain1, cheddar_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: ai_pain(this, 0); break;
+		case 2: ai_pain(this, 3); break;
+	}
+}
 
 void cheddar_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -283,21 +273,10 @@ void cheddar_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void cheddar_die15(entity this) { set_animofs(this, anim_cheddar_death, 15, cheddar_die15); CorpseThink(this); }
-void cheddar_die14(entity this) { set_animofs(this, anim_cheddar_death, 14, cheddar_die15); }
-void cheddar_die13(entity this) { set_animofs(this, anim_cheddar_death, 13, cheddar_die14); }
-void cheddar_die12(entity this) { set_animofs(this, anim_cheddar_death, 12, cheddar_die13); }
-void cheddar_die11(entity this) { set_animofs(this, anim_cheddar_death, 11, cheddar_die12); }
-void cheddar_die10(entity this) { set_animofs(this, anim_cheddar_death, 10, cheddar_die11); }
-void cheddar_die9(entity this) { set_animofs(this, anim_cheddar_death, 9, cheddar_die10); }
-void cheddar_die8(entity this) { set_animofs(this, anim_cheddar_death, 8, cheddar_die9); }
-void cheddar_die7(entity this) { set_animofs(this, anim_cheddar_death, 7, cheddar_die8); }
-void cheddar_die6(entity this) { set_animofs(this, anim_cheddar_death, 6, cheddar_die7); }
-void cheddar_die5(entity this) { set_animofs(this, anim_cheddar_death, 5, cheddar_die6); }
-void cheddar_die4(entity this) { set_animofs(this, anim_cheddar_death, 4, cheddar_die5); }
-void cheddar_die3(entity this) { set_animofs(this, anim_cheddar_death, 3, cheddar_die4); }
-void cheddar_die2(entity this) { set_animofs(this, anim_cheddar_death, 2, cheddar_die3); }
-void cheddar_die1(entity this) { set_animofs(this, anim_cheddar_death, 1, cheddar_die2); this.solid = SOLID_NOT; }
+void cheddar_die1(entity this)
+{
+	monster_animate(this, anim_cheddar_death, 15, cheddar_die1, CorpseThink);
+}
 
 void cheddar_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -326,6 +305,7 @@ void cheddar_die(entity this, entity inflictor, entity attacker, int deathtype)
 	}
 
 // regular death
+	this.solid = SOLID_NOT;
 	_sound(this, CH_VOICE, "cheddar_goblin/death.wav", 1, ATTN_NORM);
 	cheddar_die1(this);
 }

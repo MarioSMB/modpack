@@ -138,9 +138,6 @@ REGISTER_CHAMPION(Keyleth, NEW(Keyleth));
 #endif
 
 #ifdef SVQC
-.bool keyleth_cannon;
-
-.float keyleth_healing;
 .entity keyleth_oldweapon;
 .int keyleth_prevweapon;
 #endif

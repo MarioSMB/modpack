@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_FLOYD,                 1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was made obsolete by an Automaton"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_FLOYD,                 1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was made obsolete by an Automaton"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_FLOYD,            1,  NULL,           INFO_DEATH_SELF_MON_FLOYD,           CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_FLOYD,        DEATH_SELF_MON_FLOYD,        DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Floyd, Monster)
     ATTRIB(Floyd, m_model, Model, MDL_MON_FLOYD);
 #endif
     ATTRIB(Floyd, netname, string, "floyd");
-    ATTRIB(Floyd, m_name, string, _("Floyd"));
+    ATTRIB(Floyd, m_name, string, TR("Floyd"));
     /* kirby power (by technicality) */
     ATTRIB(Floyd, star_valid, bool, true);
 ENDCLASS(Floyd)

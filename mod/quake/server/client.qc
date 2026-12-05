@@ -1946,6 +1946,7 @@ void PutObserverInServer(entity this)
 	this.monster_attack = false;
 	this.sunbeam = NULL;
 	this.jetpack_status = false;
+	this.cannon_fired = false;
 
 	this.team = 0;
 
@@ -2028,6 +2029,7 @@ void PutPlayerInServer(entity this)
 	this.monster_attack = true;
 	this.sunbeam = NULL;
 	this.jetpack_status = false;
+	this.cannon_fired = false;
 
 	if(Challenge_Active(CHALLENGE_ONEHP))
 	{
@@ -2587,6 +2589,8 @@ void PlayerUseKey(entity this)
 		Tank_Eject(this, false);
 	else if(gametype == GAMETYPE_TD)
 		td_BuildMode_Toggle(this);
+	else // FIXME, can't enter vehicles in tower defence this way
+		Car_CheckAttach(this);
 }
 
 /*
@@ -2673,6 +2677,9 @@ void PlayerPreThink(entity this)
 		return;	// dying, so do nothing
 
 	if(STAT(FROZEN, this) > time)
+		return;
+
+	if(this.driving)
 		return;
 
 	if(PHYS_INPUT_BUTTON_USE(this) && !this.usekeypressed)
@@ -2938,6 +2945,8 @@ void PlayerPostThink(entity this)
 	if(this.tank)
 		Tank_PlayerPostThink(this);
 
+	//TryUpdateVehicle(this);
+
 	earthquake_postthink(this); // !deathmatch?
 
 	if (autocvar_sv_maxidle > 0)
@@ -3015,6 +3024,8 @@ void PlayerPostThink(entity this)
 
 		if(STAT(CANNON, this))
 			{ /* do nothing */ }
+		else if(this.driving)
+			{ /* do nothing */ }
 		else if(this.tank)
 			Tank_WeaponFrame(this);
 		else if(STAT(TD_BUILDMODE, this))
@@ -3029,7 +3040,7 @@ void PlayerPostThink(entity this)
 			}
 		}
 
-		if(!this.tank && !this.clockwork)
+		if(!this.tank && !this.clockwork && !this.driving)
 			W_Passives(this);
 
 		GrappleHookFrame(this);

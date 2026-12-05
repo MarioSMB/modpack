@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_LOSTSOUL,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was found by a Lost Soul"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_LOSTSOUL,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was found by a Lost Soul"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_LOSTSOUL,               1,  NULL,           INFO_DEATH_SELF_MON_LOSTSOUL,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_LOSTSOUL,           DEATH_SELF_MON_LOSTSOUL,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(LostSoul, Monster)
     ATTRIB(LostSoul, m_model, Model, MDL_MON_LOSTSOUL);
 #endif
     ATTRIB(LostSoul, netname, string, "lostsoul");
-    ATTRIB(LostSoul, m_name, string, _("Lost Soul"));
+    ATTRIB(LostSoul, m_name, string, TR("Lost Soul"));
 ENDCLASS(LostSoul)
 
 REGISTER_MONSTER(LOSTSOUL, NEW(LostSoul));

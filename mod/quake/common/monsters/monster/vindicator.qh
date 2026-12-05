@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_VINDICATOR,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was slain by a Vindicator"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_VINDICATOR,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was slain by a Vindicator"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_VINDICATOR,               1,  NULL,           INFO_DEATH_SELF_MON_VINDICATOR,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_VINDICATOR,           DEATH_SELF_MON_VINDICATOR,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Vindicator, Monster)
     ATTRIB(Vindicator, m_model, Model, MDL_MON_VINDICATOR);
 #endif
     ATTRIB(Vindicator, netname, string, "vindicator");
-    ATTRIB(Vindicator, m_name, string, _("Vindicator"));
+    ATTRIB(Vindicator, m_name, string, TR("Vindicator"));
 ENDCLASS(Vindicator)
 
 REGISTER_MONSTER(VINDICATOR, NEW(Vindicator));

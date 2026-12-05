@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_OVERLORD,                 1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was obliterated by an Overlord"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_OVERLORD,                 1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was obliterated by an Overlord"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_OVERLORD,            1,  NULL,           INFO_DEATH_SELF_MON_OVERLORD,           CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_OVERLORD,        DEATH_SELF_MON_OVERLORD,        DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(Overlord, Monster)
     ATTRIB(Overlord, m_model, Model, MDL_MON_OVERLORD);
 #endif
     ATTRIB(Overlord, netname, string, "overlord");
-    ATTRIB(Overlord, m_name, string, _("Overlord"));
-    ATTRIB(Overlord, m_description, string, _("Leader of the Wrath"));
+    ATTRIB(Overlord, m_name, string, TR("Overlord"));
+    ATTRIB(Overlord, m_description, string, TR("Leader of the Wrath"));
 ENDCLASS(Overlord)
 
 REGISTER_MONSTER(OVERLORD, NEW(Overlord));

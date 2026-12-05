@@ -12,7 +12,7 @@ CLASS(MultiRocketLauncher, Weapon)
 /* wepimg    */ ATTRIB(MultiRocketLauncher, model2, string, "multi2");
 /* refname   */ ATTRIB(MultiRocketLauncher, netname, string, "multirocketlauncher");
 /* replace   */ ATTRIB(MultiRocketLauncher, weaponreplace, string, "rocketlauncher");
-/* wepname   */ ATTRIB(MultiRocketLauncher, m_name, string, _("Multi Rocket Launcher"));
+/* wepname   */ ATTRIB(MultiRocketLauncher, m_name, string, TR("Multi Rocket Launcher"));
 
 ENDCLASS(MultiRocketLauncher)
 REGISTER_WEAPON(MULTI_ROCKET, NEW(MultiRocketLauncher));

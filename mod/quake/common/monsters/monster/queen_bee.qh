@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_QUEEN_BEE,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1's extremities were detached by the Queen Bee"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_QUEEN_BEE,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1's extremities were detached by the Queen Bee"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_QUEEN_BEE,                1,  NULL,           INFO_DEATH_SELF_MON_QUEEN_BEE,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_QUEEN_BEE,            DEATH_SELF_MON_QUEEN_BEE,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(QueenBee, Monster)
     ATTRIB(QueenBee, m_model, Model, MDL_MON_QUEEN_BEE);
 #endif
     ATTRIB(QueenBee, netname, string, "queen_bee");
-    ATTRIB(QueenBee, m_name, string, _("Queen Bee"));
+    ATTRIB(QueenBee, m_name, string, TR("Queen Bee"));
     ATTRIB(QueenBee, m_color, vector, '0.66 0.11 0.11');
 ENDCLASS(QueenBee)
 

@@ -459,6 +459,7 @@ void wordwrap_cb(string s, float l, void(string) callback)
 	strunzone(s);
 }
 
+#ifdef CSQC
 string translate_key(string key)
 {
 	if (prvm_language == "en") return key;
@@ -610,6 +611,7 @@ string translate_key(string key)
 
 	return key;
 }
+#endif
 
 string fixPriorityList(string order, float from, float to, float subtract, float complete)
 {

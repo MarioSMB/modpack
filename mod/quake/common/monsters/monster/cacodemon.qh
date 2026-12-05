@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_CACODEMON,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was ripped and torn by a Cacodemon"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_CACODEMON,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was ripped and torn by a Cacodemon"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_CACODEMON,               1,  NULL,           INFO_DEATH_SELF_MON_CACODEMON,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_CACODEMON,           DEATH_SELF_MON_CACODEMON,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Cacodemon, Monster)
     ATTRIB(Cacodemon, m_model, Model, MDL_MON_CACODEMON);
 #endif
     ATTRIB(Cacodemon, netname, string, "cacodemon");
-    ATTRIB(Cacodemon, m_name, string, _("Cacodemon"));
+    ATTRIB(Cacodemon, m_name, string, TR("Cacodemon"));
 ENDCLASS(Cacodemon)
 
 REGISTER_MONSTER(CACODEMON, NEW(Cacodemon));

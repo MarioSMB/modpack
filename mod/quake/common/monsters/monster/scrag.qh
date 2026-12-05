@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SCRAG,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was scragged by a Scrag"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SCRAG,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was scragged by a Scrag"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SCRAG,               1,  NULL,           INFO_DEATH_SELF_MON_SCRAG,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SCRAG,           DEATH_SELF_MON_SCRAG,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Scrag, Monster)
     ATTRIB(Scrag, m_model, Model, MDL_MON_SCRAG);
 #endif
     ATTRIB(Scrag, netname, string, "wizard");
-    ATTRIB(Scrag, m_name, string, _("Scrag"));
+    ATTRIB(Scrag, m_name, string, TR("Scrag"));
 ENDCLASS(Scrag)
 
 REGISTER_MONSTER(SCRAG, NEW(Scrag));

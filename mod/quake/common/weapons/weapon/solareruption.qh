@@ -11,7 +11,7 @@ CLASS(SolarEruption, Weapon)
 /* crosshair */ ATTRIB(SolarEruption, w_crosshair_color, vector, '0.96 0.78 0');
 /* wepimg    */ ATTRIB(SolarEruption, model2, string, "solareruption");
 /* refname   */ ATTRIB(SolarEruption, netname, string, "solareruption");
-/* wepname   */ ATTRIB(SolarEruption, m_name, string, _("Solar Eruption"));
+/* wepname   */ ATTRIB(SolarEruption, m_name, string, TR("Solar Eruption"));
 
 ENDCLASS(SolarEruption)
 REGISTER_WEAPON(SOLARERUPTION, NEW(SolarEruption));

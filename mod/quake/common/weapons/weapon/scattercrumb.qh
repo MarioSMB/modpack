@@ -14,7 +14,7 @@ CLASS(Scattercrumb, Weapon)
 /* crosshair */ ATTRIB(Scattercrumb, w_crosshair_color, vector, '0.66 0.44 0.31');
 /* wepimg    */ ATTRIB(Scattercrumb, model2, string, "scattercrumb");
 /* refname   */ ATTRIB(Scattercrumb, netname, string, "scattercrumb");
-/* wepname   */ ATTRIB(Scattercrumb, m_name, string, _("Scattercrumb"));
+/* wepname   */ ATTRIB(Scattercrumb, m_name, string, TR("Scattercrumb"));
 
 ENDCLASS(Scattercrumb)
 REGISTER_WEAPON(SCATTERCRUMB, NEW(Scattercrumb));

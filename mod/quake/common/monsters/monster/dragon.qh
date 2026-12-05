@@ -2,8 +2,8 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_DRAGON,                   1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was annihilated by the Dragon"), "")
-MSG_INFO_NOTIF(DEATH_SELF_MON_DRAGON_CRUSH,             1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was squashed by the Dragon"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_DRAGON,                   1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was annihilated by the Dragon"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_DRAGON_CRUSH,             1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was squashed by the Dragon"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_DRAGON,              1,  NULL,           INFO_DEATH_SELF_MON_DRAGON,             CENTER_DEATH_SELF_MONSTER)
 MSG_MULTI_NOTIF(DEATH_SELF_MON_DRAGON_CRUSH,        1,  NULL,           INFO_DEATH_SELF_MON_DRAGON_CRUSH,       CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_DRAGON,          DEATH_SELF_MON_DRAGON,          DEATH_MURDER_MONSTER,           "monster")
@@ -21,8 +21,8 @@ CLASS(Dragon, Monster)
     ATTRIB(Dragon, m_model, Model, MDL_MON_DRAGON);
 #endif
     ATTRIB(Dragon, netname, string, "dragon");
-    ATTRIB(Dragon, m_name, string, _("Dragon"));
-    ATTRIB(Dragon, m_description, string, _("Winged Source of Evil"));
+    ATTRIB(Dragon, m_name, string, TR("Dragon"));
+    ATTRIB(Dragon, m_description, string, TR("Winged Source of Evil"));
 ENDCLASS(Dragon)
 
 REGISTER_MONSTER(DRAGON, NEW(Dragon));

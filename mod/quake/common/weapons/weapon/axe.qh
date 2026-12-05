@@ -11,7 +11,7 @@ CLASS(Axe, Weapon)
 /* crosshair */ ATTRIB(Axe, w_crosshair_color, vector, '1 0.25 0.25');
 /* wepimg    */ ATTRIB(Axe, model2, string, "axe");
 /* refname   */ ATTRIB(Axe, netname, string, "axe");
-/* wepname   */ ATTRIB(Axe, m_name, string, _("Axe"));
+/* wepname   */ ATTRIB(Axe, m_name, string, TR("Axe"));
 /* Xonotic   */ ATTRIB(Axe, m_deprecated_netname, string, "blaster");
 
 ENDCLASS(Axe)

@@ -29,15 +29,15 @@ METHOD(Monkey, m_playerthink, void(Champions this, entity actor))
 METHOD(Monkey, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Monkey_WaterDeath, ATTN_NORM);
-	actor.monkey_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Monkey, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.monkey_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Monkey_Fall, ATTN_NORM);
-	actor.monkey_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

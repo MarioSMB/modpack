@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SKELETRON,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was torn in half by Skeletron"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SKELETRON,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was torn in half by Skeletron"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SKELETRON,               1,  NULL,           INFO_DEATH_SELF_MON_SKELETRON,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SKELETRON,           DEATH_SELF_MON_SKELETRON,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -20,7 +20,7 @@ CLASS(Skeletron, Monster)
     ATTRIB(Skeletron, m_model, Model, MDL_MON_SKELETRON);
 #endif
     ATTRIB(Skeletron, netname, string, "skeletron");
-    ATTRIB(Skeletron, m_name, string, _("Skeletron"));
+    ATTRIB(Skeletron, m_name, string, TR("Skeletron"));
     ATTRIB(Skeletron, m_color, vector, '1 0 0');
 ENDCLASS(Skeletron)
 

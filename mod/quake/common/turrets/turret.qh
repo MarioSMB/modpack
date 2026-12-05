@@ -8,7 +8,7 @@ CLASS(Turret, Object)
 	/** short name */
 	ATTRIB(Turret, netname, string);
 	/** human readable name */
-	ATTRIB(Turret, m_name, string, _("Turret"));
+	ATTRIB(Turret, m_name, string, TR("Turret"));
 	/** brief description of the turret's capabilities, may contain new lines */
 	ATTRIB(Turret, m_description, string);
 	/** color */

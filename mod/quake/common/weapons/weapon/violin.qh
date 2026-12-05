@@ -18,7 +18,7 @@ CLASS(Violin, Weapon)
 /* crosshair */ ATTRIB(Violin, w_crosshair_color, vector, '0.95 0.92 0.89');
 /* wepimg    */ ATTRIB(Violin, model2, string, "violin");
 /* refname   */ ATTRIB(Violin, netname, string, "violin");
-/* wepname   */ ATTRIB(Violin, m_name, string, _("Violin"));
+/* wepname   */ ATTRIB(Violin, m_name, string, TR("Violin"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Violin, m_musicnote, Sound, SND_VIOLIN_MUSICNOTE);
 #endif

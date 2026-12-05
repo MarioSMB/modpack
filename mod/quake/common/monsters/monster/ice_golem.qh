@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_ICE_GOLEM,                   1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was shattered by the Ice Golem"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_ICE_GOLEM,                   1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was shattered by the Ice Golem"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_ICE_GOLEM,              1,  NULL,           INFO_DEATH_SELF_MON_ICE_GOLEM,             CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_ICE_GOLEM,          DEATH_SELF_MON_ICE_GOLEM,          DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(IceGolem, Monster)
     ATTRIB(IceGolem, m_model, Model, MDL_MON_ICE_GOLEM);
 #endif
     ATTRIB(IceGolem, netname, string, "icegolem");
-    ATTRIB(IceGolem, m_name, string, _("Ice Golem"));
-    ATTRIB(IceGolem, m_description, string, _("Frozen sentry"));
+    ATTRIB(IceGolem, m_name, string, TR("Ice Golem"));
+    ATTRIB(IceGolem, m_description, string, TR("Frozen sentry"));
     ATTRIB(IceGolem, m_color, vector, '0.23 0.21 0.78');
 ENDCLASS(IceGolem)
 

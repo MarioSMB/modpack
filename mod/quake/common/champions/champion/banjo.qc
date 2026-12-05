@@ -15,15 +15,15 @@ METHOD(BanjoKazooie, m_activate, void(Champions this, entity actor))
 METHOD(BanjoKazooie, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Banjo_Falling, ATTN_NORM);
-	actor.banjo_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(BanjoKazooie, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.banjo_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.banjo_cannon = false;
+	actor.cannon_fired = false;
 	actor.jump_flag = 0;
 	return false;
 }

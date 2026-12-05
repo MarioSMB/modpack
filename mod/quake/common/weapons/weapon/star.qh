@@ -15,7 +15,7 @@ CLASS(Star, Weapon)
 /* crosshair */ ATTRIB(Star, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(Star, model2, string, "star");
 /* refname   */ ATTRIB(Star, netname, string, "star");
-/* wepname   */ ATTRIB(Star, m_name, string, _("Star"));
+/* wepname   */ ATTRIB(Star, m_name, string, TR("Star"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Star, m_musicnote, Sound, SND_STAR_MUSICNOTE);
 #endif

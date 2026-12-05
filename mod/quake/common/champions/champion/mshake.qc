@@ -9,15 +9,15 @@ METHOD(MasterShake, m_activate, void(MasterShake this, entity actor))
 METHOD(MasterShake, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_MasterShake_Cannon_Launch, ATTN_NORM);
-	actor.mshake_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(MasterShake, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.mshake_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_MasterShake_Pain3, ATTN_NORM);
-	actor.mshake_cannon = false;
+	actor.cannon_fired = false;
 	actor.jump_flag = 0;
 	return true;
 }

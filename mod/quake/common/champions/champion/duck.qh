@@ -84,7 +84,3 @@ CLASS(Duck, Champions)
 	ATTRIB(Duck, td_turrets, bool, true);
 ENDCLASS(Duck)
 REGISTER_CHAMPION(Duck, NEW(Duck));
-
-#ifdef SVQC
-.bool duck_cannon;
-#endif

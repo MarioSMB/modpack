@@ -24,7 +24,7 @@ CLASS(Nuke, Weapon)
 /* crosshair */ ATTRIB(Nuke, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(Nuke, model2, string, "nuke");
 /* refname   */ ATTRIB(Nuke, netname, string, "nuke");
-/* wepname   */ ATTRIB(Nuke, m_name, string, _("Nuke"));
+/* wepname   */ ATTRIB(Nuke, m_name, string, TR("Nuke"));
 /* Xonotic   */ ATTRIB(Nuke, m_deprecated_netname, string, "vaporizer");
 
 ENDCLASS(Nuke)

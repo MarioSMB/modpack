@@ -128,19 +128,19 @@ METHOD(Kirby, m_clear, void(Champions this, entity actor))
 METHOD(Kirby, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Kirby_Falling, ATTN_NORM);
-	actor.kirby_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Kirby, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.kirby_cannon)
+	if(!actor.cannon_fired)
 	{
 		if(STAT(KIRBY_STATE, actor) == KIRBY_FLYING)
 			actor.jump_flag = 0; // HACK: reset landing here so there's no land sound
 		return false;
 	}
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Kirby_Cannon_Land, ATTN_NORM);
-	actor.kirby_cannon = false;
+	actor.cannon_fired = false;
 	actor.jump_flag = 0;
 	return true; // prevent land sound
 }

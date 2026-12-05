@@ -88,15 +88,15 @@ METHOD(Squire, m_killed, void(Champions this, entity targ, entity inflictor, ent
 METHOD(Squire, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Squire_Start4, ATTN_NORM);
-	actor.squire_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Squire, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.squire_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.squire_cannon = false;
+	actor.cannon_fired = false;
 	actor.jump_flag = 0;
 	return false;
 }

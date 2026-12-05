@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_DALEK,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was exterminated by a Dalek"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_DALEK,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was exterminated by a Dalek"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_DALEK,               1,  NULL,           INFO_DEATH_SELF_MON_DALEK,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_DALEK,           DEATH_SELF_MON_DALEK,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Dalek, Monster)
     ATTRIB(Dalek, m_model, Model, MDL_MON_DALEK);
 #endif
     ATTRIB(Dalek, netname, string, "dalek");
-    ATTRIB(Dalek, m_name, string, _("Dalek"));
+    ATTRIB(Dalek, m_name, string, TR("Dalek"));
 ENDCLASS(Dalek)
 
 REGISTER_MONSTER(DALEK, NEW(Dalek));

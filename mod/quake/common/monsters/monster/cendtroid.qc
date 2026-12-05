@@ -55,7 +55,7 @@ bool ScourgeCheckAttack(entity this)
 	if(trace_inopen && trace_inwater)
 		return false;			// sight line crossed contents
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 		return false;	// don't have a clear shot
 
 // missile attack
@@ -289,24 +289,35 @@ void scourge_atk1(entity this)
 //   SCOURGE_FireSpikes(this, -40);
 }
 
-void scourge_melee1(entity this);
-void scourge_melee11(entity this) { set_animofs(this, anim_scourge_sting, 11, scourge_run1); ai_face(this); }
-void scourge_melee10(entity this) { set_animofs(this, anim_scourge_sting, 10, scourge_melee11); ai_face(this); }
-void scourge_melee9(entity this) { set_animofs(this, anim_scourge_sting, 9, scourge_melee10); ai_face(this); }
-void scourge_melee8(entity this) { set_animofs(this, anim_scourge_sting, 8, scourge_melee9); ai_face(this); }
-void scourge_melee7(entity this) { set_animofs(this, anim_scourge_sting, 7, scourge_melee8); Attack_With_Tail(this); }
-void scourge_melee6(entity this) { set_animofs(this, anim_scourge_sting, 6, scourge_melee7); ai_charge(this, 1); }
-void scourge_melee5(entity this) { set_animofs(this, anim_scourge_sting, 5, scourge_melee6); _sound(this, CH_WEAPON_SINGLE, "scourge/tailswng.wav", 1, ATTN_NORM); ai_charge(this, 3); }
-void scourge_melee4(entity this) { set_animofs(this, anim_scourge_sting, 4, scourge_melee5); ai_charge(this, 2); }
-void scourge_melee3(entity this) { set_animofs(this, anim_scourge_sting, 3, scourge_melee4); ai_charge(this, 2); }
-void scourge_melee2(entity this) { set_animofs(this, anim_scourge_sting, 2, scourge_melee3); ai_charge(this, 3); }
-void scourge_melee1(entity this) { set_animofs(this, anim_scourge_sting, 1, scourge_melee2); this.spawnsilent = 0; scourge_think(this); ai_charge(this, 3); }
+void scourge_melee1(entity this)
+{
+	monster_animate(this, anim_scourge_sting, 11, scourge_melee1, bulletkin_run1);
 
-void scourge_pain5(entity this) { set_animofs(this, anim_scourge_pain, 5, scourge_run1); }
-void scourge_pain4(entity this) { set_animofs(this, anim_scourge_pain, 4, scourge_pain5); }
-void scourge_pain3(entity this) { set_animofs(this, anim_scourge_pain, 3, scourge_pain4); }
-void scourge_pain2(entity this) { set_animofs(this, anim_scourge_pain, 2, scourge_pain3); }
-void scourge_pain1(entity this) { set_animofs(this, anim_scourge_pain, 1, scourge_pain2); this.spawnsilent = 0; scourge_think(this); }
+	switch(this.walkframe + 1)
+	{
+		case 1: this.spawnsilent = 0; scourge_think(this); ai_charge(this, 3); break;
+		case 2: ai_charge(this, 3); break;
+		case 3: ai_charge(this, 2); break;
+		case 4: ai_charge(this, 2); break;
+		case 5: _sound(this, CH_WEAPON_SINGLE, "scourge/tailswng.wav", 1, ATTN_NORM); ai_charge(this, 3); break;
+		case 6: ai_charge(this, 1); break;
+		case 7: Attack_With_Tail(this); break;
+		case 8: ai_face(this); break;
+		case 9: ai_face(this); break;
+		case 10: ai_face(this); break;
+		case 11: ai_face(this); break;
+	}
+}
+
+void scourge_pain1(entity this)
+{
+	monster_animate(this, anim_scourge_pain, 5, scourge_pain1, scourge_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: this.spawnsilent = 0; scourge_think(this); break;
+	}
+}
 
 void scourge_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -325,12 +336,15 @@ void scourge_pain(entity this, entity attacker, float damage, int deathtype)
 
 //============================================================================
 
+void scourge_die1(entity this)
+{
+	monster_animate(this, anim_scourge_death, 5, scourge_die1, CorpseThink);
 
-void scourge_die5(entity this) { set_animofs(this, anim_scourge_death, 5, scourge_die5); CorpseThink(this); }
-void scourge_die4(entity this) { set_animofs(this, anim_scourge_death, 4, scourge_die5); }
-void scourge_die3(entity this) { set_animofs(this, anim_scourge_death, 3, scourge_die4); }
-void scourge_die2(entity this) { set_animofs(this, anim_scourge_death, 2, scourge_die3); }
-void scourge_die1(entity this) { set_animofs(this, anim_scourge_death, 1, scourge_die2); this.spawnsilent = 0; scourge_think(this); this.solid = SOLID_NOT; }
+	switch(this.walkframe + 1)
+	{
+		case 1: this.spawnsilent = 0; scourge_think(this); break;
+	}
+}
 
 void scourge_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -360,6 +374,7 @@ void scourge_die(entity this, entity inflictor, entity attacker, int deathtype)
 	}
 
 // regular death
+	this.solid = SOLID_NOT;
 	_sound(this, CH_VOICE, "scourge/pain2.wav", 1, ATTN_NORM);
 	scourge_die1(this);
 }

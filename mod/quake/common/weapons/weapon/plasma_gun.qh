@@ -12,7 +12,7 @@ CLASS(PlasmaGun, Weapon)
 /* wepimg    */ ATTRIB(PlasmaGun, model2, string, "plasma");
 /* refname   */ ATTRIB(PlasmaGun, netname, string, "plasma");
 /* replace   */ ATTRIB(PlasmaGun, weaponreplace, string, "lightning");
-/* wepname   */ ATTRIB(PlasmaGun, m_name, string, _("Plasma Gun"));
+/* wepname   */ ATTRIB(PlasmaGun, m_name, string, TR("Plasma Gun"));
 
 ENDCLASS(PlasmaGun)
 REGISTER_WEAPON(PLASMA_GUN, NEW(PlasmaGun));

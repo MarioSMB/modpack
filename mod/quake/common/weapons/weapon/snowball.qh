@@ -14,7 +14,7 @@ CLASS(Snowball, Weapon)
 /* crosshair */ ATTRIB(Snowball, w_crosshair_color, vector, '1 1 1');
 /* wepimg    */ ATTRIB(Snowball, model2, string, "snowball");
 /* refname   */ ATTRIB(Snowball, netname, string, "snowball");
-/* wepname   */ ATTRIB(Snowball, m_name, string, _("Snowball"));
+/* wepname   */ ATTRIB(Snowball, m_name, string, TR("Snowball"));
 
 ENDCLASS(Snowball)
 REGISTER_WEAPON(SNOWBALL, NEW(Snowball));

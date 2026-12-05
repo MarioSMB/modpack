@@ -11,7 +11,7 @@ CLASS(MultiMissileLauncher, Weapon)
 /* crosshair */ ATTRIB(MultiMissileLauncher, w_crosshair_color, vector, '0.26 0.38 0.06');
 /* wepimg    */ ATTRIB(MultiMissileLauncher, model2, string, "mmml");
 /* refname   */ ATTRIB(MultiMissileLauncher, netname, string, "mmml");
-/* wepname   */ ATTRIB(MultiMissileLauncher, m_name, string, _("Multi Mini-Missile Launcher"));
+/* wepname   */ ATTRIB(MultiMissileLauncher, m_name, string, TR("Multi Mini-Missile Launcher"));
 /* framerate */ ATTRIB(MultiMissileLauncher, m_delta, float, 0.05);
 
 ENDCLASS(MultiMissileLauncher)

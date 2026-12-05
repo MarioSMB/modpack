@@ -11,7 +11,7 @@ CLASS(VortexBeater, Weapon)
 /* crosshair */ ATTRIB(VortexBeater, w_crosshair_color, vector, '0 1 1');
 /* wepimg    */ ATTRIB(VortexBeater, model2, string, "vortexbeater");
 /* refname   */ ATTRIB(VortexBeater, netname, string, "vortexbeater");
-/* wepname   */ ATTRIB(VortexBeater, m_name, string, _("Vortex Beater"));
+/* wepname   */ ATTRIB(VortexBeater, m_name, string, TR("Vortex Beater"));
 
 ENDCLASS(VortexBeater)
 REGISTER_WEAPON(VORTEXBEATER, NEW(VortexBeater));

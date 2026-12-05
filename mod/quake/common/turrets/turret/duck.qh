@@ -13,7 +13,7 @@ CLASS(DuckDucky, Turret)
 /* head_model */ ATTRIB(DuckDucky, head_model, string, "progs/tur_ducky.iqm");
 #endif
 /* netname    */ ATTRIB(DuckDucky, netname, string, "ducky");
-/* fullname   */ ATTRIB(DuckDucky, m_name, string, _("Ducky"));
+/* fullname   */ ATTRIB(DuckDucky, m_name, string, TR("Ducky"));
 /* description*/ ATTRIB(DuckDucky, m_description, string, "Spits out that which all ducks seek");
 #ifdef GAMEQC
 /* number     */ ATTRIB(DuckDucky, impulse, int, 0);

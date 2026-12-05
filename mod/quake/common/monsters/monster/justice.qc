@@ -1309,10 +1309,10 @@ void justice_checksword(entity this, int finalstate, int soundtype)
 	}
 }
 
-void justice_painA4(entity this) { set_animofs(this, anim_justice_painA, 4, justice_run); }
-void justice_painA3(entity this) { set_animofs(this, anim_justice_painA, 3, justice_painA4); }
-void justice_painA2(entity this) { set_animofs(this, anim_justice_painA, 2, justice_painA3); }
-void justice_painA1(entity this) { set_animofs(this, anim_justice_painA, 1, justice_painA2); }
+void justice_painA1(entity this)
+{
+	monster_animate(this, anim_justice_painA, 4, justice_painA1, justice_run);
+}
 
 void justice_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -1332,34 +1332,25 @@ void justice_pain(entity this, entity attacker, float damage, int deathtype)
 	_sound(this, CH_VOICE, "justice/pain1.wav", 1, ATTN_NORM);
 }
 
-void justice_dieA10(entity this) { set_animofs(this, anim_justice_deathA, 10, justice_dieA10); CorpseThink(this); }
-void justice_dieA9(entity this) { set_animofs(this, anim_justice_deathA, 9, justice_dieA10); }
-void justice_dieA8(entity this) { set_animofs(this, anim_justice_deathA, 8, justice_dieA9); }
-void justice_dieA7(entity this) { set_animofs(this, anim_justice_deathA, 7, justice_dieA8); }
-void justice_dieA6(entity this)
+void justice_dieA1(entity this)
 {
-	set_animofs(this, anim_justice_deathA, 6, justice_dieA7);
-	_sound(this, CH_WEAPON_SINGLE, "gibs/gibmetala.wav", 1, ATTN_NORM);
-}
-void justice_dieA5(entity this) { set_animofs(this, anim_justice_deathA, 5, justice_dieA6); }
-void justice_dieA4(entity this) { set_animofs(this, anim_justice_deathA, 4, justice_dieA5); }
-void justice_dieA3(entity this) { set_animofs(this, anim_justice_deathA, 3, justice_dieA4); }
-void justice_dieA2(entity this) { set_animofs(this, anim_justice_deathA, 2, justice_dieA3); }
-void justice_dieA1(entity this) { set_animofs(this, anim_justice_deathA, 1, justice_dieA2); this.solid = SOLID_NOT; }
+	monster_animate(this, anim_justice_deathA, 10, justice_dieA1, CorpseThink);
 
-void justice_dieB9(entity this) { set_animofs(this, anim_justice_deathB, 9, justice_dieB9); CorpseThink(this); }
-void justice_dieB8(entity this) { set_animofs(this, anim_justice_deathB, 8, justice_dieB9); }
-void justice_dieB7(entity this)
-{
-	set_animofs(this, anim_justice_deathB, 7, justice_dieB8);
-	_sound(this, CH_WEAPON_SINGLE, "gibs/gibmetala.wav", 1, ATTN_NORM);
+	switch(this.walkframe + 1)
+	{
+		case 6: _sound(this, CH_WEAPON_SINGLE, "gibs/gibmetala.wav", 1, ATTN_NORM); break;
+	}
 }
-void justice_dieB6(entity this) { set_animofs(this, anim_justice_deathB, 6, justice_dieB7); }
-void justice_dieB5(entity this) { set_animofs(this, anim_justice_deathB, 5, justice_dieB6); }
-void justice_dieB4(entity this) { set_animofs(this, anim_justice_deathB, 4, justice_dieB5); }
-void justice_dieB3(entity this) { set_animofs(this, anim_justice_deathB, 3, justice_dieB4); }
-void justice_dieB2(entity this) { set_animofs(this, anim_justice_deathB, 2, justice_dieB3); }
-void justice_dieB1(entity this) { set_animofs(this, anim_justice_deathB, 1, justice_dieB2); this.solid = SOLID_NOT; }
+
+void justice_dieB1(entity this)
+{
+	monster_animate(this, anim_justice_deathB, 9, justice_dieB1, CorpseThink);
+
+	switch(this.walkframe + 1)
+	{
+		case 7: _sound(this, CH_WEAPON_SINGLE, "gibs/gibmetala.wav", 1, ATTN_NORM); break;
+	}
+}
 
 void justice_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -1383,6 +1374,7 @@ void justice_die(entity this, entity inflictor, entity attacker, int deathtype)
 	}
 
 // regular death
+	this.solid = SOLID_NOT;
 	_sound(this, CH_VOICE, "justice/death1.wav", 1, ATTN_NORM);
 	if(random() < 0.5)
 		justice_dieA1(this);
@@ -1415,7 +1407,7 @@ bool JusticeCheckAttack(entity this)
 	if(trace_inopen && trace_inwater)
 		return false;			// sight line crossed contents
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 		return false;	// don't have a clear shot
 
 	if(this.movespeed < 0)

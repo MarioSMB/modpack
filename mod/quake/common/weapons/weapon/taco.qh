@@ -11,7 +11,7 @@ CLASS(Taco, Weapon)
 /* crosshair */ ATTRIB(Taco, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(Taco, model2, string, "taco");
 /* refname   */ ATTRIB(Taco, netname, string, "taco");
-/* wepname   */ ATTRIB(Taco, m_name, string, _("Taco"));
+/* wepname   */ ATTRIB(Taco, m_name, string, TR("Taco"));
 
 ENDCLASS(Taco)
 REGISTER_WEAPON(TACO, NEW(Taco));

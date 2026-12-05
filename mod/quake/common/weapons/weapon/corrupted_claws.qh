@@ -11,7 +11,7 @@ CLASS(CorruptedClaws, Weapon)
 /* crosshair */ ATTRIB(CorruptedClaws, w_crosshair_color, vector, '0.5 0 0.5');
 /* wepimg    */ ATTRIB(CorruptedClaws, model2, string, "corrupted");
 /* refname   */ ATTRIB(CorruptedClaws, netname, string, "corrupted");
-/* wepname   */ ATTRIB(CorruptedClaws, m_name, string, _("Corrupted Claws"));
+/* wepname   */ ATTRIB(CorruptedClaws, m_name, string, TR("Corrupted Claws"));
 
 ENDCLASS(CorruptedClaws)
 REGISTER_WEAPON(CORRUPTED_CLAWS, NEW(CorruptedClaws));

@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_CREEPER,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was blown up by a Creeper"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_CREEPER,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was blown up by a Creeper"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_CREEPER,               1,  NULL,           INFO_DEATH_SELF_MON_CREEPER,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_CREEPER,           DEATH_SELF_MON_CREEPER,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Creeper, Monster)
     ATTRIB(Creeper, m_model, Model, MDL_MON_CREEPER);
 #endif
     ATTRIB(Creeper, netname, string, "creeper");
-    ATTRIB(Creeper, m_name, string, _("Creeper"));
+    ATTRIB(Creeper, m_name, string, TR("Creeper"));
     /* kirby power */
     ATTRIB(Creeper, star_valid, bool, true);
     ATTRIB(Creeper, star_viewmodel, string, "star_boil");

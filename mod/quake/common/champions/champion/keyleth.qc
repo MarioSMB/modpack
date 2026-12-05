@@ -71,15 +71,15 @@ METHOD(Keyleth, m_dealdamage, float(Champions this, entity targ, entity inflicto
 METHOD(Keyleth, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Keyleth_Cannon_Launch, ATTN_NORM);
-	actor.keyleth_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Keyleth, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.keyleth_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Keyleth_Cannon_Land, ATTN_NORM);
-	actor.keyleth_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

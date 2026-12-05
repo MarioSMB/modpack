@@ -93,15 +93,15 @@ METHOD(Pepsiman, m_playerthink, void(Champions this, entity actor))
 METHOD(Pepsiman, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Pepsiman_Death2, ATTN_NORM);
-	actor.pepsiman_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Pepsiman, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.pepsiman_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.pepsiman_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

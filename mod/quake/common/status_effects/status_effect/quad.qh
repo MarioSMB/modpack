@@ -2,7 +2,7 @@
 
 CLASS(Quad, Powerups)
     ATTRIB(Quad, netname, string, "quad");
-    ATTRIB(Quad, m_name, string, _("Quad Damage"));
+    ATTRIB(Quad, m_name, string, TR("Quad Damage"));
     ATTRIB(Quad, m_color, vector, '0.5 0.5 1');
     ATTRIB(Quad, m_icon, string, "sb_quad");
 ENDCLASS(Quad)

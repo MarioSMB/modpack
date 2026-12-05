@@ -236,85 +236,68 @@ void rm_run1(entity this)
 		rm_idlesound(this);
 }
 
-void rm_bigswing16(entity this) { set_animofs(this, anim_rm_bigswing, 16, rm_run1); }
-void rm_bigswing15(entity this) { set_animofs(this, anim_rm_bigswing, 15, rm_bigswing16); }
-void rm_bigswing14(entity this) { set_animofs(this, anim_rm_bigswing, 14, rm_bigswing15); }
-void rm_bigswing13(entity this) { set_animofs(this, anim_rm_bigswing, 13, rm_bigswing14); }
-void rm_bigswing12(entity this) { set_animofs(this, anim_rm_bigswing, 12, rm_bigswing13); }
-void rm_bigswing11(entity this) { set_animofs(this, anim_rm_bigswing, 11, rm_bigswing12); }
-void rm_bigswing10(entity this) { set_animofs(this, anim_rm_bigswing, 10, rm_bigswing11); }
-void rm_bigswing9(entity this)
-{
-	set_animofs(this, anim_rm_bigswing, 9, rm_bigswing10);
-	_sound(this, CH_SHOTS, "redstone_monstrosity/step3.wav", 1, ATTN_BOSS);
-	ai_shockwave(this, '72 0 -22', 110, 170, 100, 40, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, SND(Null));
-}
-void rm_bigswing8(entity this) { set_animofs(this, anim_rm_bigswing, 8, rm_bigswing9); }
-void rm_bigswing7(entity this) { set_animofs(this, anim_rm_bigswing, 7, rm_bigswing8); }
-void rm_bigswing6(entity this) { set_animofs(this, anim_rm_bigswing, 6, rm_bigswing7); }
-void rm_bigswing5(entity this) { set_animofs(this, anim_rm_bigswing, 5, rm_bigswing6); }
-void rm_bigswing4(entity this) { set_animofs(this, anim_rm_bigswing, 4, rm_bigswing5); }
-void rm_bigswing3(entity this) { set_animofs(this, anim_rm_bigswing, 3, rm_bigswing4); }
-void rm_bigswing2(entity this) { set_animofs(this, anim_rm_bigswing, 2, rm_bigswing3); }
 void rm_bigswing1(entity this)
 {
-	set_animofs(this, anim_rm_bigswing, 1, rm_bigswing2);
-	if(random() > 0.5)
-		_sound(this, CH_VOICE, "redstone_monstrosity/arm1.wav", 1, ATTN_BOSS);
-	else
-		_sound(this, CH_VOICE, "redstone_monstrosity/arm2.wav", 1, ATTN_BOSS);
+	monster_animate(this, anim_rm_bigswing, 16, rm_bigswing1, rm_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			if(random() > 0.5)
+				_sound(this, CH_VOICE, "redstone_monstrosity/arm1.wav", 1, ATTN_BOSS);
+			else
+				_sound(this, CH_VOICE, "redstone_monstrosity/arm2.wav", 1, ATTN_BOSS);
+			break;
+		}
+		case 9:
+		{
+			_sound(this, CH_SHOTS, "redstone_monstrosity/step3.wav", 1, ATTN_BOSS);
+			ai_shockwave(this, '72 0 -22', 110, 170, 100, 40, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, SND(Null));
+			break;
+		}
+	}
 }
 
-void rm_swing12(entity this) { set_animofs(this, anim_rm_swing, 12, rm_run1); }
-void rm_swing11(entity this) { set_animofs(this, anim_rm_swing, 11, rm_swing12); }
-void rm_swing10(entity this) { set_animofs(this, anim_rm_swing, 10, rm_swing11); }
-void rm_swing9(entity this) { set_animofs(this, anim_rm_swing, 9, rm_swing10); }
-void rm_swing8(entity this) { set_animofs(this, anim_rm_swing, 8, rm_swing9); }
-void rm_swing7(entity this) { set_animofs(this, anim_rm_swing, 7, rm_swing8); }
-void rm_swing6(entity this) { set_animofs(this, anim_rm_swing, 6, rm_swing7); }
-void rm_swing5(entity this)
-{
-	set_animofs(this, anim_rm_swing, 5, rm_swing6);
-	_sound(this, CH_SHOTS, "redstone_monstrosity/step2.wav", 1, ATTN_BOSS);
-	ai_shockwave(this, '64 0 -22', 60, 170, 50, 40, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, SND(Null));
-}
-void rm_swing4(entity this) { set_animofs(this, anim_rm_swing, 4, rm_swing5); }
-void rm_swing3(entity this) { set_animofs(this, anim_rm_swing, 3, rm_swing4); }
-void rm_swing2(entity this) { set_animofs(this, anim_rm_swing, 2, rm_swing3); }
 void rm_swing1(entity this)
 {
-	set_animofs(this, anim_rm_swing, 1, rm_swing2);
-	if(random() > 0.5)
-		_sound(this, CH_VOICE, "redstone_monstrosity/arm1.wav", 1, ATTN_BOSS);
-	else
-		_sound(this, CH_VOICE, "redstone_monstrosity/arm2.wav", 1, ATTN_BOSS);
+	monster_animate(this, anim_rm_swing, 12, rm_swing1, rm_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			if(random() > 0.5)
+				_sound(this, CH_VOICE, "redstone_monstrosity/arm1.wav", 1, ATTN_BOSS);
+			else
+				_sound(this, CH_VOICE, "redstone_monstrosity/arm2.wav", 1, ATTN_BOSS);
+			break;
+		}
+		case 5:
+		{
+			_sound(this, CH_SHOTS, "redstone_monstrosity/step2.wav", 1, ATTN_BOSS);
+			ai_shockwave(this, '64 0 -22', 60, 170, 50, 40, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, SND(Null));
+			break;
+		}
+	}
 }
 
-void rm_slam15(entity this) { set_animofs(this, anim_rm_slam, 15, rm_run1); }
-void rm_slam14(entity this) { set_animofs(this, anim_rm_slam, 14, rm_slam15); }
-void rm_slam13(entity this) { set_animofs(this, anim_rm_slam, 13, rm_slam14); }
-void rm_slam12(entity this) { set_animofs(this, anim_rm_slam, 12, rm_slam13); }
-void rm_slam11(entity this) { set_animofs(this, anim_rm_slam, 11, rm_slam12); }
-void rm_slam10(entity this) { set_animofs(this, anim_rm_slam, 10, rm_slam11); }
-void rm_slam9(entity this) { set_animofs(this, anim_rm_slam, 9, rm_slam10); }
-void rm_slam8(entity this)
-{
-	set_animofs(this, anim_rm_slam, 8, rm_slam9);
-	T_RadiusDamage(this, this, 110, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, this);
-	_sound(this, CH_SHOTS, "redstone_monstrosity/step1.wav", 1, ATTN_BOSS);
-	ai_shockwave(this, '16 -68 -22', 60, 300, 300, 600, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, SND(Null));
-	ai_shockwave(this, '16 68 -22', 60, 300, 300, 600, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, SND(Null));
-}
-void rm_slam7(entity this) { set_animofs(this, anim_rm_slam, 7, rm_slam8); }
-void rm_slam6(entity this) { set_animofs(this, anim_rm_slam, 6, rm_slam7); }
-void rm_slam5(entity this) { set_animofs(this, anim_rm_slam, 5, rm_slam6); }
-void rm_slam4(entity this) { set_animofs(this, anim_rm_slam, 4, rm_slam5); }
-void rm_slam3(entity this) { set_animofs(this, anim_rm_slam, 3, rm_slam4); }
-void rm_slam2(entity this) { set_animofs(this, anim_rm_slam, 2, rm_slam3); }
 void rm_slam1(entity this)
 {
-	set_animofs(this, anim_rm_slam, 1, rm_slam2);
-	_sound(this, CH_VOICE, "redstone_monstrosity/shortgrowl.wav", 1, ATTN_BOSS);
+	monster_animate(this, anim_rm_slam, 15, rm_slam1, rm_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: _sound(this, CH_VOICE, "redstone_monstrosity/shortgrowl.wav", 1, ATTN_BOSS); break;
+		case 8:
+		{
+			T_RadiusDamage(this, this, 110, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, this);
+			_sound(this, CH_SHOTS, "redstone_monstrosity/step1.wav", 1, ATTN_BOSS);
+			ai_shockwave(this, '16 -68 -22', 60, 300, 300, 600, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, SND(Null));
+			ai_shockwave(this, '16 68 -22', 60, 300, 300, 600, DEATH_MONSTER_REDSTONE_MONSTROSITY.m_id, SND(Null));
+			break;
+		}
+	}
 }
 
 void rm_melee(entity this)
@@ -345,17 +328,10 @@ void rm_pain(entity this, entity attacker, float damage, int deathtype)
 	this.pain_finished = time + 0.2;
 }
 
-void rm_death11(entity this) { set_animofs(this, anim_rm_defeat, 11, rm_death11); CorpseThink(this); }
-void rm_death10(entity this) { set_animofs(this, anim_rm_defeat, 10, rm_death11); }
-void rm_death9(entity this) { set_animofs(this, anim_rm_defeat, 9, rm_death10); }
-void rm_death8(entity this) { set_animofs(this, anim_rm_defeat, 8, rm_death9); }
-void rm_death7(entity this) { set_animofs(this, anim_rm_defeat, 7, rm_death8); }
-void rm_death6(entity this) { set_animofs(this, anim_rm_defeat, 6, rm_death7); }
-void rm_death5(entity this) { set_animofs(this, anim_rm_defeat, 5, rm_death6); }
-void rm_death4(entity this) { set_animofs(this, anim_rm_defeat, 4, rm_death5); }
-void rm_death3(entity this) { set_animofs(this, anim_rm_defeat, 3, rm_death4); }
-void rm_death2(entity this) { set_animofs(this, anim_rm_defeat, 2, rm_death3); }
-void rm_death1(entity this) { set_animofs(this, anim_rm_defeat, 1, rm_death2); }
+void rm_death1(entity this)
+{
+	monster_animate(this, anim_rm_defeat, 11, rm_death1, CorpseThink);
+}
 
 void gib_rm(entity this)
 {

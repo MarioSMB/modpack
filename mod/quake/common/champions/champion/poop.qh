@@ -89,7 +89,3 @@ REGISTER_CHAMPION(Poop, NEW(Poop));
 #ifdef CSQC
 #undef POOP_STATS
 #endif
-
-#ifdef SVQC
-.bool poop_cannon;
-#endif

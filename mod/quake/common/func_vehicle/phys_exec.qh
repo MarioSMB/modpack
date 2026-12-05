@@ -1,0 +1,39 @@
+#pragma once
+
+#ifdef SVQC
+const float STABILITY_MULTIPLIER = 0.75;
+
+vector Clamp(vector c_maxs, vector c_mins, vector c_org);
+void setvelocity(entity targ, vector vel);
+void Phys_Force(entity targ, float in_mass, vector inforce, vector hitspot, vector normal);
+void Phys_UpdateStatus(entity obj);
+void Phys_CheckStatus(entity this, entity targ);
+void Phys_Acceleration(entity this, float ftime, bool checkonground);
+vector GetGradient(entity p1, entity p2, entity p3);
+void Phys_Constraints_Volume(entity this, float ftime);
+void Phys_Constraints_Linear(entity this, float ftime);
+void Phys_Constraints_Floor(entity this, float ftime);
+void Particle_CheckOnGround(entity part);
+void Particle_Friction(entity part, float ftime);
+void Phys_Move(entity this, float ftime);
+void Phys_ObjectThink(entity this);
+entity Phys_InitStatic(vector org, entity e, entity obj);
+entity Phys_SpawnStatic(vector org, entity basepart, entity obj);
+entity Phys_InitParticle(vector org, entity e, entity obj);
+entity Phys_SpawnParticle(vector org, entity basepart, entity obj);
+entity Phys_InitHitmodel(vector org, entity e, entity obj);
+entity Phys_SpawnHitmodel(vector org, entity basepart, entity obj);
+entity Phys_SpawnTetra(entity basepart, entity obj);
+entity Phys_SpawnStick(entity basepart, entity obj);
+entity Phys_ObjectSpawn(entity basepart);
+void Phys_ObjectRemove(entity obj);
+bool Phys_KillTarget(entity e);
+void Phys_ObjectRemoveStick(entity stick, entity object);
+void Phys_ObjectRemoveParticle(entity part, entity object);
+entity Phys_ObjectAddStick(entity p1, entity p2, entity obj);
+entity Phys_AddParticleToObject(vector org, entity object);
+void Phys_FindNiceOrientationParticles(entity obj);
+void Phys_CheckFirstThreeParticles(entity obj);
+entity Phys_InitPhysicsObject(entity obj, vector org, vector forward, vector left, vector up);
+entity Phys_MakeIntoPhysicsObject(entity obj, vector org, vector forward, vector left, vector up, vector toss, float randvel);
+#endif

@@ -56,15 +56,15 @@ METHOD(BigJohn, m_playerthink, void(Champions this, entity actor))
 METHOD(BigJohn, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_BigJohn_Ability, ATTN_NORM);
-	actor.bigjohn_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(BigJohn, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.bigjohn_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.bigjohn_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

@@ -24,46 +24,53 @@ const int anim_axegrunt_axattd = 137; //'137 142 0'
 
 void axe_stand1(entity this)
 {
-	setthink(this, axe_stand1);
-	this.nextthink = time + FRAME_TIME;
+	monster_animate(this, anim_axegrunt_axstnd, 12, axe_stand1, axe_stand1);
 
-	this.walkframe += 1;
-	if(this.walkframe >= 12)
-		this.walkframe = 0;
-
-	this.frame = anim_axegrunt_axstnd + this.walkframe;
-
-	ai_stand(this);	
+	ai_stand(this);
 }
 
-void axe_run1(entity this);
-void axe_run6(entity this) { set_animofs(this, anim_axegrunt_axrun, 6, axe_run1); ai_run(this, 12); }
-void axe_run5(entity this) { set_animofs(this, anim_axegrunt_axrun, 5, axe_run6); ai_run(this, 18); }
-void axe_run4(entity this) { set_animofs(this, anim_axegrunt_axrun, 4, axe_run5); ai_run(this, 25); }
-void axe_run3(entity this) { set_animofs(this, anim_axegrunt_axrun, 3, axe_run4); ai_run(this, 12); }
-void axe_run2(entity this) { set_animofs(this, anim_axegrunt_axrun, 2, axe_run3); ai_run(this, 18); }
 void axe_run1(entity this)
 {
-	set_animofs(this, anim_axegrunt_axrun, 1, axe_run2);
-	this.state = 1; // running
-	if(random() < 0.2)
-		_sound(this, CH_VOICE, "knight/idle.wav", 1,  ATTN_IDLE);
-	ai_run(this, 25);
+	monster_animate(this, anim_axegrunt_axrun, 6, axe_run1, axe_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			this.state = 1; // running
+			if(random() < 0.2)
+				_sound(this, CH_VOICE, "knight/idle.wav", 1,  ATTN_IDLE);
+			ai_run(this, 25);
+			break;
+		}
+		case 2: ai_run(this, 18); break;
+		case 3: ai_run(this, 12); break;
+		case 4: ai_run(this, 25); break;
+		case 5: ai_run(this, 18); break;
+		case 6: ai_run(this, 12); break;
+	}
 }
 
-void axe_walk1(entity this);
-void axe_walk6(entity this) { set_animofs(this, anim_axegrunt_rockrun, 6, axe_walk1); this.nextthink = time + 0.15; ai_walk(this, 4); }
-void axe_walk5(entity this) { set_animofs(this, anim_axegrunt_rockrun, 5, axe_walk6); this.nextthink = time + 0.15; ai_walk(this, 9); }
-void axe_walk4(entity this) { set_animofs(this, anim_axegrunt_rockrun, 4, axe_walk5); this.nextthink = time + 0.15; ai_walk(this, 12); }
-void axe_walk3(entity this) { set_animofs(this, anim_axegrunt_rockrun, 3, axe_walk4); this.nextthink = time + 0.15; ai_walk(this, 4); }
-void axe_walk2(entity this) { set_animofs(this, anim_axegrunt_rockrun, 2, axe_walk3); this.nextthink = time + 0.15; ai_walk(this, 9); }
 void axe_walk1(entity this)
 {
-	set_animofs(this, anim_axegrunt_rockrun, 1, axe_walk2);
-	this.nextthink = time + 0.15;
-	if(random() < 0.2)
-    	_sound(this, CH_VOICE, "soldier/idle.wav", 1,  ATTN_IDLE);
-	ai_walk(this, 12);
+	monster_animate(this, anim_axegrunt_rockrun, 6, axe_walk1, axe_walk1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			this.nextthink = time + 0.15;
+			if(random() < 0.2)
+				_sound(this, CH_VOICE, "soldier/idle.wav", 1,  ATTN_IDLE);
+			ai_walk(this, 12);
+			break;
+		}
+		case 2: this.nextthink = time + 0.15; ai_walk(this, 9); break;
+		case 3: this.nextthink = time + 0.15; ai_walk(this, 4); break;
+		case 4: this.nextthink = time + 0.15; ai_walk(this, 12); break;
+		case 5: this.nextthink = time + 0.15; ai_walk(this, 9); break;
+		case 6: this.nextthink = time + 0.15; ai_walk(this, 4); break;
+	}
 }
 
 //===========================================================================
@@ -131,19 +138,27 @@ void axe_runatkc1(entity this)
 	ai_charge(this, 30);
 }
 
-void axe_runatkd6(entity this) { set_animofs(this, anim_axegrunt_axattd, 6, axe_run1); ai_charge_side(this); }
-void axe_runatkd5(entity this) { set_animofs(this, anim_axegrunt_axattd, 5, axe_runatkd6); axe_chop(this, '60 -150 200'); }
-void axe_runatkd4(entity this) { set_animofs(this, anim_axegrunt_axattd, 4, axe_runatkd5); axe_chop(this, '30 -75 100'); }
-void axe_runatkd3(entity this) { set_animofs(this, anim_axegrunt_axattd, 3, axe_runatkd4); ai_charge(this, 10); axe_chop(this, '0 0 0'); }
-void axe_runatkd2(entity this) { set_animofs(this, anim_axegrunt_axattd, 2, axe_runatkd3); ai_charge(this, 20); }
 void axe_runatkd1(entity this)
 {
-	set_animofs(this, anim_axegrunt_axattd, 1, axe_runatkd2);
-	if(random() > 0.5)
-		_sound(this, CH_WEAPON_SINGLE, "knight/sword2.wav", 1, ATTN_NORM);
-	else
-		_sound(this, CH_WEAPON_SINGLE, "knight/sword1.wav", 1, ATTN_NORM);
-	ai_charge(this, 30);
+	monster_animate(this, anim_axegrunt_axattd, 6, axe_runatkd1, axe_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			if(random() > 0.5)
+				_sound(this, CH_WEAPON_SINGLE, "knight/sword2.wav", 1, ATTN_NORM);
+			else
+				_sound(this, CH_WEAPON_SINGLE, "knight/sword1.wav", 1, ATTN_NORM);
+			ai_charge(this, 30);
+			break;
+		}
+		case 2: ai_charge(this, 20); break;
+		case 3: ai_charge(this, 10); axe_chop(this, '0 0 0'); break;
+		case 4: axe_chop(this, '30 -75 100'); break;
+		case 5: axe_chop(this, '60 -150 200'); break;
+		case 6: ai_charge_side(this); break;
+	}
 }
 
 void axe_atk(entity this)
@@ -166,13 +181,16 @@ void axe_atk(entity this)
 
 //===========================================================================
 
+void axe_pain1(entity this)
+{
+	monster_animate(this, anim_axegrunt_axpain, 6, axe_pain1, axe_run1);
 
-void axe_pain6(entity this) { set_animofs(this, anim_axegrunt_axpain, 6, axe_run1); }
-void axe_pain5(entity this) { set_animofs(this, anim_axegrunt_axpain, 5, axe_pain6); }
-void axe_pain4(entity this) { set_animofs(this, anim_axegrunt_axpain, 4, axe_pain5); }
-void axe_pain3(entity this) { set_animofs(this, anim_axegrunt_axpain, 3, axe_pain4); ai_painforward(this, -2);}
-void axe_pain2(entity this) { set_animofs(this, anim_axegrunt_axpain, 2, axe_pain3); ai_painforward(this, -1);}
-void axe_pain1(entity this) { set_animofs(this, anim_axegrunt_axpain, 1, axe_pain2); }
+	switch(this.walkframe + 1)
+	{
+		case 2: ai_painforward(this, -1); break;
+		case 3: ai_painforward(this, -2); break;
+	}
+}
 
 void axe_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -194,63 +212,46 @@ void axe_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void axe_die9(entity this) { set_animofs(this, anim_axegrunt_axdeth, 9, axe_die9); CorpseThink(this); }
-void axe_die8(entity this) { set_animofs(this, anim_axegrunt_axdeth, 8, axe_die9); }
-void axe_die7(entity this) { set_animofs(this, anim_axegrunt_axdeth, 7, axe_die8); }
-void axe_die6(entity this) { set_animofs(this, anim_axegrunt_axdeth, 6, axe_die7); }
-void axe_die5(entity this) { set_animofs(this, anim_axegrunt_axdeth, 5, axe_die6); }
-void axe_die4(entity this) { set_animofs(this, anim_axegrunt_axdeth, 4, axe_die5); }
-void axe_die3(entity this) { set_animofs(this, anim_axegrunt_axdeth, 3, axe_die4); }
-void axe_die2(entity this) { set_animofs(this, anim_axegrunt_axdeth, 2, axe_die3); }
-void axe_die1(entity this) { set_animofs(this, anim_axegrunt_axdeth, 1, axe_die2); this.solid = SOLID_NOT; }
+void axe_die1(entity this)
+{
+	monster_animate(this, anim_axegrunt_axdeth, 9, axe_die1, CorpseThink);
+}
 
-void axe_diea11(entity this) { set_animofs(this, anim_axegrunt_deatha, 11, axe_diea11); CorpseThink(this); }
-void axe_diea10(entity this) { set_animofs(this, anim_axegrunt_deatha, 10, axe_diea11); }
-void axe_diea9(entity this) { set_animofs(this, anim_axegrunt_deatha, 9, axe_diea10); }
-void axe_diea8(entity this) { set_animofs(this, anim_axegrunt_deatha, 8, axe_diea9); }
-void axe_diea7(entity this) { set_animofs(this, anim_axegrunt_deatha, 7, axe_diea8); }
-void axe_diea6(entity this) { set_animofs(this, anim_axegrunt_deatha, 6, axe_diea7); }
-void axe_diea5(entity this) { set_animofs(this, anim_axegrunt_deatha, 5, axe_diea6); }
-void axe_diea4(entity this) { set_animofs(this, anim_axegrunt_deatha, 4, axe_diea5); }
-void axe_diea3(entity this) { set_animofs(this, anim_axegrunt_deatha, 3, axe_diea4); }
-void axe_diea2(entity this) { set_animofs(this, anim_axegrunt_deatha, 2, axe_diea3); }
-void axe_diea1(entity this) { set_animofs(this, anim_axegrunt_deatha, 1, axe_diea2); this.solid = SOLID_NOT; }
+void axe_diea1(entity this)
+{
+	monster_animate(this, anim_axegrunt_deatha, 11, axe_diea1, CorpseThink);
+}
 
-void axe_diec15(entity this) { set_animofs(this, anim_axegrunt_deathc, 15, axe_diec15); this.nextthink = time + 0.075; CorpseThink(this); }
-void axe_diec14(entity this) { set_animofs(this, anim_axegrunt_deathc, 14, axe_diec15); this.nextthink = time + 0.075; }
-void axe_diec13(entity this) { set_animofs(this, anim_axegrunt_deathc, 13, axe_diec14); this.nextthink = time + 0.075; }
-void axe_diec12(entity this) { set_animofs(this, anim_axegrunt_deathc, 12, axe_diec13); this.nextthink = time + 0.075; }
-void axe_diec11(entity this) { set_animofs(this, anim_axegrunt_deathc, 11, axe_diec12); this.nextthink = time + 0.075; }
-void axe_diec10(entity this) { set_animofs(this, anim_axegrunt_deathc, 10, axe_diec11); this.nextthink = time + 0.075; }
-void axe_diec9(entity this) { set_animofs(this, anim_axegrunt_deathc, 9, axe_diec10); this.nextthink = time + 0.1; ai_painforward(this, 5); }
-void axe_diec8(entity this) { set_animofs(this, anim_axegrunt_deathc, 8, axe_diec9); this.nextthink = time + 0.1; ai_painforward(this, 6); }
-void axe_diec7(entity this) { set_animofs(this, anim_axegrunt_deathc, 7, axe_diec8); this.nextthink = time + 0.1; ai_painforward(this, 6); }
-void axe_diec6(entity this) { set_animofs(this, anim_axegrunt_deathc, 6, axe_diec7); this.nextthink = time + 0.1; ai_painforward(this, 8); }
-void axe_diec5(entity this) { set_animofs(this, anim_axegrunt_deathc, 5, axe_diec6); this.nextthink = time + 0.075; ai_painforward(this, 8); }
-void axe_diec4(entity this) { set_animofs(this, anim_axegrunt_deathc, 4, axe_diec5); this.nextthink = time + 0.075; ai_painforward(this, 9); }
-void axe_diec3(entity this) { set_animofs(this, anim_axegrunt_deathc, 3, axe_diec4); this.nextthink = time + 0.075; ai_painforward(this, 9); }
-void axe_diec2(entity this) { set_animofs(this, anim_axegrunt_deathc, 2, axe_diec3); this.nextthink = time + 0.075; ai_painforward(this, 12); }
-void axe_diec1(entity this) { set_animofs(this, anim_axegrunt_deathc, 1, axe_diec2); this.nextthink = time + 0.075; ai_painforward(this, 12); this.solid = SOLID_NOT; }
+void axe_diec1(entity this)
+{
+	monster_animate(this, anim_axegrunt_deathc, 15, axe_diec1, CorpseThink);
 
-void axe_died9(entity this) { set_animofs(this, anim_axegrunt_deathd, 9, axe_died9); CorpseThink(this); }
-void axe_died8(entity this) { set_animofs(this, anim_axegrunt_deathd, 8, axe_died9); }
-void axe_died7(entity this) { set_animofs(this, anim_axegrunt_deathd, 7, axe_died8); }
-void axe_died6(entity this) { set_animofs(this, anim_axegrunt_deathd, 6, axe_died7); }
-void axe_died5(entity this) { set_animofs(this, anim_axegrunt_deathd, 5, axe_died6); }
-void axe_died4(entity this) { set_animofs(this, anim_axegrunt_deathd, 4, axe_died5); }
-void axe_died3(entity this) { set_animofs(this, anim_axegrunt_deathd, 3, axe_died4); }
-void axe_died2(entity this) { set_animofs(this, anim_axegrunt_deathd, 2, axe_died3); }
-void axe_died1(entity this) { set_animofs(this, anim_axegrunt_deathd, 1, axe_died2); this.solid = SOLID_NOT; }
+	float ftime = 0.075;
+	switch(this.walkframe + 1)
+	{
+		case 1: ai_painforward(this, 12); break;
+		case 2: ai_painforward(this, 12); break;
+		case 3: ai_painforward(this, 9); break;
+		case 4: ai_painforward(this, 9); break;
+		case 5: ai_painforward(this, 8); break;
+		case 6: ftime = 0.1; ai_painforward(this, 8); break;
+		case 7: ftime = 0.1; ai_painforward(this, 6); break;
+		case 8: ftime = 0.1; ai_painforward(this, 6); break;
+		case 9: ftime = 0.1; ai_painforward(this, 5); break;
+	}
 
-void axe_diee9(entity this) { set_animofs(this, anim_axegrunt_deathe, 9, axe_diee9); CorpseThink(this); }
-void axe_diee8(entity this) { set_animofs(this, anim_axegrunt_deathe, 8, axe_diee9); }
-void axe_diee7(entity this) { set_animofs(this, anim_axegrunt_deathe, 7, axe_diee8); }
-void axe_diee6(entity this) { set_animofs(this, anim_axegrunt_deathe, 6, axe_diee7); }
-void axe_diee5(entity this) { set_animofs(this, anim_axegrunt_deathe, 5, axe_diee6); }
-void axe_diee4(entity this) { set_animofs(this, anim_axegrunt_deathe, 4, axe_diee5); }
-void axe_diee3(entity this) { set_animofs(this, anim_axegrunt_deathe, 3, axe_diee4); }
-void axe_diee2(entity this) { set_animofs(this, anim_axegrunt_deathe, 2, axe_diee3); }
-void axe_diee1(entity this) { set_animofs(this, anim_axegrunt_deathe, 1, axe_diee2); this.solid = SOLID_NOT; }
+	this.nextthink = time + ftime;
+}
+
+void axe_died1(entity this)
+{
+	monster_animate(this, anim_axegrunt_deathd, 9, axe_died1, CorpseThink);
+}
+
+void axe_diee1(entity this)
+{
+	monster_animate(this, anim_axegrunt_deathe, 9, axe_diee1, CorpseThink);
+}
 
 void axe_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -277,6 +278,7 @@ void axe_die(entity this, entity inflictor, entity attacker, int deathtype)
 	float rnd = random();
 
 	_sound(this, CH_VOICE, "axegrunt/axgdeath.wav", 1, ATTN_NORM);
+	this.solid = SOLID_NOT;
 	
 	if((this.state == 2) && this.health < -15)
 		axe_diec1(this);

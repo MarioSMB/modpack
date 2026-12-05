@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SHULKER,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was levitated by a Shulker"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SHULKER,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was levitated by a Shulker"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SHULKER,               1,  NULL,           INFO_DEATH_SELF_MON_SHULKER,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SHULKER,           DEATH_SELF_MON_SHULKER,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Shulker, Monster)
     ATTRIB(Shulker, m_model, Model, MDL_MON_SHULKER);
 #endif
     ATTRIB(Shulker, netname, string, "shulker");
-    ATTRIB(Shulker, m_name, string, _("Shulker"));
+    ATTRIB(Shulker, m_name, string, TR("Shulker"));
 ENDCLASS(Shulker)
 
 REGISTER_MONSTER(SHULKER, NEW(Shulker));

@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_RETINAZER,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was laser-burned by Retinazer"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_RETINAZER,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was laser-burned by Retinazer"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_RETINAZER,                1,  NULL,           INFO_DEATH_SELF_MON_RETINAZER,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_RETINAZER,            DEATH_SELF_MON_RETINAZER,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Retinazer, Monster)
     ATTRIB(Retinazer, m_model, Model, MDL_MON_RETINAZER);
 #endif
     ATTRIB(Retinazer, netname, string, "retinazer");
-    ATTRIB(Retinazer, m_name, string, _("Retinazer"));
+    ATTRIB(Retinazer, m_name, string, TR("Retinazer"));
     ATTRIB(Retinazer, m_color, vector, '0.66 0.11 0.11');
 ENDCLASS(Retinazer)
 

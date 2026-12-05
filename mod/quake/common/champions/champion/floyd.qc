@@ -15,15 +15,17 @@ void floydchamp_fire(entity this, float muzzle)
 	FLaunchLaser(this, org, dir);
 }
 
-void floydchamp_attack9(entity this) { set_animofs(this, anim_floyd_attack1, 9, player_run); }
-void floydchamp_attack8(entity this) { set_animofs(this, anim_floyd_attack1, 8, floydchamp_attack9); }
-void floydchamp_attack7(entity this) { set_animofs(this, anim_floyd_attack1, 7, floydchamp_attack8); floydchamp_fire(this, -6); }
-void floydchamp_attack6(entity this) { set_animofs(this, anim_floyd_attack1, 6, floydchamp_attack7); }
-void floydchamp_attack5(entity this) { set_animofs(this, anim_floyd_attack1, 5, floydchamp_attack6); }
-void floydchamp_attack4(entity this) { set_animofs(this, anim_floyd_attack1, 4, floydchamp_attack5); floydchamp_fire(this, 0); }
-void floydchamp_attack3(entity this) { set_animofs(this, anim_floyd_attack1, 3, floydchamp_attack4); }
-void floydchamp_attack2(entity this) { set_animofs(this, anim_floyd_attack1, 2, floydchamp_attack3); }
-void floydchamp_attack1(entity this) { set_animofs(this, anim_floyd_attack1, 1, floydchamp_attack2); floydchamp_fire(this, 6); }
+void floydchamp_attack1(entity this)
+{
+	monster_animate(this, anim_floyd_attack1, 9, floydchamp_attack1, player_run);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: floydchamp_fire(this, 6); break;
+		case 4: floydchamp_fire(this, 0); break;
+		case 7: floydchamp_fire(this, -6); break;
+	}
+}
 
 METHOD(FloydChamp, m_activate, void(Champions this, entity actor))
 {
@@ -61,15 +63,15 @@ METHOD(FloydChamp, m_playerspawn, void(Champions this, entity actor))
 METHOD(FloydChamp, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_FloydChamp_Cannon_Launch, ATTN_NORM);
-	actor.floyd_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(FloydChamp, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.floyd_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_FloydChamp_Land, ATTN_NORM);
-	actor.floyd_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

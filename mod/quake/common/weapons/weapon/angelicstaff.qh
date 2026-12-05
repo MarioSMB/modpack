@@ -11,7 +11,7 @@ CLASS(AngelicStaff, Weapon)
 /* crosshair */ ATTRIB(AngelicStaff, w_crosshair_color, vector, '0.95 0.89 0.47');
 /* wepimg    */ ATTRIB(AngelicStaff, model2, string, "angelicstaff");
 /* refname   */ ATTRIB(AngelicStaff, netname, string, "angelicstaff");
-/* wepname   */ ATTRIB(AngelicStaff, m_name, string, _("Angelic Staff"));
+/* wepname   */ ATTRIB(AngelicStaff, m_name, string, TR("Angelic Staff"));
 
 ENDCLASS(AngelicStaff)
 REGISTER_WEAPON(ANGELICSTAFF, NEW(AngelicStaff));

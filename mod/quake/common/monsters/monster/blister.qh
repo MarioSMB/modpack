@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_BLISTER,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was popped by a Blister"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_BLISTER,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was popped by a Blister"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_BLISTER,               1,  NULL,           INFO_DEATH_SELF_MON_BLISTER,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_BLISTER,           DEATH_SELF_MON_BLISTER,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -19,7 +19,7 @@ CLASS(Blister, Monster)
     ATTRIB(Blister, m_model_head, Model, MDL_Null);
 #endif
     ATTRIB(Blister, netname, string, "blister");
-    ATTRIB(Blister, m_name, string, _("Blister"));
+    ATTRIB(Blister, m_name, string, TR("Blister"));
     /* kirby power */
     ATTRIB(Blister, star_valid, bool, true);
     ATTRIB(Blister, star_viewmodel, string, "star_boil");

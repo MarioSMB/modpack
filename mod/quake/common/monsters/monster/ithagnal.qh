@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_ITHAGNAL,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1's soul was flayed by the madness of Ithagnal"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_ITHAGNAL,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1's soul was flayed by the madness of Ithagnal"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_ITHAGNAL,                1,  NULL,           INFO_DEATH_SELF_MON_ITHAGNAL,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_ITHAGNAL,            DEATH_SELF_MON_ITHAGNAL,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -19,8 +19,8 @@ CLASS(Ithagnal, Monster)
     ATTRIB(Ithagnal, m_model, Model, MDL_MON_ITHAGNAL);
 #endif
     ATTRIB(Ithagnal, netname, string, "ithagnal");
-    ATTRIB(Ithagnal, m_name, string, _("Ithagnal"));
-    ATTRIB(Ithagnal, m_description, string, _("Shadow God of the Netherworld"));
+    ATTRIB(Ithagnal, m_name, string, TR("Ithagnal"));
+    ATTRIB(Ithagnal, m_description, string, TR("Shadow God of the Netherworld"));
     ATTRIB(Ithagnal, m_color, vector, '0.81 0.58 0.46');
 ENDCLASS(Ithagnal)
 

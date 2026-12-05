@@ -28,35 +28,53 @@ void biter_stand1(entity this)
 	ai_stand(this);
 }
 
-void biter_walk1(entity this);
-void biter_walk8(entity this) { set_animofs(this, anim_biter_walk, 8, biter_walk1); ai_walk(this, 10); }
-void biter_walk7(entity this) { set_animofs(this, anim_biter_walk, 7, biter_walk8); ai_walk(this, 10); monster_footstep(this, false); }
-void biter_walk6(entity this) { set_animofs(this, anim_biter_walk, 6, biter_walk7); ai_walk(this, 6); }
-void biter_walk5(entity this) { set_animofs(this, anim_biter_walk, 5, biter_walk6); ai_walk(this, 4); monster_footstep(this, false); }
-void biter_walk4(entity this) { set_animofs(this, anim_biter_walk, 4, biter_walk5); ai_walk(this, 7); }
-void biter_walk3(entity this) { set_animofs(this, anim_biter_walk, 3, biter_walk4); ai_walk(this, 6); }
-void biter_walk2(entity this) { set_animofs(this, anim_biter_walk, 2, biter_walk3); ai_walk(this, 6); monster_footstep(this, false); }
 void biter_walk1(entity this)
 {
-	set_animofs(this, anim_biter_walk, 1, biter_walk2);
-	if(random() < 0.2)
-		_sound(this, CH_VOICE, "biter/idle.wav", 1, ATTN_IDLE);
-	ai_walk(this, 8);
-	monster_footstep(this, false);
+	monster_animate(this, anim_biter_walk, 8, biter_walk1, biter_walk1);
+
+	float mspeed = 8;
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			if(random() < 0.2)
+				_sound(this, CH_VOICE, "biter/idle.wav", 1, ATTN_IDLE);
+			monster_footstep(this, false);
+			break;
+		}
+		case 2: mspeed = 6; monster_footstep(this, false); break;
+		case 3: mspeed = 6; break;
+		case 4: mspeed = 7; break;
+		case 5: mspeed = 4; monster_footstep(this, false); break;
+		case 6: mspeed = 6; break;
+		case 7: mspeed = 10; monster_footstep(this, false); break;
+		case 8: mspeed = 10; break;
+	}
+
+	ai_walk(this, mspeed);
 }
 
-void biter_run1(entity this);
-void biter_run6(entity this) { set_animofs(this, anim_biter_run, 6, biter_run1); ai_run(this, 36); }
-void biter_run5(entity this) { set_animofs(this, anim_biter_run, 5, biter_run6); ai_run(this, 15); monster_footstep(this, false); }
-void biter_run4(entity this) { set_animofs(this, anim_biter_run, 4, biter_run5); ai_run(this, 20); }
-void biter_run3(entity this) { set_animofs(this, anim_biter_run, 3, biter_run4); ai_run(this, 36); }
-void biter_run2(entity this) { set_animofs(this, anim_biter_run, 2, biter_run3); ai_run(this, 15); monster_footstep(this, false); }
 void biter_run1(entity this)
 {
-	set_animofs(this, anim_biter_run, 1, biter_run2);
-	if(random() < 0.2)
-		_sound(this, CH_VOICE, "biter/idle.wav", 1, ATTN_IDLE);
-	ai_run(this, 20);
+	monster_animate(this, anim_biter_run, 6, biter_run1, biter_run1);
+
+	float mspeed = 20;
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			if(random() < 0.2)
+				_sound(this, CH_VOICE, "biter/idle.wav", 1, ATTN_IDLE);
+			break;
+		}
+		case 2: mspeed = 15; monster_footstep(this, false); break;
+		case 3: mspeed = 36; break;
+		case 4: mspeed = 20; break;
+		case 5: mspeed = 15; monster_footstep(this, false); break;
+		case 6: mspeed = 36; break;
+	}
+
+	ai_run(this, mspeed);
 }
 
 void biter_die1(entity this);
@@ -130,12 +148,10 @@ void biter_atta3(entity this) { set_animofs(this, anim_biter_attacka, 3, biter_a
 void biter_atta2(entity this) { set_animofs(this, anim_biter_attacka, 2, biter_atta3); ai_charge(this, 0); monster_footstep(this, false); }
 void biter_atta1(entity this) { set_animofs(this, anim_biter_attacka, 1, biter_atta2); ai_charge(this, 4); }
 
-void biter_pain6(entity this) { set_animofs(this, anim_biter_pain, 6, biter_run1); }
-void biter_pain5(entity this) { set_animofs(this, anim_biter_pain, 5, biter_pain6); }
-void biter_pain4(entity this) { set_animofs(this, anim_biter_pain, 4, biter_pain5); }
-void biter_pain3(entity this) { set_animofs(this, anim_biter_pain, 3, biter_pain4); }
-void biter_pain2(entity this) { set_animofs(this, anim_biter_pain, 2, biter_pain3); }
-void biter_pain1(entity this) { set_animofs(this, anim_biter_pain, 1, biter_pain2); }
+void biter_pain1(entity this)
+{
+	monster_animate(this, anim_biter_pain, 6, biter_pain1, biter_run1);
+}
 
 void biter_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -157,26 +173,9 @@ void biter_pain(entity this, entity attacker, float damage, int deathtype)
 	biter_pain1(this);
 }
 
-void biter_die9(entity this) 
-{
-	set_animofs(this, anim_biter_death, 9, biter_die9);
-	CorpseThink(this);
-}
-void biter_die8(entity this) { set_animofs(this, anim_biter_death, 8, biter_die9); }
-void biter_die7(entity this) { set_animofs(this, anim_biter_death, 7, biter_die8); }
-void biter_die6(entity this) { set_animofs(this, anim_biter_death, 6, biter_die7); }
-void biter_die5(entity this) { set_animofs(this, anim_biter_death, 5, biter_die6); }
-void biter_die4(entity this) { set_animofs(this, anim_biter_death, 4, biter_die5); }
-void biter_die3(entity this) { set_animofs(this, anim_biter_death, 3, biter_die4); }
-void biter_die2(entity this) { set_animofs(this, anim_biter_death, 2, biter_die3); }
 void biter_die1(entity this)
 {
-	set_animofs(this, anim_biter_death, 1, biter_die2);
-	if(random() < 0.5)
-		_sound(this, CH_VOICE, "biter/death1.wav", 1, ATTN_NORM);
-	else
-		_sound(this, CH_VOICE, "biter/death2.wav", 1, ATTN_NORM);
-	this.solid = SOLID_NOT;
+	monster_animate(this, anim_biter_death, 9, biter_die1, CorpseThink);
 }
 
 void biter_die(entity this, entity inflictor, entity attacker, int deathtype)
@@ -201,6 +200,11 @@ void biter_die(entity this, entity inflictor, entity attacker, int deathtype)
 	}
 
 // regular death
+	this.solid = SOLID_NOT;
+	if(random() < 0.5)
+		_sound(this, CH_VOICE, "biter/death1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "biter/death2.wav", 1, ATTN_NORM);
 	biter_die1(this);
 }
 

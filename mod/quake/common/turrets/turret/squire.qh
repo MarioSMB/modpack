@@ -13,7 +13,7 @@ CLASS(SquireSpikeBlockade, Turret)
 /* head_model */ ATTRIB(SquireSpikeBlockade, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(SquireSpikeBlockade, netname, string, "spikeblockade");
-/* fullname   */ ATTRIB(SquireSpikeBlockade, m_name, string, _("Spike Blockade"));
+/* fullname   */ ATTRIB(SquireSpikeBlockade, m_name, string, TR("Spike Blockade"));
 /* description*/ ATTRIB(SquireSpikeBlockade, m_description, string, "Damages and pushes back enemies in front of it");
 #ifdef GAMEQC
 /* number     */ ATTRIB(SquireSpikeBlockade, impulse, int, 0);
@@ -40,7 +40,7 @@ CLASS(SquireBouncer, Turret)
 /* head_model */ ATTRIB(SquireBouncer, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(SquireBouncer, netname, string, "bouncer");
-/* fullname   */ ATTRIB(SquireBouncer, m_name, string, _("Bouncer Blockade"));
+/* fullname   */ ATTRIB(SquireBouncer, m_name, string, TR("Bouncer Blockade"));
 /* description*/ ATTRIB(SquireBouncer, m_description, string, "Periodically lashes out sending all nearby\nenemies flying in pain");
 #ifdef GAMEQC
 /* number     */ ATTRIB(SquireBouncer, impulse, int, 1);
@@ -98,7 +98,7 @@ CLASS(SquireHarpoon, Turret)
 /* head_model */ ATTRIB(SquireHarpoon, head_model, string, "progs/tur_harpoon.mdl");
 #endif
 /* netname    */ ATTRIB(SquireHarpoon, netname, string, "harpoon");
-/* fullname   */ ATTRIB(SquireHarpoon, m_name, string, _("Harpoon Turret"));
+/* fullname   */ ATTRIB(SquireHarpoon, m_name, string, TR("Harpoon Turret"));
 /* description*/ ATTRIB(SquireHarpoon, m_description, string, "Fires piercing bolts");
 #ifdef GAMEQC
 /* number     */ ATTRIB(SquireHarpoon, impulse, int, 2);
@@ -156,7 +156,7 @@ CLASS(SquireSliceNDice, Turret)
 /* head_model */ ATTRIB(SquireSliceNDice, head_model, string, "progs/tur_slicendice_blades.mdl");
 #endif
 /* netname    */ ATTRIB(SquireSliceNDice, netname, string, "slicendice");
-/* fullname   */ ATTRIB(SquireSliceNDice, m_name, string, _("Slice N Dice Blockade"));
+/* fullname   */ ATTRIB(SquireSliceNDice, m_name, string, TR("Slice N Dice Blockade"));
 /* description*/ ATTRIB(SquireSliceNDice, m_description, string, "Spins up when enemies are nearby\nrapidly slicing everything around it");
 #ifdef GAMEQC
 /* number     */ ATTRIB(SquireSliceNDice, impulse, int, 3);
@@ -214,7 +214,7 @@ CLASS(SquireBowlingBall, Turret)
 /* head_model */ ATTRIB(SquireBowlingBall, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(SquireBowlingBall, netname, string, "bowlingball");
-/* fullname   */ ATTRIB(SquireBowlingBall, m_name, string, _("Bowling Ball Turret"));
+/* fullname   */ ATTRIB(SquireBowlingBall, m_name, string, TR("Bowling Ball Turret"));
 /* description*/ ATTRIB(SquireBowlingBall, m_description, string, "Spits out stone balls that\nbounce around and hurt enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(SquireBowlingBall, impulse, int, 4);

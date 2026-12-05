@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SNOWMAN,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 did not want to build a Snowman"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SNOWMAN,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 did not want to build a Snowman"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SNOWMAN,               1,  NULL,           INFO_DEATH_SELF_MON_SNOWMAN,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SNOWMAN,           DEATH_SELF_MON_SNOWMAN,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Snowman, Monster)
     ATTRIB(Snowman, m_model, Model, MDL_MON_SNOWMAN);
 #endif
     ATTRIB(Snowman, netname, string, "snowman");
-    ATTRIB(Snowman, m_name, string, _("Snowman"));
+    ATTRIB(Snowman, m_name, string, TR("Snowman"));
 ENDCLASS(Snowman)
 
 REGISTER_MONSTER(SNOWMAN, NEW(Snowman));

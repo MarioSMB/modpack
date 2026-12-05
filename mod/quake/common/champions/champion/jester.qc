@@ -58,15 +58,15 @@ METHOD(Jester, m_dealdamage, float(Champions this, entity targ, entity inflictor
 METHOD(Jester, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Jester_Falling, ATTN_NORM);
-	actor.jester_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Jester, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.jester_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Jester_Cannon_Land, ATTN_NORM);
-	actor.jester_cannon = false;
+	actor.cannon_fired = false;
 	actor.jump_flag = 0;
 	return false;
 }

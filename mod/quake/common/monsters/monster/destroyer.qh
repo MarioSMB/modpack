@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_DESTROYER,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1's bones were shattered by The Destroyer"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_DESTROYER,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1's bones were shattered by The Destroyer"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_DESTROYER,                1,  NULL,           INFO_DEATH_SELF_MON_DESTROYER,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_DESTROYER,            DEATH_SELF_MON_DESTROYER,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -20,7 +20,7 @@ CLASS(Destroyer, Monster)
     ATTRIB(Destroyer, m_model, Model, MDL_MON_DESTROYER);
 #endif
     ATTRIB(Destroyer, netname, string, "destroyer");
-    ATTRIB(Destroyer, m_name, string, _("The Destroyer"));
+    ATTRIB(Destroyer, m_name, string, TR("The Destroyer"));
     ATTRIB(Destroyer, m_color, vector, '0.81 0.08 0.16');
     ATTRIB(Destroyer, m_waypoint_distance, float, 4096);
 ENDCLASS(Destroyer)

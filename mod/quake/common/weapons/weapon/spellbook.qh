@@ -11,7 +11,7 @@ CLASS(Spellbook, Weapon)
 /* crosshair */ ATTRIB(Spellbook, w_crosshair_color, vector, '1 0.5 0');
 /* wepimg    */ ATTRIB(Spellbook, model2, string, "book");
 /* refname   */ ATTRIB(Spellbook, netname, string, "spellbook");
-/* wepname   */ ATTRIB(Spellbook, m_name, string, _("Spellbook"));
+/* wepname   */ ATTRIB(Spellbook, m_name, string, TR("Spellbook"));
 
 ENDCLASS(Spellbook)
 REGISTER_WEAPON(SPELLBOOK, NEW(Spellbook));

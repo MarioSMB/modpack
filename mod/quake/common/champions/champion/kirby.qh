@@ -169,8 +169,6 @@ REGISTER_CHAMPION(Kirby, NEW(Kirby));
 #ifdef SVQC
 .float kirby_bash_time;
 
-.bool kirby_cannon;
-
 bool autocvar_sv_quake_kirby_reset;
 #endif
 

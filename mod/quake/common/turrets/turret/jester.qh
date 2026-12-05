@@ -33,7 +33,7 @@ CLASS(JesterSmallPresent, JesterPresents)
 /* modelname  */ ATTRIB(JesterSmallPresent, mdl, string, "progs/tur_present1.mdl");
 #endif
 /* netname    */ ATTRIB(JesterSmallPresent, netname, string, "smallpresent");
-/* fullname   */ ATTRIB(JesterSmallPresent, m_name, string, _("Small Present"));
+/* fullname   */ ATTRIB(JesterSmallPresent, m_name, string, TR("Small Present"));
 #ifdef GAMEQC
 /* number     */ ATTRIB(JesterSmallPresent, impulse, int, 0);
 /* cost       */ ATTRIB(JesterSmallPresent, tur_cost, float, 40);
@@ -52,7 +52,7 @@ CLASS(JesterDeluxePresent, JesterPresents)
 /* modelname  */ ATTRIB(JesterDeluxePresent, mdl, string, "progs/tur_present2.mdl");
 #endif
 /* netname    */ ATTRIB(JesterDeluxePresent, netname, string, "deluxepresent");
-/* fullname   */ ATTRIB(JesterDeluxePresent, m_name, string, _("Deluxe Present"));
+/* fullname   */ ATTRIB(JesterDeluxePresent, m_name, string, TR("Deluxe Present"));
 #ifdef GAMEQC
 /* number     */ ATTRIB(JesterDeluxePresent, impulse, int, 1);
 /* cost       */ ATTRIB(JesterDeluxePresent, tur_cost, float, 80);
@@ -71,7 +71,7 @@ CLASS(JesterExtravagantPresent, JesterPresents)
 /* modelname  */ ATTRIB(JesterExtravagantPresent, mdl, string, "progs/tur_present3.mdl");
 #endif
 /* netname    */ ATTRIB(JesterExtravagantPresent, netname, string, "extravagantpresent");
-/* fullname   */ ATTRIB(JesterExtravagantPresent, m_name, string, _("Extravagant Present"));
+/* fullname   */ ATTRIB(JesterExtravagantPresent, m_name, string, TR("Extravagant Present"));
 #ifdef GAMEQC
 /* number     */ ATTRIB(JesterExtravagantPresent, impulse, int, 2);
 /* cost       */ ATTRIB(JesterExtravagantPresent, tur_cost, float, 120);
@@ -94,7 +94,7 @@ CLASS(JesterJackBox, Turret)
 /* head_model */ ATTRIB(JesterJackBox, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(JesterJackBox, netname, string, "jackbox");
-/* fullname   */ ATTRIB(JesterJackBox, m_name, string, _("Jack in the Box"));
+/* fullname   */ ATTRIB(JesterJackBox, m_name, string, TR("Jack in the Box"));
 /* description*/ ATTRIB(JesterJackBox, m_description, string, "A present box containing a boxing glove\nwhich springs loose to send nearby foes flying!");
 #ifdef GAMEQC
 /* number     */ ATTRIB(JesterJackBox, impulse, int, 3);
@@ -152,7 +152,7 @@ CLASS(JesterPartyPopper, Turret)
 /* head_model */ ATTRIB(JesterPartyPopper, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(JesterPartyPopper, netname, string, "partypopper");
-/* fullname   */ ATTRIB(JesterPartyPopper, m_name, string, _("Party Popper"));
+/* fullname   */ ATTRIB(JesterPartyPopper, m_name, string, TR("Party Popper"));
 /* description*/ ATTRIB(JesterPartyPopper, m_description, string, "Fires various projectiles in a randomized order");
 #ifdef GAMEQC
 /* number     */ ATTRIB(JesterPartyPopper, impulse, int, 4);

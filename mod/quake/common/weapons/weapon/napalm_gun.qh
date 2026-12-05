@@ -11,7 +11,7 @@ CLASS(NapalmGun, Weapon)
 /* crosshair */ ATTRIB(NapalmGun, w_crosshair_color, vector, '1 0.4 0.25');
 /* wepimg    */ ATTRIB(NapalmGun, model2, string, "srock");
 /* refname   */ ATTRIB(NapalmGun, netname, string, "napalm");
-/* wepname   */ ATTRIB(NapalmGun, m_name, string, _("Napalm Gun"));
+/* wepname   */ ATTRIB(NapalmGun, m_name, string, TR("Napalm Gun"));
 /* Xonotic   */ ATTRIB(NapalmGun, m_deprecated_netname, string, "fireball");
 
 ENDCLASS(NapalmGun)

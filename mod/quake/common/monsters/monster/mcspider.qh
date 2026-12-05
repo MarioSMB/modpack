@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_MCSPIDER,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was eaten by a Spider"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_MCSPIDER,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was eaten by a Spider"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_MCSPIDER,               1,  NULL,           INFO_DEATH_SELF_MON_MCSPIDER,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_MCSPIDER,           DEATH_SELF_MON_MCSPIDER,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(MCSpider, Monster)
     ATTRIB(MCSpider, m_model, Model, MDL_MON_MCSPIDER);
 #endif
     ATTRIB(MCSpider, netname, string, "mcspider");
-    ATTRIB(MCSpider, m_name, string, _("Spider"));
+    ATTRIB(MCSpider, m_name, string, TR("Spider"));
 ENDCLASS(MCSpider)
 
 REGISTER_MONSTER(MCSPIDER, NEW(MCSpider));

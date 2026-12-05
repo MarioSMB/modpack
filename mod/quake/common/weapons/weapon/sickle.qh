@@ -15,7 +15,7 @@ CLASS(Sickle, Weapon)
 /* crosshair */ ATTRIB(Sickle, w_crosshair_color, vector, '0.56 0 1');
 /* wepimg    */ ATTRIB(Sickle, model2, string, "sickle");
 /* refname   */ ATTRIB(Sickle, netname, string, "sickle");
-/* wepname   */ ATTRIB(Sickle, m_name, string, _("Sickle"));
+/* wepname   */ ATTRIB(Sickle, m_name, string, TR("Sickle"));
 
 ENDCLASS(Sickle)
 REGISTER_WEAPON(SICKLE, NEW(Sickle));

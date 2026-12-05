@@ -17,7 +17,7 @@ CLASS(Mic, Weapon)
 /* crosshair */ ATTRIB(Mic, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(Mic, model2, string, "mic");
 /* refname   */ ATTRIB(Mic, netname, string, "mic");
-/* wepname   */ ATTRIB(Mic, m_name, string, _("Mic"));
+/* wepname   */ ATTRIB(Mic, m_name, string, TR("Mic"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Mic, m_musicnote, Sound, SND_MIC_MUSICNOTE);
 #endif

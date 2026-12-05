@@ -133,7 +133,3 @@ CLASS(MasterShake, Champions)
 #endif
 ENDCLASS(MasterShake)
 REGISTER_CHAMPION(MasterShake, NEW(MasterShake));
-
-#ifdef SVQC
-.bool mshake_cannon;
-#endif

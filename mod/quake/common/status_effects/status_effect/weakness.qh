@@ -7,7 +7,7 @@ CLASS(Weakness, Debuffs)
 #if 0
     // NOTE: status effect name and icon disabled as they are not displayed
     // re-enable if status effects are given a visual element
-    ATTRIB(Weakness, m_name, string, _("Weakness"));
+    ATTRIB(Weakness, m_name, string, TR("Weakness"));
     ATTRIB(Weakness, m_icon, string, "buff_disability");
 #endif
     ATTRIB(Weakness, m_color, vector, '1 0.7 0.7');

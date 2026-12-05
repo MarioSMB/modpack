@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_COOK,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 becomes the Cook's next dish"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_COOK,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 becomes the Cook's next dish"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_COOK,                1,  NULL,           INFO_DEATH_SELF_MON_COOK,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_COOK,            DEATH_SELF_MON_COOK,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Cook, Monster)
     ATTRIB(Cook, m_model, Model, MDL_MON_COOK);
 #endif
     ATTRIB(Cook, netname, string, "cook");
-    ATTRIB(Cook, m_name, string, _("Cook"));
+    ATTRIB(Cook, m_name, string, TR("Cook"));
     /* kirby power */
     ATTRIB(Cook, star_valid, bool, true);
     ATTRIB(Cook, star_viewmodel, string, "star_cook");

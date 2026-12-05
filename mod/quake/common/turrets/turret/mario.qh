@@ -13,7 +13,7 @@ CLASS(MarioBillBlaster, Turret)
 /* head_model */ ATTRIB(MarioBillBlaster, head_model, string, "progs/tur_billblaster.mdl");
 #endif
 /* netname    */ ATTRIB(MarioBillBlaster, netname, string, "billblaster");
-/* fullname   */ ATTRIB(MarioBillBlaster, m_name, string, _("Bill Blaster"));
+/* fullname   */ ATTRIB(MarioBillBlaster, m_name, string, TR("Bill Blaster"));
 /* description*/ ATTRIB(MarioBillBlaster, m_description, string, "Launches a Bullet Bill");
 #ifdef GAMEQC
 /* number     */ ATTRIB(MarioBillBlaster, impulse, int, 0);
@@ -71,7 +71,7 @@ CLASS(MarioBullsEyeBlaster, Turret)
 /* head_model */ ATTRIB(MarioBullsEyeBlaster, head_model, string, "progs/tur_bullseyeblaster.mdl");
 #endif
 /* netname    */ ATTRIB(MarioBullsEyeBlaster, netname, string, "bullseyeblaster");
-/* fullname   */ ATTRIB(MarioBullsEyeBlaster, m_name, string, _("Bull's-Eye Blaster"));
+/* fullname   */ ATTRIB(MarioBullsEyeBlaster, m_name, string, TR("Bull's-Eye Blaster"));
 /* description*/ ATTRIB(MarioBullsEyeBlaster, m_description, string, "Launches a Bull's-Eye Bill");
 #ifdef GAMEQC
 /* number     */ ATTRIB(MarioBullsEyeBlaster, impulse, int, 1);

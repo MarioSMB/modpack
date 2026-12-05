@@ -11,7 +11,7 @@ CLASS(Megashark, Weapon)
 /* crosshair */ ATTRIB(Megashark, w_crosshair_color, vector, '0.62 0.16 0.40');
 /* wepimg    */ ATTRIB(Megashark, model2, string, "megashark");
 /* refname   */ ATTRIB(Megashark, netname, string, "megashark");
-/* wepname   */ ATTRIB(Megashark, m_name, string, _("Megashark"));
+/* wepname   */ ATTRIB(Megashark, m_name, string, TR("Megashark"));
 
 ENDCLASS(Megashark)
 REGISTER_WEAPON(MEGASHARK, NEW(Megashark));

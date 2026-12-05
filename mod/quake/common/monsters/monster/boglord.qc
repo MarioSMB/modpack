@@ -463,12 +463,10 @@ void bogl_magic1(entity this)
 	_sound(this, CH_WEAPON_SINGLE, "boglord/attack2.wav", 1, ATTN_NORM);
 }
 
-void bogl_pain6(entity this) { set_animofs(this, anim_boglord_pain, 6, bogl_run1); }
-void bogl_pain5(entity this) { set_animofs(this, anim_boglord_pain, 5, bogl_pain6); }
-void bogl_pain4(entity this) { set_animofs(this, anim_boglord_pain, 4, bogl_pain5); }
-void bogl_pain3(entity this) { set_animofs(this, anim_boglord_pain, 3, bogl_pain4); }
-void bogl_pain2(entity this) { set_animofs(this, anim_boglord_pain, 2, bogl_pain3); }
-void bogl_pain1(entity this) { set_animofs(this, anim_boglord_pain, 1, bogl_pain2); }
+void bogl_pain1(entity this)
+{
+	monster_animate(this, anim_boglord_pain, 6, bogl_pain1, bogl_run1);
+}
 
 void bogl_pain(entity this, entity attacker, float damage, int deathtype)
 {
@@ -496,17 +494,10 @@ void bogl_pain(entity this, entity attacker, float damage, int deathtype)
 
 //============================================================================
 
-void bogl_death11(entity this) { set_animofs(this, anim_boglord_death, 11, bogl_death11); CorpseThink(this); }
-void bogl_death10(entity this) { set_animofs(this, anim_boglord_death, 10, bogl_death11); }
-void bogl_death9(entity this) { set_animofs(this, anim_boglord_death, 9, bogl_death10); }
-void bogl_death8(entity this) { set_animofs(this, anim_boglord_death, 8, bogl_death9); }
-void bogl_death7(entity this) { set_animofs(this, anim_boglord_death, 7, bogl_death8); }
-void bogl_death6(entity this) { set_animofs(this, anim_boglord_death, 6, bogl_death7); }
-void bogl_death5(entity this) { set_animofs(this, anim_boglord_death, 5, bogl_death6); }
-void bogl_death4(entity this) { set_animofs(this, anim_boglord_death, 4, bogl_death5); }
-void bogl_death3(entity this) { set_animofs(this, anim_boglord_death, 3, bogl_death4); }
-void bogl_death2(entity this) { set_animofs(this, anim_boglord_death, 2, bogl_death3); }
-void bogl_death1(entity this) { set_animofs(this, anim_boglord_death, 1, bogl_death2); this.solid = SOLID_NOT; }
+void bogl_death1(entity this)
+{
+	monster_animate(this, anim_boglord_death, 11, bogl_death1, CorpseThink);
+}
 
 void boglord_explode(entity this)
 {
@@ -558,6 +549,7 @@ void bogl_die(entity this, entity inflictor, entity attacker, int deathtype)
 
 // regular death
 	_sound(this, CH_VOICE, "boglord/death1.wav", 1, ATTN_NORM);
+	this.solid = SOLID_NOT;
 	bogl_death1(this);
 }
 
@@ -624,7 +616,7 @@ bool BogLordCheckAttack(entity this)
 	if(trace_inopen && trace_inwater)
 		return false;			// sight line crossed contents
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 	{
 		return false;	// don't have a clear shot
 	}

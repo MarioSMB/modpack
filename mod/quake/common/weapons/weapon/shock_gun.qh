@@ -12,7 +12,7 @@ CLASS(ShockGun, Weapon)
 /* wepimg    */ ATTRIB(ShockGun, model2, string, "shock");
 /* refname   */ ATTRIB(ShockGun, netname, string, "shock");
 /* replace   */ ATTRIB(ShockGun, weaponreplace, string, "lightning");
-/* wepname   */ ATTRIB(ShockGun, m_name, string, _("Shock Gun"));
+/* wepname   */ ATTRIB(ShockGun, m_name, string, TR("Shock Gun"));
 
 ENDCLASS(ShockGun)
 REGISTER_WEAPON(SHOCK_GUN, NEW(ShockGun));

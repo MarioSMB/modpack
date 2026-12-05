@@ -11,7 +11,7 @@ CLASS(BFG, Weapon)
 /* crosshair */ ATTRIB(BFG, w_crosshair_color, vector, '0 1 0');
 /* wepimg    */ ATTRIB(BFG, model2, string, "bfg");
 /* refname   */ ATTRIB(BFG, netname, string, "bfg");
-/* wepname   */ ATTRIB(BFG, m_name, string, _("BFG9000"));
+/* wepname   */ ATTRIB(BFG, m_name, string, TR("BFG9000"));
 
 ENDCLASS(BFG)
 REGISTER_WEAPON(BFG, NEW(BFG));

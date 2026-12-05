@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_OGRE,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was destroyed by an Ogre"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_OGRE,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was destroyed by an Ogre"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_OGRE,                1,  NULL,           INFO_DEATH_SELF_MON_OGRE,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_OGRE,            DEATH_SELF_MON_OGRE,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Ogre, Monster)
     ATTRIB(Ogre, m_model, Model, MDL_MON_OGRE);
 #endif
     ATTRIB(Ogre, netname, string, "ogre");
-    ATTRIB(Ogre, m_name, string, _("Ogre"));
+    ATTRIB(Ogre, m_name, string, TR("Ogre"));
     /* kirby power */
     ATTRIB(Ogre, star_valid, bool, true);
     ATTRIB(Ogre, star_viewmodel, string, "star_ogre");

@@ -232,7 +232,7 @@ bool VampireCheckAttack(entity this)
 	if(trace_inopen && trace_inwater)
 		return false;			// sight line crossed contents
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 	{
 		return false;	// don't have a clear shot
 	}
@@ -275,26 +275,8 @@ void vampire_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void vampire_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void vampire_die6(entity this) { set_anim(this, this.walkframe, vampire_vanish); this.angles_z = 90; this.nextthink = time + 0.6; }
-void vampire_die5(entity this) { set_anim(this, this.walkframe, vampire_die6); this.angles_z = 75; }
-void vampire_die4(entity this) { set_anim(this, this.walkframe, vampire_die5); this.angles_z = 60; }
-void vampire_die3(entity this) { set_anim(this, this.walkframe, vampire_die4); this.angles_z = 45; }
-void vampire_die2(entity this) { set_anim(this, this.walkframe, vampire_die3); this.angles_z = 30; }
-void vampire_die1(entity this) { set_anim(this, this.walkframe, vampire_die2); this.angles_z = 15; this.solid = SOLID_NOT; }
-
 void vampire_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
-	if(random() < 0.5)
-		_sound(this, CH_VOICE, "evocation_illager/death1.wav", 1, ATTN_NORM);
-	else
-		_sound(this, CH_VOICE, "evocation_illager/death2.wav", 1, ATTN_NORM);
-
 	int killed_type = Death_SpecialType(this, inflictor, attacker, deathtype);
 	switch(killed_type)
 	{
@@ -308,15 +290,19 @@ void vampire_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
+	if(random() < 0.5)
+		_sound(this, CH_VOICE, "evocation_illager/death1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "evocation_illager/death2.wav", 1, ATTN_NORM);
+
 	// some nice death animations thank you
 	if(this.flags & FL_FLY)
-		this.walkframe = anim_vampire_bat_fly;
+		this.frame = anim_vampire_bat_fly;
 	else
-		this.walkframe = anim_vampire_stand;
+		this.frame = anim_vampire_stand;
 
-	this.colormod = '1 0.6 0.6';
-	this.angles_z = 0;
-	vampire_die1(this);
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 /*QUAKED monster_vampire (1 0 0) (-16 -16 -24) (16 16 40) Ambush

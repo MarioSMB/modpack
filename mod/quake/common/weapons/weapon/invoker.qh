@@ -11,7 +11,7 @@ CLASS(Invoker, Weapon)
 /* crosshair */ ATTRIB(Invoker, w_crosshair_color, vector, '1 0 0');
 /* wepimg    */ ATTRIB(Invoker, model2, string, "invoker");
 /* refname   */ ATTRIB(Invoker, netname, string, "invoker");
-/* wepname   */ ATTRIB(Invoker, m_name, string, _("Invoker"));
+/* wepname   */ ATTRIB(Invoker, m_name, string, TR("Invoker"));
 
 ENDCLASS(Invoker)
 REGISTER_WEAPON(INVOKER, NEW(Invoker));

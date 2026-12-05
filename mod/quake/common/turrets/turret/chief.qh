@@ -13,7 +13,7 @@ CLASS(ChiefPlasmaCannon, Turret)
 /* head_model */ ATTRIB(ChiefPlasmaCannon, head_model, string, "progs/tur_plasmacannon.mdl");
 #endif
 /* netname    */ ATTRIB(ChiefPlasmaCannon, netname, string, "plasmacannon");
-/* fullname   */ ATTRIB(ChiefPlasmaCannon, m_name, string, _("Plasma Cannon"));
+/* fullname   */ ATTRIB(ChiefPlasmaCannon, m_name, string, TR("Plasma Cannon"));
 /* description*/ ATTRIB(ChiefPlasmaCannon, m_description, string, "Rapidly fires bolts of plasma");
 #ifdef GAMEQC
 /* number     */ ATTRIB(ChiefPlasmaCannon, impulse, int, 0);
@@ -71,7 +71,7 @@ CLASS(ChiefGauss, Turret)
 /* head_model */ ATTRIB(ChiefGauss, head_model, string, "progs/tur_gauss.mdl");
 #endif
 /* netname    */ ATTRIB(ChiefGauss, netname, string, "gauss");
-/* fullname   */ ATTRIB(ChiefGauss, m_name, string, _("Gauss"));
+/* fullname   */ ATTRIB(ChiefGauss, m_name, string, TR("Gauss"));
 /* description*/ ATTRIB(ChiefGauss, m_description, string, "Fires a long range bullet at high velocity");
 #ifdef GAMEQC
 /* number     */ ATTRIB(ChiefGauss, impulse, int, 1);
@@ -129,7 +129,7 @@ CLASS(ChiefHeliblade, Turret)
 /* head_model */ ATTRIB(ChiefHeliblade, head_model, string, "progs/tur_heliblade_gun.iqm");
 #endif
 /* netname    */ ATTRIB(ChiefHeliblade, netname, string, "heliblade");
-/* fullname   */ ATTRIB(ChiefHeliblade, m_name, string, _("Heliblade"));
+/* fullname   */ ATTRIB(ChiefHeliblade, m_name, string, TR("Heliblade"));
 /* description*/ ATTRIB(ChiefHeliblade, m_description, string, "Flying turret, pelts enemies below it with\nbullets and launches rockets at those above it");
 #ifdef GAMEQC
 /* number     */ ATTRIB(ChiefHeliblade, impulse, int, 2);

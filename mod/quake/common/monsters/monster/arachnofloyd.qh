@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_ARACHNOFLOYD,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was disintegrated by an Arachnofloyd"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_ARACHNOFLOYD,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was disintegrated by an Arachnofloyd"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_ARACHNOFLOYD,               1,  NULL,           INFO_DEATH_SELF_MON_ARACHNOFLOYD,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_ARACHNOFLOYD,           DEATH_SELF_MON_ARACHNOFLOYD,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Arachnofloyd, Monster)
     ATTRIB(Arachnofloyd, m_model, Model, MDL_MON_ARACHNOFLOYD);
 #endif
     ATTRIB(Arachnofloyd, netname, string, "arachnofloyd");
-    ATTRIB(Arachnofloyd, m_name, string, _("Arachnofloyd"));
+    ATTRIB(Arachnofloyd, m_name, string, TR("Arachnofloyd"));
 ENDCLASS(Arachnofloyd)
 
 REGISTER_MONSTER(ARACHNOFLOYD, NEW(Arachnofloyd));

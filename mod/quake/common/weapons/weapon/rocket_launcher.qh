@@ -11,7 +11,7 @@ CLASS(RocketLauncher, Weapon)
 /* crosshair */ ATTRIB(RocketLauncher, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(RocketLauncher, model2, string, "rock2");
 /* refname   */ ATTRIB(RocketLauncher, netname, string, "rocketlauncher");
-/* wepname   */ ATTRIB(RocketLauncher, m_name, string, _("Rocket Launcher"));
+/* wepname   */ ATTRIB(RocketLauncher, m_name, string, TR("Rocket Launcher"));
 /* Xonotic   */ ATTRIB(RocketLauncher, m_deprecated_netname, string, "devastator");
 
 ENDCLASS(RocketLauncher)

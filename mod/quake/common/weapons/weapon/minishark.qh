@@ -11,7 +11,7 @@ CLASS(Minishark, Weapon)
 /* crosshair */ ATTRIB(Minishark, w_crosshair_color, vector, '1 1 0.5');
 /* wepimg    */ ATTRIB(Minishark, model2, string, "minishark");
 /* refname   */ ATTRIB(Minishark, netname, string, "minishark");
-/* wepname   */ ATTRIB(Minishark, m_name, string, _("Minishark"));
+/* wepname   */ ATTRIB(Minishark, m_name, string, TR("Minishark"));
 
 ENDCLASS(Minishark)
 REGISTER_WEAPON(MINISHARK, NEW(Minishark));

@@ -11,7 +11,7 @@ CLASS(Tome, Weapon)
 /* crosshair */ ATTRIB(Tome, w_crosshair_color, vector, '0.7 0 0.7');
 /* wepimg    */ ATTRIB(Tome, model2, string, "tome");
 /* refname   */ ATTRIB(Tome, netname, string, "tome");
-/* wepname   */ ATTRIB(Tome, m_name, string, _("Tome"));
+/* wepname   */ ATTRIB(Tome, m_name, string, TR("Tome"));
 
 ENDCLASS(Tome)
 REGISTER_WEAPON(TOME, NEW(Tome));

@@ -11,7 +11,7 @@ CLASS(Fish, Weapon)
 /* crosshair */ ATTRIB(Fish, w_crosshair_color, vector, '0.25 0.25 1');
 /* wepimg    */ ATTRIB(Fish, model2, string, "fish");
 /* refname   */ ATTRIB(Fish, netname, string, "fish");
-/* wepname   */ ATTRIB(Fish, m_name, string, _("Mighty Norse Throwing Fish"));
+/* wepname   */ ATTRIB(Fish, m_name, string, TR("Mighty Norse Throwing Fish"));
 
 ENDCLASS(Fish)
 REGISTER_WEAPON(FISH, NEW(Fish));

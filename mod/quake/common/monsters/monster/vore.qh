@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_VORE,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was exploded by a Vore"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_VORE,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was exploded by a Vore"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_VORE,                1,  NULL,           INFO_DEATH_SELF_MON_VORE,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_VORE,            DEATH_SELF_MON_VORE,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Vore, Monster)
     ATTRIB(Vore, m_model, Model, MDL_MON_VORE);
 #endif
     ATTRIB(Vore, netname, string, "shalrath");
-    ATTRIB(Vore, m_name, string, _("Vore"));
+    ATTRIB(Vore, m_name, string, TR("Vore"));
     /* kirby power */
     ATTRIB(Vore, star_valid, bool, true);
     ATTRIB(Vore, star_viewmodel, string, "star_shalrath");

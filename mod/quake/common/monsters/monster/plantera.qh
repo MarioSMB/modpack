@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_PLANTERA,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1's head was severed by Plantera"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_PLANTERA,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1's head was severed by Plantera"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_PLANTERA,               1,  NULL,           INFO_DEATH_SELF_MON_PLANTERA,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_PLANTERA,           DEATH_SELF_MON_PLANTERA,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Plantera, Monster)
     ATTRIB(Plantera, m_model, Model, MDL_MON_PLANTERA);
 #endif
     ATTRIB(Plantera, netname, string, "plantera");
-    ATTRIB(Plantera, m_name, string, _("Plantera"));
+    ATTRIB(Plantera, m_name, string, TR("Plantera"));
     ATTRIB(Plantera, m_color, vector, '0.08 0.81 0.16');
 ENDCLASS(Plantera)
 

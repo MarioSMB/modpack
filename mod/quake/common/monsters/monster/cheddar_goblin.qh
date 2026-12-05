@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_CHEDDAR_GOBLIN,                   1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 had their macaroni eaten by Cheddar Goblin"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_CHEDDAR_GOBLIN,                   1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 had their macaroni eaten by Cheddar Goblin"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_CHEDDAR_GOBLIN,              1,  NULL,           INFO_DEATH_SELF_MON_CHEDDAR_GOBLIN,             CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_CHEDDAR_GOBLIN,          DEATH_SELF_MON_CHEDDAR_GOBLIN,          DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(CheddarGoblin, Monster)
     ATTRIB(CheddarGoblin, m_model, Model, MDL_MON_CHEDDAR_GOBLIN);
 #endif
     ATTRIB(CheddarGoblin, netname, string, "cheddar_goblin");
-    ATTRIB(CheddarGoblin, m_name, string, _("Cheddar Goblin"));
+    ATTRIB(CheddarGoblin, m_name, string, TR("Cheddar Goblin"));
     /* kirby power */
     ATTRIB(CheddarGoblin, star_valid, bool, true);
     ATTRIB(CheddarGoblin, star_viewmodel, string, "star_cheddar_goblin");

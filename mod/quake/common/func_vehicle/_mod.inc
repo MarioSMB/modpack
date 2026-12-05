@@ -1,0 +1,10 @@
+// generated file; do not modify
+#include "func_vehicle.qc"
+#include "func_vehicle_builtins.qc"
+#include "maths.qc"
+#include "phys_defs.qc"
+#include "phys_exec.qc"
+#include "phys_math.qc"
+#include "phys_matrix.qc"
+#include "phys_object.qc"
+#include "phys_tetra.qc"

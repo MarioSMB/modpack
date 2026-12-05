@@ -90,7 +90,3 @@ CLASS(Monkey, Champions)
 #endif
 ENDCLASS(Monkey)
 REGISTER_CHAMPION(Monkey, NEW(Monkey));
-
-#ifdef SVQC
-.bool monkey_cannon;
-#endif

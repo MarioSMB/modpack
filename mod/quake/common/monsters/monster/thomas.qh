@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_THOMAS,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 likes trains"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_THOMAS,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 likes trains"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_THOMAS,               1,  NULL,           INFO_DEATH_SELF_MON_THOMAS,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_THOMAS,           DEATH_SELF_MON_THOMAS,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(Thomas, Monster)
     ATTRIB(Thomas, m_model, Model, MDL_MON_THOMAS);
 #endif
     ATTRIB(Thomas, netname, string, "thomas");
-    ATTRIB(Thomas, m_name, string, _("Thomas"));
-    ATTRIB(Thomas, m_description, string, _("Crazy Train"));
+    ATTRIB(Thomas, m_name, string, TR("Thomas"));
+    ATTRIB(Thomas, m_description, string, TR("Crazy Train"));
     ATTRIB(Thomas, m_color, vector, '0.1 0.1 1');
 ENDCLASS(Thomas)
 

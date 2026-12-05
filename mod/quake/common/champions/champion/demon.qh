@@ -65,5 +65,4 @@ REGISTER_CHAMPION(Demon, NEW(Demon));
 .float demon_bash_time; // air time TODO: actually use air time?
 .float demon_bash_delay; // delay before hitting another target
 .float demon_melee_time;
-.bool demon_cannon;
 #endif

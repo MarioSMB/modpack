@@ -130,36 +130,27 @@ void morph_stab2(entity this)
 // hand to hand attack
 // ========================
 
-void morph_attack12(entity this) { set_animofs(this, anim_morph_mfatb01, 1, morph_run1); ai_face(this); }
-void morph_attack11(entity this) { set_animofs(this, anim_morph_mfatb01, 11, morph_attack12); ai_face(this); }
-void morph_attack10(entity this) { set_animofs(this, anim_morph_mfatb01, 10, morph_attack11); ai_face(this); }
-void morph_attack09(entity this) { set_animofs(this, anim_morph_mfatb01, 9, morph_attack10); ai_face(this); }
-void morph_attack08(entity this) { set_animofs(this, anim_morph_mfatb01, 8, morph_attack09); ai_face(this); }
-void morph_attack07(entity this) { set_animofs(this, anim_morph_mfatb01, 7, morph_attack08); morph_stab2(this); }
-void morph_attack06(entity this) { set_animofs(this, anim_morph_mfatb01, 6, morph_attack07); ai_face(this); }
-void morph_attack05(entity this) { set_animofs(this, anim_morph_mfatb01, 5, morph_attack06); ai_face(this); }
-void morph_attack04(entity this) { set_animofs(this, anim_morph_mfatb01, 4, morph_attack05); ai_face(this); }
-void morph_attack03(entity this) { set_animofs(this, anim_morph_mfatb01, 3, morph_attack04); ai_face(this); }
-void morph_attack02(entity this) { set_animofs(this, anim_morph_mfatb01, 2, morph_attack03); ai_face(this); }
-void morph_attack01(entity this) { set_animofs(this, anim_morph_mfatb01, 1, morph_attack02); ai_face(this); }
+void morph_attack01(entity this)
+{
+	monster_animate(this, anim_morph_mfatb01, 12, morph_attack01, morph_run1);
 
-void morph_bigattack17(entity this) { set_animofs(this, anim_morph_mfatc01, 1, morph_run1); ai_face(this); }
-void morph_bigattack16(entity this) { set_animofs(this, anim_morph_mfatc01, 16, morph_bigattack17); ai_face(this); }
-void morph_bigattack15(entity this) { set_animofs(this, anim_morph_mfatc01, 15, morph_bigattack16); ai_face(this); }
-void morph_bigattack14(entity this) { set_animofs(this, anim_morph_mfatc01, 14, morph_bigattack15); ai_face(this); }
-void morph_bigattack13(entity this) { set_animofs(this, anim_morph_mfatc01, 13, morph_bigattack14); ai_face(this); }
-void morph_bigattack12(entity this) { set_animofs(this, anim_morph_mfatc01, 12, morph_bigattack13); ai_face(this); }
-void morph_bigattack11(entity this) { set_animofs(this, anim_morph_mfatc01, 11, morph_bigattack12); ai_face(this); }
-void morph_bigattack10(entity this) { set_animofs(this, anim_morph_mfatc01, 10, morph_bigattack11); morph_stab2(this); }
-void morph_bigattack09(entity this) { set_animofs(this, anim_morph_mfatc01, 9, morph_bigattack10); ai_face(this); }
-void morph_bigattack08(entity this) { set_animofs(this, anim_morph_mfatc01, 8, morph_bigattack09); ai_face(this); }
-void morph_bigattack07(entity this) { set_animofs(this, anim_morph_mfatc01, 7, morph_bigattack08); ai_face(this); }
-void morph_bigattack06(entity this) { set_animofs(this, anim_morph_mfatc01, 6, morph_bigattack07); ai_face(this); }
-void morph_bigattack05(entity this) { set_animofs(this, anim_morph_mfatc01, 5, morph_bigattack06); ai_face(this); }
-void morph_bigattack04(entity this) { set_animofs(this, anim_morph_mfatc01, 4, morph_bigattack05); ai_face(this); }
-void morph_bigattack03(entity this) { set_animofs(this, anim_morph_mfatc01, 3, morph_bigattack04); ai_face(this); }
-void morph_bigattack02(entity this) { set_animofs(this, anim_morph_mfatc01, 2, morph_bigattack03); ai_face(this); }
-void morph_bigattack01(entity this) { set_animofs(this, anim_morph_mfatc01, 1, morph_bigattack02); ai_face(this); }
+	int myframe = this.walkframe + 1;
+	if(myframe == 7)
+		morph_stab2(this);
+	else
+		ai_face(this);
+}
+
+void morph_bigattack01(entity this)
+{
+	monster_animate(this, anim_morph_mfatc01, 17, morph_bigattack01, morph_run1);
+
+	int myframe = this.walkframe + 1;
+	if(myframe == 10)
+		morph_stab2(this);
+	else
+		ai_face(this);
+}
 
 void morph_smack(entity this)
 {

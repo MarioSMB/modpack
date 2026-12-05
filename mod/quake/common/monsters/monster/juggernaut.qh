@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_JUGGERNAUT,               1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was destroyed by a Juggernaut"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_JUGGERNAUT,               1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was destroyed by a Juggernaut"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_JUGGERNAUT,          1,  NULL,           INFO_DEATH_SELF_MON_JUGGERNAUT,         CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_JUGGERNAUT,      DEATH_SELF_MON_JUGGERNAUT,      DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Juggernaut, Monster)
     ATTRIB(Juggernaut, m_model, Model, MDL_MON_JUGGERNAUT);
 #endif
     ATTRIB(Juggernaut, netname, string, "juggernaut");
-    ATTRIB(Juggernaut, m_name, string, _("Juggernaut"));
+    ATTRIB(Juggernaut, m_name, string, TR("Juggernaut"));
 ENDCLASS(Juggernaut)
 
 REGISTER_MONSTER(JUGGERNAUT, NEW(Juggernaut));

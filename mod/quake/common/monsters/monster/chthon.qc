@@ -91,71 +91,40 @@ void boss_rise1(entity this)
 	_sound(this, CH_SHOTS, "boss1/out1.wav", 1, ATTN_NORM);
 }
 
-void boss_idle1(entity this);
-void boss_idle31(entity this)
+void boss_idle1(entity this)
 {
-	set_animofs(this, anim_boss_walk, 31, boss_idle1);
-	boss_face(this);
-	// [QuakeEX] If boss_face found a new target, start throwing stuff at them.
-	if(this.enemy && this.enemy.health > 0)
-		boss_missile1(this);
-	else
-		boss_idle1(this);
-}
-void boss_idle30(entity this) { set_animofs(this, anim_boss_walk, 30, boss_idle31); boss_face(this); }
-void boss_idle29(entity this) { set_animofs(this, anim_boss_walk, 29, boss_idle30); boss_face(this); }
-void boss_idle28(entity this) { set_animofs(this, anim_boss_walk, 28, boss_idle29); boss_face(this); }
-void boss_idle27(entity this) { set_animofs(this, anim_boss_walk, 27, boss_idle28); boss_face(this); }
-void boss_idle26(entity this) { set_animofs(this, anim_boss_walk, 26, boss_idle27); boss_face(this); }
-void boss_idle25(entity this) { set_animofs(this, anim_boss_walk, 25, boss_idle26); boss_face(this); }
-void boss_idle24(entity this) { set_animofs(this, anim_boss_walk, 24, boss_idle25); boss_face(this); }
-void boss_idle23(entity this) { set_animofs(this, anim_boss_walk, 23, boss_idle24); boss_face(this); }
-void boss_idle22(entity this) { set_animofs(this, anim_boss_walk, 22, boss_idle23); boss_face(this); }
-void boss_idle21(entity this) { set_animofs(this, anim_boss_walk, 21, boss_idle22); boss_face(this); }
-void boss_idle20(entity this) { set_animofs(this, anim_boss_walk, 20, boss_idle21); boss_face(this); }
-void boss_idle19(entity this) { set_animofs(this, anim_boss_walk, 19, boss_idle20); boss_face(this); }
-void boss_idle18(entity this) { set_animofs(this, anim_boss_walk, 18, boss_idle19); boss_face(this); }
-void boss_idle17(entity this) { set_animofs(this, anim_boss_walk, 17, boss_idle18); boss_face(this); }
-void boss_idle16(entity this) { set_animofs(this, anim_boss_walk, 16, boss_idle17); boss_face(this); }
-void boss_idle15(entity this) { set_animofs(this, anim_boss_walk, 15, boss_idle16); boss_face(this); }
-void boss_idle14(entity this) { set_animofs(this, anim_boss_walk, 14, boss_idle15); boss_face(this); }
-void boss_idle13(entity this) { set_animofs(this, anim_boss_walk, 13, boss_idle14); boss_face(this); }
-void boss_idle12(entity this) { set_animofs(this, anim_boss_walk, 12, boss_idle13); boss_face(this); }
-void boss_idle11(entity this) { set_animofs(this, anim_boss_walk, 11, boss_idle12); boss_face(this); }
-void boss_idle10(entity this) { set_animofs(this, anim_boss_walk, 10, boss_idle11); boss_face(this); }
-void boss_idle9(entity this) { set_animofs(this, anim_boss_walk, 9, boss_idle10); boss_face(this); }
-void boss_idle8(entity this) { set_animofs(this, anim_boss_walk, 8, boss_idle9); boss_face(this); }
-void boss_idle7(entity this) { set_animofs(this, anim_boss_walk, 7, boss_idle8); boss_face(this); }
-void boss_idle6(entity this) { set_animofs(this, anim_boss_walk, 6, boss_idle7); boss_face(this); }
-void boss_idle5(entity this) { set_animofs(this, anim_boss_walk, 5, boss_idle6); boss_face(this); }
-void boss_idle4(entity this) { set_animofs(this, anim_boss_walk, 4, boss_idle5); boss_face(this); }
-void boss_idle3(entity this) { set_animofs(this, anim_boss_walk, 3, boss_idle4); boss_face(this); }
-void boss_idle2(entity this) { set_animofs(this, anim_boss_walk, 2, boss_idle3); boss_face(this); }
-void boss_idle1(entity this) { set_animofs(this, anim_boss_walk, 1, boss_idle2); boss_face(this); }
+	monster_animate(this, anim_boss_walk, 31, boss_idle1, boss_idle1);
 
-void boss_missile23(entity this) { set_animofs(this, anim_boss_attack, 23, boss_missile1); boss_face(this); }
-void boss_missile22(entity this) { set_animofs(this, anim_boss_attack, 22, boss_missile23); boss_face(this); }
-void boss_missile21(entity this) { set_animofs(this, anim_boss_attack, 21, boss_missile22); boss_face(this); }
-void boss_missile20(entity this) { set_animofs(this, anim_boss_attack, 20, boss_missile21); boss_missile(this, '100 -100 200'); }
-void boss_missile19(entity this) { set_animofs(this, anim_boss_attack, 19, boss_missile20); boss_face(this); }
-void boss_missile18(entity this) { set_animofs(this, anim_boss_attack, 18, boss_missile19); boss_face(this); }
-void boss_missile17(entity this) { set_animofs(this, anim_boss_attack, 17, boss_missile18); boss_face(this); }
-void boss_missile16(entity this) { set_animofs(this, anim_boss_attack, 16, boss_missile17); boss_face(this); }
-void boss_missile15(entity this) { set_animofs(this, anim_boss_attack, 15, boss_missile16); boss_face(this); }
-void boss_missile14(entity this) { set_animofs(this, anim_boss_attack, 14, boss_missile15); boss_face(this); }
-void boss_missile13(entity this) { set_animofs(this, anim_boss_attack, 13, boss_missile14); boss_face(this); }
-void boss_missile12(entity this) { set_animofs(this, anim_boss_attack, 12, boss_missile13); boss_face(this); }
-void boss_missile11(entity this) { set_animofs(this, anim_boss_attack, 11, boss_missile12); boss_face(this); }
-void boss_missile10(entity this) { set_animofs(this, anim_boss_attack, 10, boss_missile11); boss_face(this); }
-void boss_missile9(entity this) { set_animofs(this, anim_boss_attack, 9, boss_missile10); boss_missile(this, '100 100 200'); }
-void boss_missile8(entity this) { set_animofs(this, anim_boss_attack, 8, boss_missile9); boss_face(this); }
-void boss_missile7(entity this) { set_animofs(this, anim_boss_attack, 7, boss_missile8); boss_face(this); }
-void boss_missile6(entity this) { set_animofs(this, anim_boss_attack, 6, boss_missile7); boss_face(this); }
-void boss_missile5(entity this) { set_animofs(this, anim_boss_attack, 5, boss_missile6); boss_face(this); }
-void boss_missile4(entity this) { set_animofs(this, anim_boss_attack, 4, boss_missile5); boss_face(this); }
-void boss_missile3(entity this) { set_animofs(this, anim_boss_attack, 3, boss_missile4); boss_face(this); }
-void boss_missile2(entity this) { set_animofs(this, anim_boss_attack, 2, boss_missile3); boss_face(this); }
-void boss_missile1(entity this) { set_animofs(this, anim_boss_attack, 1, boss_missile2); boss_face(this); }
+	boss_face(this);
+
+	switch(this.walkframe + 1)
+	{
+		case 31:
+		{
+			// [QuakeEX] If boss_face found a new target, start throwing stuff at them.
+			if(this.enemy && this.enemy.health > 0)
+				boss_missile1(this);
+			else
+				boss_idle1(this);
+			break;
+		}
+	}
+}
+
+void boss_missile1(entity this)
+{
+	monster_animate(this, anim_boss_attack, 23, boss_missile1, boss_missile1);
+
+	int myframe = this.walkframe + 1;
+	if(myframe != 9 && myframe != 20)
+		boss_face(this);
+
+	switch(this.walkframe + 1)
+	{
+		case 9: boss_missile(this, '100 100 200'); break;
+		case 20: boss_missile(this, '100 -100 200'); break;
+	}
+}
 
 // Yoder add, Jan 05 2021
 // this is a version of shock a but without doing the Freeze

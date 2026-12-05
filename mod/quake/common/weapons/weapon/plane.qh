@@ -11,7 +11,7 @@ CLASS(Plane, Weapon)
 /* crosshair */ ATTRIB(Plane, w_crosshair_color, vector, '1 0.5 0.5');
 /* wepimg    */ ATTRIB(Plane, model2, string, "plane");
 /* refname   */ ATTRIB(Plane, netname, string, "plane");
-/* wepname   */ ATTRIB(Plane, m_name, string, _("Paper Plane"));
+/* wepname   */ ATTRIB(Plane, m_name, string, TR("Paper Plane"));
 /* framerate */ ATTRIB(Plane, m_delta, float, 0.05);
 
 ENDCLASS(Plane)

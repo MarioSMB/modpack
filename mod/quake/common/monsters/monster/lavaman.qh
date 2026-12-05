@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_LAVAMAN,                  1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 fries in Hephaestus' fury"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_LAVAMAN,                  1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 fries in Hephaestus' fury"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_LAVAMAN,             1,  NULL,           INFO_DEATH_SELF_MON_LAVAMAN,            CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_LAVAMAN,         DEATH_SELF_MON_LAVAMAN,         DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(LavaMan, Monster)
     ATTRIB(LavaMan, m_model, Model, MDL_MON_LAVAMAN);
 #endif
     ATTRIB(LavaMan, netname, string, "lavaman");
-    ATTRIB(LavaMan, m_name, string, _("LavaMan"));
+    ATTRIB(LavaMan, m_name, string, TR("LavaMan"));
 ENDCLASS(LavaMan)
 
 REGISTER_MONSTER(LAVAMAN, NEW(LavaMan));

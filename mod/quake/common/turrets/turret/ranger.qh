@@ -15,7 +15,7 @@ CLASS(RangerBarricade, Turret)
 /* head_model */ ATTRIB(RangerBarricade, head_model, string, "");
 #endif
 /* netname    */ ATTRIB(RangerBarricade, netname, string, "barricade");
-/* fullname   */ ATTRIB(RangerBarricade, m_name, string, _("Barricade"));
+/* fullname   */ ATTRIB(RangerBarricade, m_name, string, TR("Barricade"));
 /* description*/ ATTRIB(RangerBarricade, m_description, string, "Damages and pushes back approaching enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(RangerBarricade, impulse, int, 0);
@@ -42,7 +42,7 @@ CLASS(RangerNailer, Turret)
 /* head_model */ ATTRIB(RangerNailer, head_model, string, "progs/tur_nailer.iqm");
 #endif
 /* netname    */ ATTRIB(RangerNailer, netname, string, "nailer");
-/* fullname   */ ATTRIB(RangerNailer, m_name, string, _("Nailer"));
+/* fullname   */ ATTRIB(RangerNailer, m_name, string, TR("Nailer"));
 /* description*/ ATTRIB(RangerNailer, m_description, string, "Rapidly shoots nearby enemies");
 #ifdef GAMEQC
 /* number     */ ATTRIB(RangerNailer, impulse, int, 1);
@@ -100,7 +100,7 @@ CLASS(RangerMortar, Turret)
 /* head_model */ ATTRIB(RangerMortar, head_model, string, "progs/tur_mortar.iqm");
 #endif
 /* netname    */ ATTRIB(RangerMortar, netname, string, "mortar");
-/* fullname   */ ATTRIB(RangerMortar, m_name, string, _("Mortar"));
+/* fullname   */ ATTRIB(RangerMortar, m_name, string, TR("Mortar"));
 /* description*/ ATTRIB(RangerMortar, m_description, string, "Lobs bombs that explode in an area");
 #ifdef GAMEQC
 /* number     */ ATTRIB(RangerMortar, impulse, int, 2);
@@ -158,7 +158,7 @@ CLASS(RangerLaser, Turret)
 /* head_model */ ATTRIB(RangerLaser, head_model, string, "progs/tur_laser.iqm");
 #endif
 /* netname    */ ATTRIB(RangerLaser, netname, string, "laser");
-/* fullname   */ ATTRIB(RangerLaser, m_name, string, _("Laser"));
+/* fullname   */ ATTRIB(RangerLaser, m_name, string, TR("Laser"));
 /* description*/ ATTRIB(RangerLaser, m_description, string, "Fires a pair of long range lasers");
 #ifdef GAMEQC
 /* number     */ ATTRIB(RangerLaser, impulse, int, 3);

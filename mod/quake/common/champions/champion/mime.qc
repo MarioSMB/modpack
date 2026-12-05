@@ -98,15 +98,15 @@ METHOD(Mime, m_playerthink, void(Champions this, entity actor))
 METHOD(Mime, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Mime_Death2, ATTN_NORM);
-	actor.mime_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Mime, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.mime_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.mime_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 

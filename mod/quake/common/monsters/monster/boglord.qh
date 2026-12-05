@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_BOGLORD,                 1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was obliterated by The Bog Lord"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_BOGLORD,                 1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was obliterated by The Bog Lord"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_BOGLORD,            1,  NULL,           INFO_DEATH_SELF_MON_BOGLORD,           CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_BOGLORD,        DEATH_SELF_MON_BOGLORD,        DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(BogLord, Monster)
     ATTRIB(BogLord, m_model, Model, MDL_MON_BOGLORD);
 #endif
     ATTRIB(BogLord, netname, string, "boglord");
-    ATTRIB(BogLord, m_name, string, _("Bog Lord"));
-    ATTRIB(BogLord, m_description, string, _("Lord of the swamp"));
+    ATTRIB(BogLord, m_name, string, TR("Bog Lord"));
+    ATTRIB(BogLord, m_description, string, TR("Lord of the swamp"));
     ATTRIB(BogLord, m_color, vector, '0.47 0.43 0.07');
 ENDCLASS(BogLord)
 

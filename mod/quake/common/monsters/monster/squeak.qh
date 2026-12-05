@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SQUEAK,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was covered in snarky goo by a Squeak"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SQUEAK,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was covered in snarky goo by a Squeak"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SQUEAK,               1,  NULL,           INFO_DEATH_SELF_MON_SQUEAK,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SQUEAK,           DEATH_SELF_MON_SQUEAK,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Squeak, Monster)
     ATTRIB(Squeak, m_model, Model, MDL_MON_SQUEAK);
 #endif
     ATTRIB(Squeak, netname, string, "squeak");
-    ATTRIB(Squeak, m_name, string, _("Squeak"));
+    ATTRIB(Squeak, m_name, string, TR("Squeak"));
 ENDCLASS(Squeak)
 
 REGISTER_MONSTER(SQUEAK, NEW(Squeak));

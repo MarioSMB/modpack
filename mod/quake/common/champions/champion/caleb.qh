@@ -230,8 +230,6 @@ REGISTER_CHAMPION(Caleb, NEW(Caleb));
 .entity caleb_bats;
 
 .entity bloodrage_killer;
-
-.bool caleb_cannon;
 #endif
 
 const int BLOODRAGE_MAX = 3; // only require 3 kills?

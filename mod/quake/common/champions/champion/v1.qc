@@ -57,12 +57,12 @@ METHOD(V1, m_killed, void(Champions this, entity targ, entity inflictor, entity 
 METHOD(V1, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_V1_Cannon_Launch, ATTN_NORM);
-	actor.v1_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(V1, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.v1_cannon)
+	if(!actor.cannon_fired)
 	{
 		if(V1_Sliding(actor) && actor.jump_flag < -300)
 		{
@@ -78,7 +78,7 @@ METHOD(V1, m_cannon_land, bool(Champions this, entity actor))
 		return false;
 	}
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.v1_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 

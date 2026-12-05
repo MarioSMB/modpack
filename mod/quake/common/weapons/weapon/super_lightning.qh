@@ -11,7 +11,7 @@ CLASS(SuperLightning, Weapon)
 /* crosshair */ ATTRIB(SuperLightning, w_crosshair_color, vector, '0.5 1 1');
 /* wepimg    */ ATTRIB(SuperLightning, model2, string, "light2");
 /* refname   */ ATTRIB(SuperLightning, netname, string, "lightme");
-/* wepname   */ ATTRIB(SuperLightning, m_name, string, _("LG-2 Prototype"));
+/* wepname   */ ATTRIB(SuperLightning, m_name, string, TR("LG-2 Prototype"));
 
 ENDCLASS(SuperLightning)
 REGISTER_WEAPON(LIGHTME, NEW(SuperLightning));

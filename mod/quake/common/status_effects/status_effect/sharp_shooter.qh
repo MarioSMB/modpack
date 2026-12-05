@@ -2,7 +2,7 @@
 
 CLASS(SharpShooter, Powerups)
     ATTRIB(SharpShooter, netname, string, "sharpshooter");
-    ATTRIB(SharpShooter, m_name, string, _("Sharp Shooter"));
+    ATTRIB(SharpShooter, m_name, string, TR("Sharp Shooter"));
     ATTRIB(SharpShooter, m_color, vector, '0.5 0.5 1');
     ATTRIB(SharpShooter, m_icon, string, "sb_sharp");
 ENDCLASS(SharpShooter)

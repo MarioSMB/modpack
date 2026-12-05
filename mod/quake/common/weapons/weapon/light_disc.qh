@@ -17,7 +17,7 @@ CLASS(LightDisc, Weapon)
 /* crosshair */ ATTRIB(LightDisc, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(LightDisc, model2, string, "light_disc");
 /* refname   */ ATTRIB(LightDisc, netname, string, "light_disc");
-/* wepname   */ ATTRIB(LightDisc, m_name, string, _("Light Disc"));
+/* wepname   */ ATTRIB(LightDisc, m_name, string, TR("Light Disc"));
 
 ENDCLASS(LightDisc)
 REGISTER_WEAPON(LIGHT_DISC, NEW(LightDisc));

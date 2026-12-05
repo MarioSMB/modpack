@@ -42,7 +42,7 @@ bool WitherCheckAttack(entity this)
 
 	traceline(spot1, spot2, false, this);
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 	{	// don't have a clear shot, so move to a side
 		if(this.attack_state != AS_STRAIGHT)
 		{
@@ -335,36 +335,8 @@ void wither_pain3(entity this) { set_animofs(this, anim_wither_pain, 3, wither_p
 void wither_pain2(entity this) { set_animofs(this, anim_wither_pain, 2, wither_pain3); this.colormod = '1 0.6 0.6'; }
 void wither_pain1(entity this) { set_animofs(this, anim_wither_pain, 1, wither_pain2); }
 
-void wither_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void wither_death7(entity this) { set_animofs(this, anim_wither_death, 7, wither_vanish); this.nextthink = time + 0.7; this.angles_z = 90; }
-void wither_death6(entity this) { set_animofs(this, anim_wither_death, 6, wither_death7); this.angles_z = 75; }
-void wither_death5(entity this) { set_animofs(this, anim_wither_death, 5, wither_death6); this.angles_z = 60; }
-void wither_death4(entity this) { set_animofs(this, anim_wither_death, 4, wither_death5); this.angles_z = 45; }
-void wither_death3(entity this) { set_animofs(this, anim_wither_death, 3, wither_death4); this.angles_z = 30; }
-void wither_death2(entity this) { set_animofs(this, anim_wither_death, 2, wither_death3); this.angles_z = 15; }
-void wither_death1(entity this)
-{
-	set_animofs(this, anim_wither_death, 1, wither_death2);
-	set_movetype(this, MOVETYPE_TOSS);
-	this.skin = (this.spawnflags & MON_WITHER_FRIENDLY) ? 2 : 0;
-	this.colormod = '1 0.6 0.6';
-	this.angles_z = 0;
-	this.velocity_x = -200 + 400*random();
-	this.velocity_y = -200 + 400*random();
-	this.velocity_z = 100 + 100*random();
-	UNSET_ONGROUND(this);
-	this.solid = SOLID_NOT;
-}
-
 void wither_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
-	_sound(this, CH_VOICE, "wither/death.wav", 1, ATTN_NORM);
-
 	int killed_type = Death_SpecialType(this, inflictor, attacker, deathtype);
 	switch(killed_type)
 	{
@@ -378,7 +350,11 @@ void wither_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	wither_death1(this);
+	_sound(this, CH_VOICE, "wither/death.wav", 1, ATTN_NORM);
+
+	this.solid = SOLID_NOT;
+	this.skin = (this.spawnflags & MON_WITHER_FRIENDLY) ? 2 : 0;
+	mcmonster_die(this, func_null);
 }
 
 void wither_pain(entity this, entity attacker, float damage, int deathtype)

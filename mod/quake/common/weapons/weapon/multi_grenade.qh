@@ -12,7 +12,7 @@ CLASS(MultiGrenadeLauncher, Weapon)
 /* wepimg    */ ATTRIB(MultiGrenadeLauncher, model2, string, "multi");
 /* refname   */ ATTRIB(MultiGrenadeLauncher, netname, string, "multigrenade");
 /* replace   */ ATTRIB(MultiGrenadeLauncher, weaponreplace, string, "grenadelauncher");
-/* wepname   */ ATTRIB(MultiGrenadeLauncher, m_name, string, _("Multi Grenade Launcher"));
+/* wepname   */ ATTRIB(MultiGrenadeLauncher, m_name, string, TR("Multi Grenade Launcher"));
 /* Xonotic   */ ATTRIB(MultiGrenadeLauncher, m_deprecated_netname, string, "seeker");
 
 ENDCLASS(MultiGrenadeLauncher)

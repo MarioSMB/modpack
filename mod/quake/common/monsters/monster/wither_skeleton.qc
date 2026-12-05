@@ -129,27 +129,8 @@ void wskeleton_pain(entity this, entity attacker, float damage, int deathtype)
 
 //===========================================================================
 
-void wskeleton_vanish(entity this)
-{
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
-}
-
-void wskeleton_die7(entity this) { set_animofs(this, anim_wskeleton_death, 7, wskeleton_vanish); this.nextthink = time + 0.7; this.angles_z = 90; }
-void wskeleton_die6(entity this) { set_animofs(this, anim_wskeleton_death, 6, wskeleton_die7); this.angles_z = 90; }
-void wskeleton_die5(entity this) { set_animofs(this, anim_wskeleton_death, 5, wskeleton_die6); this.angles_z = 75; }
-void wskeleton_die4(entity this) { set_animofs(this, anim_wskeleton_death, 4, wskeleton_die5); this.angles_z = 60; }
-void wskeleton_die3(entity this) { set_animofs(this, anim_wskeleton_death, 3, wskeleton_die4); this.angles_z = 45; }
-void wskeleton_die2(entity this) { set_animofs(this, anim_wskeleton_death, 2, wskeleton_die3); this.angles_z = 30; }
-void wskeleton_die1(entity this) { set_animofs(this, anim_wskeleton_death, 1, wskeleton_die2); this.solid = SOLID_NOT; this.angles_z = 15; }
-
 void wskeleton_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
-	if(random() < 0.5)
-		_sound(this, CH_VOICE, "wither_skeleton/death1.wav", 1, ATTN_NORM);
-	else
-		_sound(this, CH_VOICE, "wither_skeleton/death2.wav", 1, ATTN_NORM);
-
 	int killed_type = Death_SpecialType(this, inflictor, attacker, deathtype);
 	switch(killed_type)
 	{
@@ -163,9 +144,13 @@ void wskeleton_die(entity this, entity inflictor, entity attacker, int deathtype
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	this.colormod = '1 0.6 0.6';
-	this.angles_z = 0;
-	wskeleton_die1(this);
+	if(random() < 0.5)
+		_sound(this, CH_VOICE, "wither_skeleton/death1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "wither_skeleton/death2.wav", 1, ATTN_NORM);
+
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, func_null);
 }
 
 /*QUAKED monster_wither_skeleton (1 0 0) (-16 -16 -24) (16 16 40) Ambush

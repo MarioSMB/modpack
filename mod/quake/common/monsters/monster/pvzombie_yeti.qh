@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_PVZOMBIE_YETI,               1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was mooshed by a Zombie Yeti"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_PVZOMBIE_YETI,               1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was mooshed by a Zombie Yeti"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_PVZOMBIE_YETI,          1,  NULL,           INFO_DEATH_SELF_MON_PVZOMBIE_YETI,         CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_PVZOMBIE_YETI,      DEATH_SELF_MON_PVZOMBIE_YETI,      DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(PvZombieYeti, Monster)
     ATTRIB(PvZombieYeti, m_model, Model, MDL_MON_PVZOMBIE_YETI);
 #endif
     ATTRIB(PvZombieYeti, netname, string, "pvzombie_yeti");
-    ATTRIB(PvZombieYeti, m_name, string, _("Zombie Yeti"));
+    ATTRIB(PvZombieYeti, m_name, string, TR("Zombie Yeti"));
 ENDCLASS(PvZombieYeti)
 
 REGISTER_MONSTER(PVZOMBIE_YETI, NEW(PvZombieYeti));

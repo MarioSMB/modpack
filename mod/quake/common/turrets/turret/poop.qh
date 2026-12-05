@@ -13,7 +13,7 @@ CLASS(PoopPotty, Turret)
 /* head_model */ ATTRIB(PoopPotty, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(PoopPotty, netname, string, "potty");
-/* fullname   */ ATTRIB(PoopPotty, m_name, string, _("Potty"));
+/* fullname   */ ATTRIB(PoopPotty, m_name, string, TR("Potty"));
 /* description*/ ATTRIB(PoopPotty, m_description, string, "Hurls dookie at any who dare approach");
 #ifdef GAMEQC
 /* number     */ ATTRIB(PoopPotty, impulse, int, 0);

@@ -17,7 +17,7 @@ CLASS(Ocarina, Weapon)
 /* crosshair */ ATTRIB(Ocarina, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(Ocarina, model2, string, "ocarina");
 /* refname   */ ATTRIB(Ocarina, netname, string, "ocarina");
-/* wepname   */ ATTRIB(Ocarina, m_name, string, _("Ocarina"));
+/* wepname   */ ATTRIB(Ocarina, m_name, string, TR("Ocarina"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Ocarina, m_musicnote, Sound, SND_OCARINA_MUSICNOTE);
 #endif

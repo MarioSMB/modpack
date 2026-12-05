@@ -70,15 +70,15 @@ METHOD(Duck, m_playerthink, void(Champions this, entity actor))
 METHOD(Duck, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Duck_Death2, ATTN_NORM);
-	actor.duck_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Duck, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.duck_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.duck_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

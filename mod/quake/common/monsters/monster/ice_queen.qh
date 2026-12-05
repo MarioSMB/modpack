@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_ICE_QUEEN,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was frozen solid by the Ice Queen"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_ICE_QUEEN,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was frozen solid by the Ice Queen"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_ICE_QUEEN,               1,  NULL,           INFO_DEATH_SELF_MON_ICE_QUEEN,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_ICE_QUEEN,           DEATH_SELF_MON_ICE_QUEEN,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(IceQueen, Monster)
     ATTRIB(IceQueen, m_model, Model, MDL_MON_ICE_QUEEN);
 #endif
     ATTRIB(IceQueen, netname, string, "ice_queen");
-    ATTRIB(IceQueen, m_name, string, _("Ice queen"));
+    ATTRIB(IceQueen, m_name, string, TR("Ice queen"));
 ENDCLASS(IceQueen)
 
 REGISTER_MONSTER(ICE_QUEEN, NEW(IceQueen));

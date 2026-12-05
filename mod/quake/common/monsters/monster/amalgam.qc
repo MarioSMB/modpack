@@ -373,139 +373,189 @@ void amalgam_stand1(entity this)
 		AmalgamIdleNoise(this);
 }
 
-void amalgam_walk1(entity this);
-void amalgam_walk39(entity this) { set_animofs(this, anim_amalgam_idle, 24, amalgam_walk1); ai_walk(this, 1); }
-void amalgam_walk38(entity this) { set_animofs(this, anim_amalgam_idle, 23, amalgam_walk39); ai_walk(this, 1); }
-void amalgam_walk37(entity this) { set_animofs(this, anim_amalgam_idle, 22, amalgam_walk38); ai_walk(this, 1); }
-void amalgam_walk36(entity this) { set_animofs(this, anim_amalgam_idle, 24, amalgam_walk37); ai_walk(this, 1); }
-void amalgam_walk35(entity this) { set_animofs(this, anim_amalgam_idle, 23, amalgam_walk36); ai_walk(this, 1); }
-void amalgam_walk34(entity this) { set_animofs(this, anim_amalgam_idle, 22, amalgam_walk35); ai_walk(this, 1); }
-void amalgam_walk33(entity this) { set_animofs(this, anim_amalgam_idle, 21, amalgam_walk34); ai_walk(this, 2); }
-void amalgam_walk32(entity this) { set_animofs(this, anim_amalgam_idle, 20, amalgam_walk33); ai_walk(this, 3); }
-void amalgam_walk31(entity this) { set_animofs(this, anim_amalgam_idle, 19, amalgam_walk32); ai_walk(this, 3); }
-void amalgam_walk30(entity this) { set_animofs(this, anim_amalgam_idle, 18, amalgam_walk31); ai_walk(this, 3); }
-void amalgam_walk29(entity this) { set_animofs(this, anim_amalgam_idle, 17, amalgam_walk30); ai_walk(this, 3); }
-void amalgam_walk28(entity this) { set_animofs(this, anim_amalgam_idle, 16, amalgam_walk29); ai_walk(this, 1); }
-void amalgam_walk27(entity this) { set_animofs(this, anim_amalgam_idle, 15, amalgam_walk28); ai_walk(this, 1); }
-void amalgam_walk26(entity this) { set_animofs(this, anim_amalgam_idle, 14, amalgam_walk27); ai_walk(this, 1); }
-void amalgam_walk25(entity this) { set_animofs(this, anim_amalgam_idle, 13, amalgam_walk26); ai_walk(this, 0); }
-void amalgam_walk24(entity this) { set_animofs(this, anim_amalgam_idle, 24, amalgam_walk25); ai_walk(this, 1); }
-void amalgam_walk23(entity this) { set_animofs(this, anim_amalgam_idle, 23, amalgam_walk24); ai_walk(this, 1); }
-void amalgam_walk22(entity this) { set_animofs(this, anim_amalgam_idle, 22, amalgam_walk23); ai_walk(this, 1); }
-void amalgam_walk21(entity this) { set_animofs(this, anim_amalgam_idle, 21, amalgam_walk22); ai_walk(this, 2); }
-void amalgam_walk20(entity this) { set_animofs(this, anim_amalgam_idle, 20, amalgam_walk21); ai_walk(this, 3); }
-void amalgam_walk19(entity this) { set_animofs(this, anim_amalgam_idle, 19, amalgam_walk20); ai_walk(this, 3); }
-void amalgam_walk18(entity this) { set_animofs(this, anim_amalgam_idle, 18, amalgam_walk19); ai_walk(this, 3); }
-void amalgam_walk17(entity this) { set_animofs(this, anim_amalgam_idle, 17, amalgam_walk18); ai_walk(this, 3); AmalgamIdleNoise(this); }
-void amalgam_walk16(entity this) { set_animofs(this, anim_amalgam_idle, 16, amalgam_walk17); ai_walk(this, 1); }
-void amalgam_walk15(entity this) { set_animofs(this, anim_amalgam_idle, 15, amalgam_walk16); ai_walk(this, 1); }
-void amalgam_walk14(entity this) { set_animofs(this, anim_amalgam_idle, 14, amalgam_walk15); ai_walk(this, 1); }
-void amalgam_walk13(entity this) { set_animofs(this, anim_amalgam_idle, 13, amalgam_walk14); ai_walk(this, 0); }
-void amalgam_walk12(entity this) { set_animofs(this, anim_amalgam_idle, 12, amalgam_walk13); ai_walk(this, 1); }
-void amalgam_walk11(entity this) { set_animofs(this, anim_amalgam_idle, 11, amalgam_walk12); ai_walk(this, 2); }
-void amalgam_walk10(entity this) { set_animofs(this, anim_amalgam_idle, 10, amalgam_walk11); ai_walk(this, 2); }
-void amalgam_walk9(entity this) { set_animofs(this, anim_amalgam_idle, 9, amalgam_walk10); ai_walk(this, 2); }
-void amalgam_walk8(entity this) { set_animofs(this, anim_amalgam_idle, 8, amalgam_walk9); ai_walk(this, 4); }
-void amalgam_walk7(entity this) { set_animofs(this, anim_amalgam_idle, 7, amalgam_walk8); ai_walk(this, 4); }
-void amalgam_walk6(entity this) { set_animofs(this, anim_amalgam_idle, 6, amalgam_walk7); ai_walk(this, 3); }
-void amalgam_walk5(entity this) { set_animofs(this, anim_amalgam_idle, 5, amalgam_walk6); ai_walk(this, 2); }
-void amalgam_walk4(entity this) { set_animofs(this, anim_amalgam_idle, 4, amalgam_walk5); ai_walk(this, 1); }
-void amalgam_walk3(entity this) { set_animofs(this, anim_amalgam_idle, 3, amalgam_walk4); ai_walk(this, 1); }
-void amalgam_walk2(entity this) { set_animofs(this, anim_amalgam_idle, 2, amalgam_walk3); ai_walk(this, 1); }
-void amalgam_walk1(entity this) { set_animofs(this, anim_amalgam_idle, 1, amalgam_walk2); ai_walk(this, 1); AmalgamIdleNoise(this); }
+void amalgam_walk1(entity this)
+{
+	monster_animate(this, anim_amalgam_idle, 39, amalgam_walk1, amalgam_walk1);
 
-void amalgam_run1(entity this);
-void amalgam_run39(entity this) { set_animofs(this, anim_amalgam_idle, 24, amalgam_run1); ai_run(this, 8); }
-void amalgam_run38(entity this) { set_animofs(this, anim_amalgam_idle, 23, amalgam_run39); ai_run(this, 8); }
-void amalgam_run37(entity this) { set_animofs(this, anim_amalgam_idle, 22, amalgam_run38); ai_run(this, 8); }
-void amalgam_run36(entity this) { set_animofs(this, anim_amalgam_idle, 24, amalgam_run37); ai_run(this, 8); }
-void amalgam_run35(entity this) { set_animofs(this, anim_amalgam_idle, 23, amalgam_run36); ai_run(this, 8); }
-void amalgam_run34(entity this) { set_animofs(this, anim_amalgam_idle, 22, amalgam_run35); ai_run(this, 8); }
-void amalgam_run33(entity this) { set_animofs(this, anim_amalgam_idle, 21, amalgam_run34); ai_run(this, 8); }
-void amalgam_run32(entity this) { set_animofs(this, anim_amalgam_idle, 20, amalgam_run33); ai_run(this, 8); }
-void amalgam_run31(entity this) { set_animofs(this, anim_amalgam_idle, 19, amalgam_run32); ai_run(this, 8); }
-void amalgam_run30(entity this) { set_animofs(this, anim_amalgam_idle, 18, amalgam_run31); ai_run(this, 8); }
-void amalgam_run29(entity this) { set_animofs(this, anim_amalgam_idle, 17, amalgam_run30); ai_run(this, 8); }
-void amalgam_run28(entity this) { set_animofs(this, anim_amalgam_idle, 16, amalgam_run29); ai_run(this, 8); }
-void amalgam_run27(entity this) { set_animofs(this, anim_amalgam_idle, 15, amalgam_run28); ai_run(this, 8); }
-void amalgam_run26(entity this) { set_animofs(this, anim_amalgam_idle, 14, amalgam_run27); ai_run(this, 8); }
-void amalgam_run25(entity this) { set_animofs(this, anim_amalgam_idle, 13, amalgam_run26); ai_run(this, 8); }
-void amalgam_run24(entity this) { set_animofs(this, anim_amalgam_idle, 24, amalgam_run25); ai_run(this, 8); }
-void amalgam_run23(entity this) { set_animofs(this, anim_amalgam_idle, 23, amalgam_run24); ai_run(this, 8); }
-void amalgam_run22(entity this) { set_animofs(this, anim_amalgam_idle, 22, amalgam_run23); ai_run(this, 8); }
-void amalgam_run21(entity this) { set_animofs(this, anim_amalgam_idle, 21, amalgam_run22); ai_run(this, 8); }
-void amalgam_run20(entity this) { set_animofs(this, anim_amalgam_idle, 20, amalgam_run21); ai_run(this, 8); }
-void amalgam_run19(entity this) { set_animofs(this, anim_amalgam_idle, 19, amalgam_run20); ai_run(this, 8); }
-void amalgam_run18(entity this) { set_animofs(this, anim_amalgam_idle, 18, amalgam_run19); ai_run(this, 8); }
-void amalgam_run17(entity this) { set_animofs(this, anim_amalgam_idle, 17, amalgam_run18); ai_run(this, 8); }
-void amalgam_run16(entity this) { set_animofs(this, anim_amalgam_idle, 16, amalgam_run17); ai_run(this, 8); }
-void amalgam_run15(entity this) { set_animofs(this, anim_amalgam_idle, 15, amalgam_run16); ai_run(this, 8); }
-void amalgam_run14(entity this) { set_animofs(this, anim_amalgam_idle, 14, amalgam_run15); ai_run(this, 8); }
-void amalgam_run13(entity this) { set_animofs(this, anim_amalgam_idle, 13, amalgam_run14); ai_run(this, 8); }
-void amalgam_run12(entity this) { set_animofs(this, anim_amalgam_idle, 12, amalgam_run13); ai_run(this, 8); }
-void amalgam_run11(entity this) { set_animofs(this, anim_amalgam_idle, 11, amalgam_run12); ai_run(this, 8); }
-void amalgam_run10(entity this) { set_animofs(this, anim_amalgam_idle, 10, amalgam_run11); ai_run(this, 8); }
-void amalgam_run9(entity this) { set_animofs(this, anim_amalgam_idle, 9, amalgam_run10); ai_run(this, 8); }
-void amalgam_run8(entity this) { set_animofs(this, anim_amalgam_idle, 8, amalgam_run9); ai_run(this, 8); }
-void amalgam_run7(entity this) { set_animofs(this, anim_amalgam_idle, 7, amalgam_run8); ai_run(this, 8); }
-void amalgam_run6(entity this) { set_animofs(this, anim_amalgam_idle, 6, amalgam_run7); ai_run(this, 8); }
-void amalgam_run5(entity this) { set_animofs(this, anim_amalgam_idle, 5, amalgam_run6); ai_run(this, 8); }
-void amalgam_run4(entity this) { set_animofs(this, anim_amalgam_idle, 4, amalgam_run5); ai_run(this, 8); }
-void amalgam_run3(entity this) { set_animofs(this, anim_amalgam_idle, 3, amalgam_run4); ai_run(this, 8); }
-void amalgam_run2(entity this) { set_animofs(this, anim_amalgam_idle, 2, amalgam_run3); ai_run(this, 8); }
+	float mspeed = 1;
+	switch(this.walkframe + 1)
+	{
+		case 1: this.frame = 1; mspeed = 1; AmalgamIdleNoise(this); break;
+		case 2: this.frame = 2; mspeed = 1; break;
+		case 3: this.frame = 3; mspeed = 1; break;
+		case 4: this.frame = 4; mspeed = 1; break;
+		case 5: this.frame = 5; mspeed = 2; break;
+		case 6: this.frame = 6; mspeed = 3; break;
+		case 7: this.frame = 7; mspeed = 4; break;
+		case 8: this.frame = 8; mspeed = 4; break;
+		case 9: this.frame = 9; mspeed = 2; break;
+		case 10: this.frame = 10; mspeed = 2; break;
+		case 11: this.frame = 11; mspeed = 2; break;
+		case 12: this.frame = 12; mspeed = 1; break;
+		case 13: this.frame = 13; mspeed = 0; break;
+		case 14: this.frame = 14; mspeed = 1; break;
+		case 15: this.frame = 15; mspeed = 1; break;
+		case 16: this.frame = 16; mspeed = 1; break;
+		case 17: this.frame = 17; mspeed = 3; AmalgamIdleNoise(this); break;
+		case 18: this.frame = 18; mspeed = 3; break;
+		case 19: this.frame = 19; mspeed = 3; break;
+		case 20: this.frame = 20; mspeed = 3; break;
+		case 21: this.frame = 21; mspeed = 2; break;
+		case 22: this.frame = 22; mspeed = 1; break;
+		case 23: this.frame = 23; mspeed = 1; break;
+		case 24: this.frame = 24; mspeed = 1; break;
+		case 25: this.frame = 13; mspeed = 0; break;
+		case 26: this.frame = 14; mspeed = 1; break;
+		case 27: this.frame = 15; mspeed = 1; break;
+		case 28: this.frame = 16; mspeed = 1; break;
+		case 29: this.frame = 17; mspeed = 3; break;
+		case 30: this.frame = 18; mspeed = 3; break;
+		case 31: this.frame = 19; mspeed = 3; break;
+		case 32: this.frame = 20; mspeed = 3; break;
+		case 33: this.frame = 21; mspeed = 2; break;
+		case 34: this.frame = 22; mspeed = 1; break;
+		case 35: this.frame = 23; mspeed = 1; break;
+		case 36: this.frame = 24; mspeed = 1; break;
+		case 37: this.frame = 22; mspeed = 1; break;
+		case 38: this.frame = 23; mspeed = 1; break;
+		case 39: this.frame = 24; mspeed = 1; break;
+	}
+
+	ai_walk(this, mspeed);
+}
+
 void amalgam_run1(entity this)
 {
-	set_animofs(this, anim_amalgam_idle, 1, amalgam_run2); 
-	AmalgamIdleNoise(this);
-	ai_run(this, 16);
+	monster_animate(this, anim_amalgam_idle, 39, amalgam_run1, amalgam_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: this.frame = 1; break;
+		case 2: this.frame = 2; break;
+		case 3: this.frame = 3; break;
+		case 4: this.frame = 4; break;
+		case 5: this.frame = 5; break;
+		case 6: this.frame = 6; break;
+		case 7: this.frame = 7; break;
+		case 8: this.frame = 8; break;
+		case 9: this.frame = 9; break;
+		case 10: this.frame = 10; break;
+		case 11: this.frame = 11; break;
+		case 12: this.frame = 12; break;
+		case 13: this.frame = 13; break;
+		case 14: this.frame = 14; break;
+		case 15: this.frame = 15; break;
+		case 16: this.frame = 16; break;
+		case 17: this.frame = 17; break;
+		case 18: this.frame = 18; break;
+		case 19: this.frame = 19; break;
+		case 20: this.frame = 20; break;
+		case 21: this.frame = 21; break;
+		case 22: this.frame = 22; break;
+		case 23: this.frame = 23; break;
+		case 24: this.frame = 24; break;
+		case 25: this.frame = 13; break;
+		case 26: this.frame = 14; break;
+		case 27: this.frame = 15; break;
+		case 28: this.frame = 16; break;
+		case 29: this.frame = 17; break;
+		case 30: this.frame = 18; break;
+		case 31: this.frame = 19; break;
+		case 32: this.frame = 20; break;
+		case 33: this.frame = 21; break;
+		case 34: this.frame = 22; break;
+		case 35: this.frame = 23; break;
+		case 36: this.frame = 24; break;
+		case 37: this.frame = 22; break;
+		case 38: this.frame = 23; break;
+		case 39: this.frame = 24; break;
+	}
+
+	ai_walk(this, 8);
 }
 
-void amalgam_atk12(entity this) { set_animofs(this, anim_amalgam_shoot, 12, amalgam_run1); this.angles_y += 20; }
-void amalgam_atk11(entity this) { set_animofs(this, anim_amalgam_shoot, 11, amalgam_atk12); amalgam_fire(this); amalgam_fire(this); this.angles_y += 20; }
-void amalgam_atk10(entity this) { set_animofs(this, anim_amalgam_shoot, 10, amalgam_atk11); amalgam_fire(this); }
-void amalgam_atk9(entity this) { set_animofs(this, anim_amalgam_shoot, 9, amalgam_atk10); amalgam_fire(this); amalgam_fire(this); this.angles_y += 20; }
-void amalgam_atk8(entity this) { set_animofs(this, anim_amalgam_shoot, 8, amalgam_atk9); amalgam_fire(this); this.angles_y += 20; }
-void amalgam_atk7(entity this) { set_animofs(this, anim_amalgam_shoot, 7, amalgam_atk8); this.angles_y += 20; }
-void amalgam_atk6(entity this) { set_animofs(this, anim_amalgam_shoot, 6, amalgam_atk7); this.angles_y += 20; }
-void amalgam_atk5(entity this) { set_animofs(this, anim_amalgam_shoot, 5, amalgam_atk6); this.angles_y += 20; }
-void amalgam_atk4(entity this) { set_animofs(this, anim_amalgam_shoot, 4, amalgam_atk5); this.angles_y += 20; }
-void amalgam_atk3(entity this) { set_animofs(this, anim_amalgam_shoot, 3, amalgam_atk4); this.angles_y += 20; }
-void amalgam_atk2(entity this) { set_animofs(this, anim_amalgam_shoot, 2, amalgam_atk3); this.angles_y += 20; }
 void amalgam_atk1(entity this)
 {
-	set_animofs(this, anim_amalgam_shoot, 1, amalgam_atk2);
-	this.angles_y += 20;
+	monster_animate(this, anim_amalgam_shoot, 12, amalgam_atk1, amalgam_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: this.angles_y += 20; break;
+		case 2: this.angles_y += 20; break;
+		case 3: this.angles_y += 20; break;
+		case 4: this.angles_y += 20; break;
+		case 5: this.angles_y += 20; break;
+		case 6: this.angles_y += 20; break;
+		case 7: this.angles_y += 20; break;
+		case 8: amalgam_fire(this); this.angles_y += 20; break;
+		case 9: amalgam_fire(this); amalgam_fire(this); this.angles_y += 20; break;
+		case 10: amalgam_fire(this); break;
+		case 11: amalgam_fire(this); amalgam_fire(this); this.angles_y += 20; break;
+		case 12: this.angles_y += 20; break;
+	}
 }
 
-void amalg_pain4(entity this) { set_animofs(this, anim_amalgam_pain, 4, amalgam_run1); }
-void amalg_pain3(entity this) { set_animofs(this, anim_amalgam_pain, 3, amalg_pain4); }
-void amalg_pain2(entity this) { set_animofs(this, anim_amalgam_pain, 2, amalg_pain3); }
-void amalg_pain1(entity this) { set_animofs(this, anim_amalgam_pain, 1, amalg_pain2); this.avelocity_y = 0; }
+void amalg_pain1(entity this)
+{
+	monster_animate(this, anim_amalgam_pain, 4, amalg_pain1, amalgam_run1);
 
-void amalg_painb6(entity this) { set_animofs(this, anim_amalgam_painb, 6, amalgam_run1); }
-void amalg_painb5(entity this) { set_animofs(this, anim_amalgam_painb, 5, amalg_painb6); }
-void amalg_painb4(entity this) { set_animofs(this, anim_amalgam_painb, 4, amalg_painb5); }
-void amalg_painb3(entity this) { set_animofs(this, anim_amalgam_painb, 3, amalg_painb4); ai_painforward(this, 9); }
-void amalg_painb2(entity this) { set_animofs(this, anim_amalgam_painb, 2, amalg_painb3); ai_painforward(this, 13); }
-void amalg_painb1(entity this) { set_animofs(this, anim_amalgam_painb, 1, amalg_painb2); this.avelocity_y = 0; }
+	switch(this.walkframe + 1)
+	{
+		case 1: this.avelocity_y = 0; break;
+	}
+}
 
-void amalgam_die17(entity this) { set_animofs(this, anim_amalgam_death, 16, amalgam_die17); AmalGoop_Spam(this, 4); GoopBlood(this, 1); delete(this); }
-void amalgam_die16(entity this) { set_animofs(this, anim_amalgam_death, 16, amalgam_die17); makevectors(this.angles); SpawnMeatUndConcreteBurst(this, this.origin + v_forward * 16, crandom() * 100 * v_right, 5, false); }
-void amalgam_die15(entity this) { set_animofs(this, anim_amalgam_death, 15, amalgam_die16); AmalGoop_Spam(this, 1); }
-void amalgam_die14(entity this) { set_animofs(this, anim_amalgam_death, 14, amalgam_die15); AmalGoop_Spam(this, 1); }
-void amalgam_die13(entity this) { set_animofs(this, anim_amalgam_death, 13, amalgam_die14); AmalGoop_Spam(this, 2); }
-void amalgam_die12(entity this) { set_animofs(this, anim_amalgam_death, 12, amalgam_die13); AmalGoop_Spam(this, 2); }
-void amalgam_die11(entity this) { set_animofs(this, anim_amalgam_death, 11, amalgam_die12); AmalGoop_Spam(this, 2); }
-void amalgam_die10(entity this) { set_animofs(this, anim_amalgam_death, 10, amalgam_die11); makevectors(this.angles); SpawnMeatUndConcreteBurst(this, this.origin + v_forward * 16, crandom() * 100 * v_right, 5, false); }
-void amalgam_die9(entity this) { set_animofs(this, anim_amalgam_death, 9, amalgam_die10); }
-void amalgam_die8(entity this) { set_animofs(this, anim_amalgam_death, 8, amalgam_die9); }
-void amalgam_die7(entity this) { set_animofs(this, anim_amalgam_death, 7, amalgam_die8); }
-void amalgam_die6(entity this) { set_animofs(this, anim_amalgam_death, 6, amalgam_die7); }
-void amalgam_die5(entity this) { set_animofs(this, anim_amalgam_death, 5, amalgam_die6); }
-void amalgam_die4(entity this) { set_animofs(this, anim_amalgam_death, 4, amalgam_die5); }
-void amalgam_die3(entity this) { set_animofs(this, anim_amalgam_death, 3, amalgam_die4); }
-void amalgam_die2(entity this) { set_animofs(this, anim_amalgam_death, 2, amalgam_die3); makevectors(this.angles); SpawnMeatUndConcreteBurst(this, this.origin + v_forward * 16, crandom() * 100 * v_right, 5, false); }
-void amalgam_die1(entity this) { set_animofs(this, anim_amalgam_death, 1, amalgam_die2); this.solid = SOLID_NOT; set_movetype(this, MOVETYPE_NONE); }
+void amalg_painb1(entity this)
+{
+	monster_animate(this, anim_amalgam_painb, 6, amalg_painb1, amalgam_run1);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: this.avelocity_y = 0; break;
+		case 2: ai_painforward(this, 13); break;
+		case 3: ai_painforward(this, 9); break;
+	}
+}
+
+void amalgam_die1(entity this)
+{
+	monster_animate(this, anim_amalgam_death, 17, amalgam_die1, SUB_Remove);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: set_movetype(this, MOVETYPE_NONE); break;
+		case 2:
+		{
+			makevectors(this.angles);
+			SpawnMeatUndConcreteBurst(this, this.origin + v_forward * 16, crandom() * 100 * v_right, 5, false);
+			break;
+		}
+		case 10:
+		{
+			makevectors(this.angles);
+			SpawnMeatUndConcreteBurst(this, this.origin + v_forward * 16, crandom() * 100 * v_right, 5, false);
+			break;
+		}
+		case 11: AmalGoop_Spam(this, 2); break;
+		case 12: AmalGoop_Spam(this, 2); break;
+		case 13: AmalGoop_Spam(this, 2); break;
+		case 14: AmalGoop_Spam(this, 1); break;
+		case 15: AmalGoop_Spam(this, 1); break;
+		case 16:
+		{
+			makevectors(this.angles);
+			SpawnMeatUndConcreteBurst(this, this.origin + v_forward * 16, crandom() * 100 * v_right, 5, false);
+			break;
+		}
+		case 17:
+		{
+			AmalGoop_Spam(this, 4);
+			GoopBlood(this, 1);
+			this.nextthink = time; // instantly get rid of us
+			break;
+		}
+	}
+}
 
 void amalgam_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
@@ -523,6 +573,7 @@ void amalgam_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
+	this.solid = SOLID_NOT;
 	amalgam_die1(this);
 }
 

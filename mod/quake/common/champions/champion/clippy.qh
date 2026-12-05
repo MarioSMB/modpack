@@ -94,7 +94,6 @@ ENDCLASS(Clippy)
 REGISTER_CHAMPION(Clippy, NEW(Clippy));
 
 #ifdef SVQC
-.bool clippy_cannon;
 .float clippy_dmgtime;
 .float clippy_annoytime;
 

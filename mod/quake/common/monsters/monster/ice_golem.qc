@@ -281,7 +281,7 @@ bool IcegCheckAttack(entity this)
 	if(trace_inopen && trace_inwater)
 		return false;			// sight line crossed contents
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 	{
 		return false;	// don't have a clear shot
 	}
@@ -1029,34 +1029,36 @@ void iceg_brk(entity this, float fdist)
 }
 
 //----------------------------------------------------------------------
-void iceg_death22(entity this)
+
+void iceg_death1(entity this)
 {
-	set_animofs(this, anim_icegolem_death, 22, iceg_startfade); 
-	this.nextthink = time + 4 + random() * 4;
-	this.velocity = '0 0 0';
-	set_movetype(this, MOVETYPE_NONE);
+	monster_animate(this, anim_icegolem_death, 22, iceg_death1, iceg_startfade);
+
+	float mspeed = 0;
+	switch(this.walkframe + 1)
+	{
+		case 3: mspeed = 2; break;
+		case 4: mspeed = 5; break;
+		case 5: mspeed = 5; break;
+		case 6: mspeed = 10; break;
+		case 7: mspeed = 12; monster_footstep(this, false); break;
+		case 8: mspeed = 10; break;
+		case 15:
+		case 16:
+		case 17:
+		case 18:
+		case 19:
+		case 20:
+		case 21: mspeed = 10; break;
+		case 22:
+		{
+			this.nextthink = time + 4 + random() * 4;
+			this.velocity = '0 0 0';
+			set_movetype(this, MOVETYPE_NONE);
+			break;
+		}
+	}
 }
-void iceg_death21(entity this) { set_animofs(this, anim_icegolem_death, 21, iceg_death22); iceg_brk(this, 4); }
-void iceg_death20(entity this) { set_animofs(this, anim_icegolem_death, 20, iceg_death21); iceg_brk(this, 4); }
-void iceg_death19(entity this) { set_animofs(this, anim_icegolem_death, 19, iceg_death20); iceg_brk(this, 4); }
-void iceg_death18(entity this) { set_animofs(this, anim_icegolem_death, 18, iceg_death19); iceg_brk(this, 4); }
-void iceg_death17(entity this) { set_animofs(this, anim_icegolem_death, 17, iceg_death18); iceg_brk(this, 4); }
-void iceg_death16(entity this) { set_animofs(this, anim_icegolem_death, 16, iceg_death17); iceg_brk(this, 4); }
-void iceg_death15(entity this) { set_animofs(this, anim_icegolem_death, 15, iceg_death16); iceg_brk(this, 4); }
-void iceg_death14(entity this) { set_animofs(this, anim_icegolem_death, 14, iceg_death15); iceg_brk(this, 0); }
-void iceg_death13(entity this) { set_animofs(this, anim_icegolem_death, 13, iceg_death14); iceg_brk(this, 0); }
-void iceg_death12(entity this) { set_animofs(this, anim_icegolem_death, 12, iceg_death13); iceg_brk(this, 0); }
-void iceg_death11(entity this) { set_animofs(this, anim_icegolem_death, 11, iceg_death12); iceg_brk(this, 0); }
-void iceg_death10(entity this) { set_animofs(this, anim_icegolem_death, 10, iceg_death11); iceg_brk(this, 0); }
-void iceg_death9(entity this) { set_animofs(this, anim_icegolem_death, 9, iceg_death10); iceg_brk(this, 0); }
-void iceg_death8(entity this) { set_animofs(this, anim_icegolem_death, 8, iceg_death9); iceg_brk(this, 10); }
-void iceg_death7(entity this) { set_animofs(this, anim_icegolem_death, 7, iceg_death8); iceg_brk(this, 12); monster_footstep(this, false); }
-void iceg_death6(entity this) { set_animofs(this, anim_icegolem_death, 6, iceg_death7); iceg_brk(this, 10); }
-void iceg_death5(entity this) { set_animofs(this, anim_icegolem_death, 5, iceg_death6); iceg_brk(this, 5); }
-void iceg_death4(entity this) { set_animofs(this, anim_icegolem_death, 4, iceg_death5); iceg_brk(this, 5); }
-void iceg_death3(entity this) { set_animofs(this, anim_icegolem_death, 3, iceg_death4); iceg_brk(this, 2); }
-void iceg_death2(entity this) { set_animofs(this, anim_icegolem_death, 2, iceg_death3); iceg_brk(this, 0); }
-void iceg_death1(entity this) { set_animofs(this, anim_icegolem_death, 1, iceg_death2); iceg_brk(this, 0); }
 
 void iceg_die(entity this, entity inflictor, entity attacker, int deathtype)
 {

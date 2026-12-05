@@ -11,7 +11,7 @@ CLASS(BladeOfGrass, Weapon)
 /* crosshair */ ATTRIB(BladeOfGrass, w_crosshair_color, vector, '0 1 0');
 /* wepimg    */ ATTRIB(BladeOfGrass, model2, string, "bladeofgrass");
 /* refname   */ ATTRIB(BladeOfGrass, netname, string, "bladeofgrass");
-/* wepname   */ ATTRIB(BladeOfGrass, m_name, string, _("Blade of Grass"));
+/* wepname   */ ATTRIB(BladeOfGrass, m_name, string, TR("Blade of Grass"));
 /* parry anim*/ ATTRIB(BladeOfGrass, m_parryframe, int, 4);
 
 ENDCLASS(BladeOfGrass)

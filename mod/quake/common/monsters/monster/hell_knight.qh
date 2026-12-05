@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_HELL_KNIGHT,              1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was slain by a Hell Knight"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_HELL_KNIGHT,              1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was slain by a Hell Knight"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_HELL_KNIGHT,         1,  NULL,           INFO_DEATH_SELF_MON_HELL_KNIGHT,        CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_HELL_KNIGHT,     DEATH_SELF_MON_HELL_KNIGHT,     DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(HellKnight, Monster)
     ATTRIB(HellKnight, m_model, Model, MDL_MON_HELL_KNIGHT);
 #endif
     ATTRIB(HellKnight, netname, string, "hknight");
-    ATTRIB(HellKnight, m_name, string, _("Hell Knight"));
+    ATTRIB(HellKnight, m_name, string, TR("Hell Knight"));
     /* kirby power */
     ATTRIB(HellKnight, star_valid, bool, true);
     ATTRIB(HellKnight, star_viewmodel, string, "star_knight");

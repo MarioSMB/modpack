@@ -11,7 +11,7 @@ CLASS(GrenadeLauncher, Weapon)
 /* crosshair */ ATTRIB(GrenadeLauncher, w_crosshair_color, vector, '1 0 0');
 /* wepimg    */ ATTRIB(GrenadeLauncher, model2, string, "rock");
 /* refname   */ ATTRIB(GrenadeLauncher, netname, string, "grenadelauncher");
-/* wepname   */ ATTRIB(GrenadeLauncher, m_name, string, _("Grenade Launcher"));
+/* wepname   */ ATTRIB(GrenadeLauncher, m_name, string, TR("Grenade Launcher"));
 /* Xonotic   */ ATTRIB(GrenadeLauncher, m_deprecated_netname, string, "mortar");
 
 ENDCLASS(GrenadeLauncher)

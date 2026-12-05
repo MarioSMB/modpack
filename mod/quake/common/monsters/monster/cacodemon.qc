@@ -52,7 +52,7 @@ bool CacodemonCheckAttack(entity this)
 
 	traceline(spot1, spot2, false, this);
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 	{	// don't have a clear shot, so move to a side
 		if(this.attack_state != AS_STRAIGHT)
 		{
@@ -181,7 +181,6 @@ void Caco_idle_sound(entity this)
 	 	if(wr < 1.5)
 	 		_sound(this, CH_VOICE, "cacodemon/idle2.wav", 1, ATTN_IDLE);
 	}
-	return;
 }
 
 void caco_stand1(entity this)
@@ -198,79 +197,77 @@ void caco_stand1(entity this)
 	ai_stand(this);
 }
 
-void caco_walk1(entity this);
-void caco_walk8(entity this) { set_animofs(this, anim_caco_hover, 8, caco_walk1); ai_walk(this, 8); }
-void caco_walk7(entity this) { set_animofs(this, anim_caco_hover, 7, caco_walk8); ai_walk(this, 8); }
-void caco_walk6(entity this) { set_animofs(this, anim_caco_hover, 6, caco_walk7); ai_walk(this, 8); }
-void caco_walk5(entity this) { set_animofs(this, anim_caco_hover, 5, caco_walk6); ai_walk(this, 8); }
-void caco_walk4(entity this) { set_animofs(this, anim_caco_hover, 4, caco_walk5); ai_walk(this, 8); }
-void caco_walk3(entity this) { set_animofs(this, anim_caco_hover, 3, caco_walk4); ai_walk(this, 8); }
-void caco_walk2(entity this) { set_animofs(this, anim_caco_hover, 2, caco_walk3); ai_walk(this, 8); }
-void caco_walk1(entity this) { set_animofs(this, anim_caco_hover, 1, caco_walk2); ai_walk(this, 8); Caco_idle_sound(this); }
-
-void caco_side1(entity this);
-void caco_side8(entity this) { set_animofs(this, anim_caco_hover, 8, caco_side1); ai_run(this, 8); }
-void caco_side7(entity this) { set_animofs(this, anim_caco_hover, 7, caco_side8); ai_run(this, 8); }
-void caco_side6(entity this) { set_animofs(this, anim_caco_hover, 6, caco_side7); ai_run(this, 8); }
-void caco_side5(entity this) { set_animofs(this, anim_caco_hover, 5, caco_side6); ai_run(this, 8); }
-void caco_side4(entity this) { set_animofs(this, anim_caco_hover, 4, caco_side5); ai_run(this, 8); }
-void caco_side3(entity this) { set_animofs(this, anim_caco_hover, 3, caco_side4); ai_run(this, 8); }
-void caco_side2(entity this) { set_animofs(this, anim_caco_hover, 2, caco_side3); ai_run(this, 8); }
-void caco_side1(entity this) { set_animofs(this, anim_caco_hover, 1, caco_side2); ai_run(this, 8); Caco_idle_sound(this); }
-
-void caco_run1(entity this);
-void caco_run14(entity this) { set_animofs(this, anim_caco_fly, 14, caco_run1); ai_run(this, 16); }
-void caco_run13(entity this) { set_animofs(this, anim_caco_fly, 13, caco_run14); ai_run(this, 16); }
-void caco_run12(entity this) { set_animofs(this, anim_caco_fly, 12, caco_run13); ai_run(this, 16); }
-void caco_run11(entity this) { set_animofs(this, anim_caco_fly, 11, caco_run12); ai_run(this, 16); }
-void caco_run10(entity this) { set_animofs(this, anim_caco_fly, 10, caco_run11); ai_run(this, 16); }
-void caco_run9(entity this) { set_animofs(this, anim_caco_fly, 9, caco_run10); ai_run(this, 16); }
-void caco_run8(entity this) { set_animofs(this, anim_caco_fly, 8, caco_run9); ai_run(this, 16); }
-void caco_run7(entity this) { set_animofs(this, anim_caco_fly, 7, caco_run8); ai_run(this, 16); }
-void caco_run6(entity this) { set_animofs(this, anim_caco_fly, 6, caco_run7); ai_run(this, 16); }
-void caco_run5(entity this) { set_animofs(this, anim_caco_fly, 5, caco_run6); ai_run(this, 16); }
-void caco_run4(entity this) { set_animofs(this, anim_caco_fly, 4, caco_run5); ai_run(this, 16); }
-void caco_run3(entity this) { set_animofs(this, anim_caco_fly, 3, caco_run4); ai_run(this, 16); }
-void caco_run2(entity this) { set_animofs(this, anim_caco_fly, 2, caco_run3); ai_run(this, 16); }
-void caco_run1(entity this) { set_animofs(this, anim_caco_fly, 1, caco_run2); ai_run(this, 16); Caco_idle_sound(this); }
-
-void caco_fast10(entity this) { set_animofs(this, anim_caco_magatt, 10, caco_run1); ai_face(this); this.attack_finished = time + 2; CacodemonAttackFinished(this); }
-void caco_fast9(entity this) { set_animofs(this, anim_caco_magatt, 9, caco_fast10); ai_face(this); }
-void caco_fast8(entity this) { set_animofs(this, anim_caco_magatt, 8, caco_fast9); ai_face(this); }
-void caco_fast7(entity this) { set_animofs(this, anim_caco_magatt, 7, caco_fast8); ai_face(this); }
-void caco_fast6(entity this) { set_animofs(this, anim_caco_magatt, 6, caco_fast7); ai_face(this); }
-void caco_fast5(entity this) { set_animofs(this, anim_caco_magatt, 5, caco_fast6); ai_face(this); }
-void caco_fast4(entity this) { set_animofs(this, anim_caco_magatt, 4, caco_fast5); ai_face(this); }
-void caco_fast3(entity this) { set_animofs(this, anim_caco_magatt, 3, caco_fast4); ai_face(this); }
-void caco_fast2(entity this) { set_animofs(this, anim_caco_magatt, 2, caco_fast3); ai_face(this); }
-void caco_fast1(entity this) { set_animofs(this, anim_caco_magatt, 1, caco_fast2); ai_face(this); Caco_StartFast(this); }
-
-void caco_pain4(entity this) { set_animofs(this, anim_caco_pain, 4, caco_run1); }
-void caco_pain3(entity this) { set_animofs(this, anim_caco_pain, 3, caco_pain4); }
-void caco_pain2(entity this) { set_animofs(this, anim_caco_pain, 2, caco_pain3); }
-void caco_pain1(entity this) { set_animofs(this, anim_caco_pain, 1, caco_pain2); }
-
-void caco_death8(entity this)
+void caco_walk1(entity this)
 {
-	set_animofs(this, anim_caco_death, 8, caco_death8);
-	CorpseThink(this);
+	monster_animate(this, anim_caco_hover, 8, caco_walk1, caco_walk1);
+
+	ai_walk(this, 8);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: Caco_idle_sound(this); break;
+	}
 }
-void caco_death7(entity this) { set_animofs(this, anim_caco_death, 7, caco_death8); }
-void caco_death6(entity this) { set_animofs(this, anim_caco_death, 6, caco_death7); }
-void caco_death5(entity this) { set_animofs(this, anim_caco_death, 5, caco_death6); }
-void caco_death4(entity this) { set_animofs(this, anim_caco_death, 4, caco_death5); }
-void caco_death3(entity this) { set_animofs(this, anim_caco_death, 3, caco_death4); }
-void caco_death2(entity this) { set_animofs(this, anim_caco_death, 2, caco_death3); }
+
+void caco_side1(entity this)
+{
+	monster_animate(this, anim_caco_hover, 8, caco_side1, caco_side1);
+
+	ai_run(this, 8);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: Caco_idle_sound(this); break;
+	}
+}
+
+void caco_run1(entity this)
+{
+	monster_animate(this, anim_caco_fly, 14, caco_run1, caco_run1);
+
+	ai_run(this, 16);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: Caco_idle_sound(this); break;
+	}
+}
+
+void caco_fast1(entity this)
+{
+	monster_animate(this, anim_caco_magatt, 10, caco_fast1, caco_run1);
+
+	ai_face(this);
+
+	switch(this.walkframe + 1)
+	{
+		case 1: Caco_StartFast(this); break;
+		case 10: this.attack_finished = time + 2; CacodemonAttackFinished(this); break;
+	}
+}
+
+void caco_pain1(entity this)
+{
+	monster_animate(this, anim_caco_pain, 4, caco_pain1, caco_run1);
+}
+
 void caco_death1(entity this)
 {
-	set_animofs(this, anim_caco_death, 1, caco_death2);
-	set_movetype(this, MOVETYPE_TOSS);
-	this.velocity_x = -200 + 400*random();
-	this.velocity_y = -200 + 400*random();
-	this.velocity_z = 100 + 100*random();
-	UNSET_ONGROUND(this);
-	_sound(this, CH_VOICE, "cacodemon/death.wav", 1, ATTN_NORM);
-	this.solid = SOLID_NOT;
+	monster_animate(this, anim_caco_death, 8, caco_death1, CorpseThink);
+
+	switch(this.walkframe + 1)
+	{
+		case 1:
+		{
+			set_movetype(this, MOVETYPE_TOSS);
+			this.velocity_x = -200 + 400*random();
+			this.velocity_y = -200 + 400*random();
+			this.velocity_z = 100 + 100*random();
+			UNSET_ONGROUND(this);
+			_sound(this, CH_VOICE, "cacodemon/death.wav", 1, ATTN_NORM);
+			break;
+		}
+	}
 }
 
 void caco_die(entity this, entity inflictor, entity attacker, int deathtype)
@@ -294,6 +291,7 @@ void caco_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
+	this.solid = SOLID_NOT;
 	caco_death1(this);
 }
 

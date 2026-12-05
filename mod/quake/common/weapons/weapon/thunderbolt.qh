@@ -11,7 +11,7 @@ CLASS(Thunderbolt, Weapon)
 /* crosshair */ ATTRIB(Thunderbolt, w_crosshair_color, vector, '1 1 1');
 /* wepimg    */ ATTRIB(Thunderbolt, model2, string, "light");
 /* refname   */ ATTRIB(Thunderbolt, netname, string, "lightning");
-/* wepname   */ ATTRIB(Thunderbolt, m_name, string, _("Thunderbolt"));
+/* wepname   */ ATTRIB(Thunderbolt, m_name, string, TR("Thunderbolt"));
 /* Xonotic   */ ATTRIB(Thunderbolt, m_deprecated_netname, string, "arc");
 
 ENDCLASS(Thunderbolt)

@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_MANCUBUS,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was devoured by a Mancubus"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_MANCUBUS,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was devoured by a Mancubus"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_MANCUBUS,                1,  NULL,           INFO_DEATH_SELF_MON_MANCUBUS,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_MANCUBUS,            DEATH_SELF_MON_MANCUBUS,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Mancubus, Monster)
     ATTRIB(Mancubus, m_model, Model, MDL_MON_MANCUBUS);
 #endif
     ATTRIB(Mancubus, netname, string, "mancubus");
-    ATTRIB(Mancubus, m_name, string, _("Mancubus"));
+    ATTRIB(Mancubus, m_name, string, TR("Mancubus"));
 ENDCLASS(Mancubus)
 
 REGISTER_MONSTER(MANCUBUS, NEW(Mancubus));

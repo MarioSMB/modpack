@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_MACE_OGRE,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was smashed by a Mace Ogre"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_MACE_OGRE,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was smashed by a Mace Ogre"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_MACE_OGRE,                1,  NULL,           INFO_DEATH_SELF_MON_MACE_OGRE,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_MACE_OGRE,            DEATH_SELF_MON_MACE_OGRE,            DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(MaceOgre, Monster)
     ATTRIB(MaceOgre, m_model, Model, MDL_MON_MACE_OGRE);
 #endif
     ATTRIB(MaceOgre, netname, string, "hogremac");
-    ATTRIB(MaceOgre, m_name, string, _("Mace Ogre"));
+    ATTRIB(MaceOgre, m_name, string, TR("Mace Ogre"));
 ENDCLASS(MaceOgre)
 
 REGISTER_MONSTER(MACE_OGRE, NEW(MaceOgre));

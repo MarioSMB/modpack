@@ -15,7 +15,7 @@ CLASS(Staff, Weapon)
 /* crosshair */ ATTRIB(Staff, w_crosshair_color, vector, '0.25 1 0.25');
 /* wepimg    */ ATTRIB(Staff, model2, string, "staff");
 /* refname   */ ATTRIB(Staff, netname, string, "staff");
-/* wepname   */ ATTRIB(Staff, m_name, string, _("Spire of Conflux"));
+/* wepname   */ ATTRIB(Staff, m_name, string, TR("Spire of Conflux"));
 
 ENDCLASS(Staff)
 REGISTER_WEAPON(STAFF, NEW(Staff));

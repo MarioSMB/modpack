@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_SKULLWIZARD,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was blown apart by a Skull Wizard"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_SKULLWIZARD,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was blown apart by a Skull Wizard"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_SKULLWIZARD,               1,  NULL,           INFO_DEATH_SELF_MON_SKULLWIZARD,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_SKULLWIZARD,           DEATH_SELF_MON_SKULLWIZARD,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(SkullWizard, Monster)
     ATTRIB(SkullWizard, m_model, Model, MDL_MON_SKULLWIZARD);
 #endif
     ATTRIB(SkullWizard, netname, string, "skullwiz");
-    ATTRIB(SkullWizard, m_name, string, _("Skull Wizard"));
+    ATTRIB(SkullWizard, m_name, string, TR("Skull Wizard"));
 ENDCLASS(SkullWizard)
 
 REGISTER_MONSTER(SKULLWIZARD, NEW(SkullWizard));

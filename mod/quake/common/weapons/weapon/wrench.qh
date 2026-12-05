@@ -11,7 +11,7 @@ CLASS(Wrench, Weapon)
 /* crosshair */ ATTRIB(Wrench, w_crosshair_color, vector, '0.72 0.25 0.05');
 /* wepimg    */ ATTRIB(Wrench, model2, string, "wrench");
 /* refname   */ ATTRIB(Wrench, netname, string, "wrench");
-/* wepname   */ ATTRIB(Wrench, m_name, string, _("Wrench"));
+/* wepname   */ ATTRIB(Wrench, m_name, string, TR("Wrench"));
 /* framerate */ ATTRIB(Wrench, m_delta, float, 0.05);
 
 ENDCLASS(Wrench)

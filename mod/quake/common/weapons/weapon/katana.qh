@@ -15,7 +15,7 @@ CLASS(Katana, Weapon)
 /* crosshair */ ATTRIB(Katana, w_crosshair_color, vector, '0.25 1 0.25');
 /* wepimg    */ ATTRIB(Katana, model2, string, "katana");
 /* refname   */ ATTRIB(Katana, netname, string, "katana");
-/* wepname   */ ATTRIB(Katana, m_name, string, _("Katana"));
+/* wepname   */ ATTRIB(Katana, m_name, string, TR("Katana"));
 
 ENDCLASS(Katana)
 REGISTER_WEAPON(KATANA, NEW(Katana));

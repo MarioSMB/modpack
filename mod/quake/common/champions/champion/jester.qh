@@ -169,7 +169,3 @@ REGISTER_CHAMPION(Jester, NEW(Jester));
 #ifdef CSQC
 #undef JESTER_STATS
 #endif
-
-#ifdef SVQC
-.bool jester_cannon;
-#endif

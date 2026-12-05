@@ -169,29 +169,16 @@ void demon_melee(entity this, float side)
 		antilag_restore_all(this);
 }
 
-void demon_melee15(entity this) { set_animofs(this, anim_demon_attacka, 15, player_run); }
-void demon_melee14(entity this) { set_animofs(this, anim_demon_attacka, 14, demon_melee15); }
-void demon_melee13(entity this) { set_animofs(this, anim_demon_attacka, 13, demon_melee14); }
-void demon_melee12(entity this) { set_animofs(this, anim_demon_attacka, 12, demon_melee13); }
-void demon_melee11(entity this)
+void demon_melee1(entity this)
 {
-	set_animofs(this, anim_demon_attacka, 11, demon_melee12);
-	demon_melee(this, -200);
+	monster_animate(this, anim_demon_attacka, 15, demon_melee1, player_run);
+
+	switch(this.walkframe + 1)
+	{
+		case 5: demon_melee(this, 200); break;
+		case 11: demon_melee(this, -200); break;
+	}
 }
-void demon_melee10(entity this) { set_animofs(this, anim_demon_attacka, 10, demon_melee11); }
-void demon_melee9(entity this) { set_animofs(this, anim_demon_attacka, 9, demon_melee10); }
-void demon_melee8(entity this) { set_animofs(this, anim_demon_attacka, 8, demon_melee9); }
-void demon_melee7(entity this) { set_animofs(this, anim_demon_attacka, 7, demon_melee8); }
-void demon_melee6(entity this) { set_animofs(this, anim_demon_attacka, 6, demon_melee7); }
-void demon_melee5(entity this)
-{
-	set_animofs(this, anim_demon_attacka, 5, demon_melee6);
-	demon_melee(this, 200);
-}
-void demon_melee4(entity this) { set_animofs(this, anim_demon_attacka, 4, demon_melee5); }
-void demon_melee3(entity this) { set_animofs(this, anim_demon_attacka, 3, demon_melee4); }
-void demon_melee2(entity this) { set_animofs(this, anim_demon_attacka, 2, demon_melee3); }
-void demon_melee1(entity this) { set_animofs(this, anim_demon_attacka, 1, demon_melee2); }
 
 METHOD(Demon, m_activate, void(Champions this, entity actor))
 {
@@ -257,15 +244,15 @@ METHOD(Demon, m_touch, void(Champions this, entity actor, entity toucher))
 METHOD(Demon, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Demon_Death, ATTN_NORM);
-	actor.demon_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Demon, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.demon_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Demon_Land, ATTN_NORM);
-	actor.demon_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

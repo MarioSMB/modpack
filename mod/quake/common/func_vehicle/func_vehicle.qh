@@ -1,0 +1,35 @@
+#pragma once
+
+#ifdef SVQC
+.string vehicle_targetname; // func_vehicle_spawner: targetname given to the vehicles it makes, so they can be killtargeted
+// TODO: ackerman based steering? with different distances depending on max speed?
+
+.entity frontright, frontleft, backright, backleft;
+.entity gun, driver;
+
+.float max_forward_speed;
+.float max_reverse_speed;
+.float max_roll_speed;
+
+.float accelerate_forward;
+.float accelerate_reverse;
+.float accelerate_roll;
+
+.float max_turn;
+.float turn_speed;
+
+.vector autolevel_force;
+.vector autolevel_maxangle;
+
+void Spin_Tires(entity this);
+
+vector Car_SpringyOrigin(entity this);
+
+void Car_CheckAttach(entity this);
+
+void Car_AttachToVehicle(entity ply, entity car);
+
+void TryUpdateVehicle(entity this, float dt);
+
+void StartFuncVehicle(entity this);
+#endif

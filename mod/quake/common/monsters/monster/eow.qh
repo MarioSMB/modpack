@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_EOW,                     1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was turned into monster food by the Eater of Worlds"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_EOW,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was turned into monster food by the Eater of Worlds"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_EOW,                1,  NULL,           INFO_DEATH_SELF_MON_EOW,               CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_EOW,            DEATH_SELF_MON_EOW,            DEATH_MURDER_MONSTER,           "monster")
 

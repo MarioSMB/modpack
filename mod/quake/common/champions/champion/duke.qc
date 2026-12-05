@@ -41,15 +41,15 @@ METHOD(Duke, m_playerspawn, void(Champions this, entity actor))
 METHOD(Duke, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Duke_Death2, ATTN_NORM);
-	actor.duke_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Duke, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.duke_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.duke_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 

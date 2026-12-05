@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_ARMAGON,                  1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 outgunned by Armagon"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_ARMAGON,                  1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 outgunned by Armagon"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_ARMAGON,             1,  NULL,           INFO_DEATH_SELF_MON_ARMAGON,            CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_ARMAGON,         DEATH_SELF_MON_ARMAGON,         DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(Armagon, Monster)
     ATTRIB(Armagon, m_model, Model, MDL_MON_ARMAGON);
 #endif
     ATTRIB(Armagon, netname, string, "armagon");
-    ATTRIB(Armagon, m_name, string, _("Armagon"));
-    ATTRIB(Armagon, m_description, string, _("Biomechanical monstrosity"));
+    ATTRIB(Armagon, m_name, string, TR("Armagon"));
+    ATTRIB(Armagon, m_description, string, TR("Biomechanical monstrosity"));
     ATTRIB(Armagon, m_color, vector, '0.71 0.25 0.05');
 ENDCLASS(Armagon)
 

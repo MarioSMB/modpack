@@ -207,15 +207,15 @@ METHOD(Caleb, m_playerthink, void(Champions this, entity actor))
 METHOD(Caleb, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Caleb_Play7, ATTN_NORM);
-	actor.caleb_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Caleb, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.caleb_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	stopsound(actor, CH_PLAYER_SINGLE);
-	actor.caleb_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 

@@ -15,7 +15,7 @@ CLASS(Piano, Weapon)
 /* crosshair */ ATTRIB(Piano, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(Piano, model2, string, "piano");
 /* refname   */ ATTRIB(Piano, netname, string, "piano");
-/* wepname   */ ATTRIB(Piano, m_name, string, _("Piano"));
+/* wepname   */ ATTRIB(Piano, m_name, string, TR("Piano"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Piano, m_musicnote, Sound, SND_PIANO_MUSICNOTE);
 #endif

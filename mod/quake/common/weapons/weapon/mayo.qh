@@ -15,7 +15,7 @@ CLASS(Mayo, Weapon)
 /* crosshair */ ATTRIB(Mayo, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(Mayo, model2, string, "mayo");
 /* refname   */ ATTRIB(Mayo, netname, string, "mayo");
-/* wepname   */ ATTRIB(Mayo, m_name, string, _("Jar O' Mayo"));
+/* wepname   */ ATTRIB(Mayo, m_name, string, TR("Jar O' Mayo"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Mayo, m_musicnote, Sound, SND_MAYO_MUSICNOTE);
 #endif

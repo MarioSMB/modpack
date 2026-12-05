@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_BRAIN,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was chopped up by Brain of Cthulhu"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_BRAIN,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was chopped up by Brain of Cthulhu"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_BRAIN,               1,  NULL,           INFO_DEATH_SELF_MON_BRAIN,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_BRAIN,           DEATH_SELF_MON_BRAIN,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Brain, Monster)
     ATTRIB(Brain, m_model, Model, MDL_MON_BRAIN);
 #endif
     ATTRIB(Brain, netname, string, "brain");
-    ATTRIB(Brain, m_name, string, _("Brain of Cthulhu"));
+    ATTRIB(Brain, m_name, string, TR("Brain of Cthulhu"));
     ATTRIB(Brain, m_color, vector, '0.81 0.16 0.08');
 ENDCLASS(Brain)
 

@@ -11,7 +11,7 @@ CLASS(LooseCannon, Weapon)
 /* crosshair */ ATTRIB(LooseCannon, w_crosshair_color, vector, '1 1 0.5');
 /* wepimg    */ ATTRIB(LooseCannon, model2, string, "loosecannon");
 /* refname   */ ATTRIB(LooseCannon, netname, string, "loosecannon");
-/* wepname   */ ATTRIB(LooseCannon, m_name, string, _("Loose Cannon"));
+/* wepname   */ ATTRIB(LooseCannon, m_name, string, TR("Loose Cannon"));
 /* framerate */ ATTRIB(LooseCannon, m_delta, float, 0.025);
 
 ENDCLASS(LooseCannon)

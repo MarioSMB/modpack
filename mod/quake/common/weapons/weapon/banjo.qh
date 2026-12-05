@@ -17,7 +17,7 @@ CLASS(Banjo, Weapon)
 /* crosshair */ ATTRIB(Banjo, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(Banjo, model2, string, "banjo");
 /* refname   */ ATTRIB(Banjo, netname, string, "banjo");
-/* wepname   */ ATTRIB(Banjo, m_name, string, _("Banjo"));
+/* wepname   */ ATTRIB(Banjo, m_name, string, TR("Banjo"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Banjo, m_musicnote, Sound, SND_BANJO_MUSICNOTE);
 #endif

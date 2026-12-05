@@ -121,7 +121,7 @@ vector mcslime_randompos(entity this)
 	return trace_endpos;
 }
 
-void slime_vanish(entity this)
+void mcslime_deadsplit(entity this)
 {
 	if(this.slime_size > 0 && this.slime_size < 3)
 	{
@@ -131,48 +131,10 @@ void slime_vanish(entity this)
 		if(random() < 0.5)
 			mcslime_split(this, mcslime_randompos(this));
 	}
-
-	Send_Effect(EFFECT_SMOKE_RING, this.origin, '0 0 80', 1);
-	delete(this);
 }
-
-void slime_die7(entity this) { set_anim(this, anim_slime, slime_vanish); this.nextthink = time + 0.7; this.angles_z = 90; }
-void slime_die6(entity this) { set_anim(this, anim_slime, slime_die7); this.angles_z = 90; }
-void slime_die5(entity this) { set_anim(this, anim_slime, slime_die6); this.angles_z = 75; }
-void slime_die4(entity this) { set_anim(this, anim_slime, slime_die5); this.angles_z = 60; }
-void slime_die3(entity this) { set_anim(this, anim_slime, slime_die4); this.angles_z = 45; }
-void slime_die2(entity this) { set_anim(this, anim_slime, slime_die3); this.angles_z = 30; }
-void slime_die1(entity this) { set_anim(this, anim_slime, slime_die2); this.solid = SOLID_NOT; this.angles_z = 15; }
 
 void mcslime_die(entity this, entity inflictor, entity attacker, int deathtype)
 {
-	if(this.slime_size >= 3)
-	{
-		float r = random();
-		if(r < 0.2)
-			_sound(this, CH_VOICE, "slime/small1.wav", 1, ATTN_NORM);
-		else if(r < 0.4)
-			_sound(this, CH_VOICE, "slime/small2.wav", 1, ATTN_NORM);
-		else if(r < 0.6)
-			_sound(this, CH_VOICE, "slime/small3.wav", 1, ATTN_NORM);
-		else if(r < 0.8)
-			_sound(this, CH_VOICE, "slime/small4.wav", 1, ATTN_NORM);
-		else
-			_sound(this, CH_VOICE, "slime/small5.wav", 1, ATTN_NORM);
-	}
-	else
-	{
-		float r = random();
-		if(r < 0.25)
-			_sound(this, CH_VOICE, "slime/big1.wav", 1, ATTN_NORM);
-		else if(r < 0.5)
-			_sound(this, CH_VOICE, "slime/big2.wav", 1, ATTN_NORM);
-		else if(r < 0.75)
-			_sound(this, CH_VOICE, "slime/big3.wav", 1, ATTN_NORM);
-		else
-			_sound(this, CH_VOICE, "slime/big4.wav", 1, ATTN_NORM);
-	}
-
 	int killed_type = Death_SpecialType(this, inflictor, attacker, deathtype);
 	// ensure it gets gibbed by non-player sources (TODO?)
 	switch(deathtype)
@@ -201,9 +163,35 @@ void mcslime_die(entity this, entity inflictor, entity attacker, int deathtype)
 		default: Death_SpecialHandle(this, attacker, killed_type); return;
 	}
 
-	this.colormod = '1 0.6 0.6';
-	this.angles_z = 0;
-	slime_die1(this);
+	if(this.slime_size >= 3)
+	{
+		float r = random();
+		if(r < 0.2)
+			_sound(this, CH_VOICE, "slime/small1.wav", 1, ATTN_NORM);
+		else if(r < 0.4)
+			_sound(this, CH_VOICE, "slime/small2.wav", 1, ATTN_NORM);
+		else if(r < 0.6)
+			_sound(this, CH_VOICE, "slime/small3.wav", 1, ATTN_NORM);
+		else if(r < 0.8)
+			_sound(this, CH_VOICE, "slime/small4.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_VOICE, "slime/small5.wav", 1, ATTN_NORM);
+	}
+	else
+	{
+		float r = random();
+		if(r < 0.25)
+			_sound(this, CH_VOICE, "slime/big1.wav", 1, ATTN_NORM);
+		else if(r < 0.5)
+			_sound(this, CH_VOICE, "slime/big2.wav", 1, ATTN_NORM);
+		else if(r < 0.75)
+			_sound(this, CH_VOICE, "slime/big3.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_VOICE, "slime/big4.wav", 1, ATTN_NORM);
+	}
+
+	this.solid = SOLID_NOT;
+	mcmonster_die(this, mcslime_deadsplit);
 }
 
 void mcslime_touch(entity this, entity toucher)

@@ -15,7 +15,7 @@ CLASS(NorthPole, Weapon)
 /* crosshair */ ATTRIB(NorthPole, w_crosshair_color, vector, '0 0.85 1');
 /* wepimg    */ ATTRIB(NorthPole, model2, string, "northpole");
 /* refname   */ ATTRIB(NorthPole, netname, string, "northpole");
-/* wepname   */ ATTRIB(NorthPole, m_name, string, _("North Pole"));
+/* wepname   */ ATTRIB(NorthPole, m_name, string, TR("North Pole"));
 
 ENDCLASS(NorthPole)
 REGISTER_WEAPON(NORTHPOLE, NEW(NorthPole));

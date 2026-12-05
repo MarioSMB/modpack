@@ -80,15 +80,15 @@ METHOD(Mermaid, m_playerthink, void(Champions this, entity actor))
 METHOD(Mermaid, m_cannon_launch, void(Champions this, entity actor, entity cannon))
 {
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Mermaid_WaterDeath, ATTN_NORM);
-	actor.mermaid_cannon = true;
+	actor.cannon_fired = true;
 }
 
 METHOD(Mermaid, m_cannon_land, bool(Champions this, entity actor))
 {
-	if(!actor.mermaid_cannon)
+	if(!actor.cannon_fired)
 		return false;
 	player_sound(actor, CH_PLAYER_SINGLE, SND_Mermaid_Fall, ATTN_NORM);
-	actor.mermaid_cannon = false;
+	actor.cannon_fired = false;
 	return false;
 }
 #endif

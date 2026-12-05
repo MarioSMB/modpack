@@ -11,7 +11,7 @@ CLASS(Hammer, Weapon)
 /* crosshair */ ATTRIB(Hammer, w_crosshair_color, vector, '1 0.75 1');
 /* wepimg    */ ATTRIB(Hammer, model2, string, "hammer");
 /* refname   */ ATTRIB(Hammer, netname, string, "hammer");
-/* wepname   */ ATTRIB(Hammer, m_name, string, _("Hammer"));
+/* wepname   */ ATTRIB(Hammer, m_name, string, TR("Hammer"));
 /* framerate */ ATTRIB(Hammer, m_delta, float, 0.05);
 
 ENDCLASS(Hammer)

@@ -119,7 +119,3 @@ REGISTER_CHAMPION(BigJohn, NEW(BigJohn));
 #ifdef CSQC
 #undef BIGJOHN_STATS
 #endif
-
-#ifdef SVQC
-.bool bigjohn_cannon;
-#endif

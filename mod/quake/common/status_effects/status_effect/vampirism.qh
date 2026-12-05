@@ -2,7 +2,7 @@
 
 CLASS(Vampirism, Powerups)
     ATTRIB(Vampirism, netname, string, "vampirism");
-    ATTRIB(Vampirism, m_name, string, _("Vampirism"));
+    ATTRIB(Vampirism, m_name, string, TR("Vampirism"));
     ATTRIB(Vampirism, m_color, vector, '0.95 0.2 0');
     ATTRIB(Vampirism, m_icon, string, "sb_vamp");
 ENDCLASS(Vampirism)

@@ -235,23 +235,19 @@ void edie_stand1(entity this)
 	}
 }
 
-void edie_walk1(entity this);
-void edie_walk16(entity this) { set_animofs(this, anim_edie_run, 16, edie_walk1); ai_walk(this, 16); }
-void edie_walk15(entity this) { set_animofs(this, anim_edie_run, 15, edie_walk16); ai_walk(this, 4); }
-void edie_walk14(entity this) { set_animofs(this, anim_edie_run, 14, edie_walk15); ai_walk(this, 8); }
-void edie_walk13(entity this) { set_animofs(this, anim_edie_run, 13, edie_walk14); ai_walk(this, 4); }
-void edie_walk12(entity this) { set_animofs(this, anim_edie_run, 12, edie_walk13); ai_walk(this, 2); }
-void edie_walk11(entity this) { set_animofs(this, anim_edie_run, 11, edie_walk12); ai_walk(this, 1); }
-void edie_walk10(entity this) { set_animofs(this, anim_edie_run, 10, edie_walk11); ai_walk(this, 16); monster_footstep(this, false); }
-void edie_walk9(entity this) { set_animofs(this, anim_edie_run, 9, edie_walk10); ai_walk(this, 20); }
-void edie_walk8(entity this) { set_animofs(this, anim_edie_run, 8, edie_walk9); ai_walk(this, 16); }
-void edie_walk7(entity this) { set_animofs(this, anim_edie_run, 7, edie_walk8); ai_walk(this, 4); }
-void edie_walk6(entity this) { set_animofs(this, anim_edie_run, 6, edie_walk7); ai_walk(this, 8); }
-void edie_walk5(entity this) { set_animofs(this, anim_edie_run, 5, edie_walk6); ai_walk(this, 4); }
-void edie_walk4(entity this) { set_animofs(this, anim_edie_run, 4, edie_walk5); ai_walk(this, 2); }
-void edie_walk3(entity this) { set_animofs(this, anim_edie_run, 3, edie_walk4); ai_walk(this, 1); }
-void edie_walk2(entity this) { set_animofs(this, anim_edie_run, 2, edie_walk3); ai_walk(this, 16); monster_footstep(this, false); }
-void edie_walk1(entity this) { set_animofs(this, anim_edie_run, 1, edie_walk2); ai_walk(this, 20); }
+void edie_walk1(entity this)
+{
+	monster_animate(this, anim_blister_stand, 16, edie_walk1, edie_walk1);
+
+	float mspeed = 20;
+	switch(this.walkframe + 1)
+	{
+		case 2:
+		case 10: monster_footstep(this, false); break;
+	}
+
+	ai_walk(this, mspeed);
+}
 
 void ai_edie_run_firing(entity this, float dist, float frm)
 {
@@ -633,7 +629,7 @@ float EdieCheckAttack(entity this)
 
 	traceline(spot1, spot2, false, this);
 
-	if(trace_ent != targ)
+	if(trace_ent != targ && trace_ent.owner.driving != targ)
 		return false;		// don't have a clear shot
 			
 	if(trace_inopen && trace_inwater)

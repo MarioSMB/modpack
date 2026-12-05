@@ -2,6 +2,14 @@
 
 #include "stats.qh"
 
+// on the server side, a translated string will do nothing but fill up global slots
+// so a macro is provided to only apply the translation marker on the client side
+#ifdef CSQC
+    #define TR(s) _(s)
+#else
+    #define TR(s) s
+#endif
+
 // hack needed for xonotic references (helps reduce code duplication!)
 #define PHYS_INVEHICLE(s) 					false
 

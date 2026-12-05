@@ -900,7 +900,7 @@ bool ArmagonCheckAttack(entity this)
 
 	traceline (spot1, spot2, false, this);
 
-	if((trace_ent != targ) && (!this.charmed))
+	if((trace_ent != targ) && (!this.charmed) && trace_ent.owner.driving != targ)
 		return false;     // don't have a clear shot
 
 	if(trace_inopen && trace_inwater)

@@ -108,7 +108,3 @@ REGISTER_CHAMPION(Bean, NEW(Bean));
 #ifdef CSQC
 #undef BEAN_STATS
 #endif
-
-#ifdef SVQC
-.bool bean_cannon;
-#endif

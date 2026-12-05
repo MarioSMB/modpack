@@ -13,7 +13,7 @@ CLASS(V1LaserWall, Turret)
 /* head_model */ ATTRIB(V1LaserWall, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(V1LaserWall, netname, string, "laserwall");
-/* fullname   */ ATTRIB(V1LaserWall, m_name, string, _("Laser Wall"));
+/* fullname   */ ATTRIB(V1LaserWall, m_name, string, TR("Laser Wall"));
 /* description*/ ATTRIB(V1LaserWall, m_description, string, "Wall of lasers that electrocute enemies passing through");
 #ifdef GAMEQC
 /* number     */ ATTRIB(V1LaserWall, impulse, int, 0);
@@ -40,7 +40,7 @@ CLASS(V1Robot, Turret)
 /* head_model */ ATTRIB(V1Robot, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(V1Robot, netname, string, "robot");
-/* fullname   */ ATTRIB(V1Robot, m_name, string, _("Robot"));
+/* fullname   */ ATTRIB(V1Robot, m_name, string, TR("Robot"));
 /* description*/ ATTRIB(V1Robot, m_description, string, "Rapidly fires powerful bullets at ground-based targets");
 #ifdef GAMEQC
 /* number     */ ATTRIB(V1Robot, impulse, int, 1);
@@ -98,7 +98,7 @@ CLASS(V1Rail, Turret)
 /* head_model */ ATTRIB(V1Rail, head_model, string, "progs/tur_rail.mdl");
 #endif
 /* netname    */ ATTRIB(V1Rail, netname, string, "rail");
-/* fullname   */ ATTRIB(V1Rail, m_name, string, _("Rail"));
+/* fullname   */ ATTRIB(V1Rail, m_name, string, TR("Rail"));
 /* description*/ ATTRIB(V1Rail, m_description, string, "Vaporizes targets within range with a piercing rail shot");
 #ifdef GAMEQC
 /* number     */ ATTRIB(V1Rail, impulse, int, 2);

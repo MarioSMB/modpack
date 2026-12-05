@@ -20,7 +20,7 @@ CLASS(Chimes, Weapon)
 /* crosshair */ ATTRIB(Chimes, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(Chimes, model2, string, "chimes");
 /* refname   */ ATTRIB(Chimes, netname, string, "chimes");
-/* wepname   */ ATTRIB(Chimes, m_name, string, _("Chimes"));
+/* wepname   */ ATTRIB(Chimes, m_name, string, TR("Chimes"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Chimes, m_musicnote, Sound, SND_CHIMES_MUSICNOTE);
 #endif

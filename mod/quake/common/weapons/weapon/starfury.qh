@@ -21,7 +21,7 @@ CLASS(Starfury, Weapon)
 /* crosshair */ ATTRIB(Starfury, w_crosshair_color, vector, '1 1 0');
 /* wepimg    */ ATTRIB(Starfury, model2, string, "starfury");
 /* refname   */ ATTRIB(Starfury, netname, string, "starfury");
-/* wepname   */ ATTRIB(Starfury, m_name, string, _("Starfury"));
+/* wepname   */ ATTRIB(Starfury, m_name, string, TR("Starfury"));
 /* parry anim*/ ATTRIB(Starfury, m_parryframe, int, 4);
 
 ENDCLASS(Starfury)

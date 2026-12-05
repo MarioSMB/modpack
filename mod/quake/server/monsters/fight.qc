@@ -53,7 +53,7 @@ bool CheckAttack(entity this)
 
 	traceline(spot1, spot2, MOVE_NORMAL, this);
 
-	if(trace_ent != targ && !this.charmed) // hipnotic
+	if(trace_ent != targ && trace_ent.owner.driving != targ && !this.charmed) // hipnotic
 		return false;		// don't have a clear shot
 			
 	if(trace_inopen && trace_inwater)

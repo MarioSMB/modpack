@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_WITHER,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was blasted by the Wither"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_WITHER,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was blasted by the Wither"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_WITHER,               1,  NULL,           INFO_DEATH_SELF_MON_WITHER,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_WITHER,           DEATH_SELF_MON_WITHER,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Wither, Monster)
     ATTRIB(Wither, m_model, Model, MDL_MON_WITHER);
 #endif
     ATTRIB(Wither, netname, string, "wither");
-    ATTRIB(Wither, m_name, string, _("Wither"));
+    ATTRIB(Wither, m_name, string, TR("Wither"));
     ATTRIB(Wither, m_color, vector, '1 0 1');
 ENDCLASS(Wither)
 

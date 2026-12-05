@@ -1,0 +1,12 @@
+#pragma once
+
+#ifdef SVQC
+const int PHYS_TEMPLATE = 8;
+
+void TeleportPhysObject(entity obj, vector org, vector rot, float keep_velocity);
+void StartPhysObject(entity this);
+void Phys_MakeTemplate(entity tmpl);
+void Phys_CopyPart(entity from, entity to);
+entity Phys_CloneParts(entity e, entity obj);
+entity Phys_SpawnFromTemplate(entity tmpl, vector org, vector ang);
+#endif

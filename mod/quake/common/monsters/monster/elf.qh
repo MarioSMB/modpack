@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_ELF,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was magically broken by an Elf"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_ELF,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was magically broken by an Elf"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_ELF,               1,  NULL,           INFO_DEATH_SELF_MON_ELF,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_ELF,           DEATH_SELF_MON_ELF,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Elf, Monster)
     ATTRIB(Elf, m_model, Model, MDL_MON_ELF);
 #endif
     ATTRIB(Elf, netname, string, "elf");
-    ATTRIB(Elf, m_name, string, _("Elf"));
+    ATTRIB(Elf, m_name, string, TR("Elf"));
 ENDCLASS(Elf)
 
 REGISTER_MONSTER(ELF, NEW(Elf));

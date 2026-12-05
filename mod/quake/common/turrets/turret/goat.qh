@@ -29,7 +29,7 @@ CLASS(GoatJumpingCastle, Turret)
 /* head_model */ ATTRIB(GoatJumpingCastle, head_model, string, "");
 #endif
 /* netname    */ ATTRIB(GoatJumpingCastle, netname, string, "jumpingcastle");
-/* fullname   */ ATTRIB(GoatJumpingCastle, m_name, string, _("Jumping Castle"));
+/* fullname   */ ATTRIB(GoatJumpingCastle, m_name, string, TR("Jumping Castle"));
 /* description*/ ATTRIB(GoatJumpingCastle, m_description, string, GOAT);
 #ifdef GAMEQC
 /* number     */ ATTRIB(GoatJumpingCastle, impulse, int, 0);
@@ -55,7 +55,7 @@ CLASS(GoatSwings, Turret)
 /* head_model */ ATTRIB(GoatSwings, head_model, string, "");
 #endif
 /* netname    */ ATTRIB(GoatSwings, netname, string, "swings");
-/* fullname   */ ATTRIB(GoatSwings, m_name, string, _("Swing Set"));
+/* fullname   */ ATTRIB(GoatSwings, m_name, string, TR("Swing Set"));
 /* description*/ ATTRIB(GoatSwings, m_description, string, GOAT);
 #ifdef GAMEQC
 /* number     */ ATTRIB(GoatSwings, impulse, int, 1);

@@ -13,7 +13,7 @@ CLASS(KeylethSwarmer, Turret)
 /* head_model */ ATTRIB(KeylethSwarmer, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(KeylethSwarmer, netname, string, "swarmer");
-/* fullname   */ ATTRIB(KeylethSwarmer, m_name, string, _("Swarmer"));
+/* fullname   */ ATTRIB(KeylethSwarmer, m_name, string, TR("Swarmer"));
 /* description*/ ATTRIB(KeylethSwarmer, m_description, string, "Unleashes a swarm of bees that\nchase targets and deal area damage");
 #ifdef GAMEQC
 /* number     */ ATTRIB(KeylethSwarmer, impulse, int, 0);
@@ -71,7 +71,7 @@ CLASS(KeylethFrog, Turret)
 /* head_model */ ATTRIB(KeylethFrog, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(KeylethFrog, netname, string, "frog");
-/* fullname   */ ATTRIB(KeylethFrog, m_name, string, _("Frog"));
+/* fullname   */ ATTRIB(KeylethFrog, m_name, string, TR("Frog"));
 /* description*/ ATTRIB(KeylethFrog, m_description, string, "Spits on targets, slowing them briefly");
 #ifdef GAMEQC
 /* number     */ ATTRIB(KeylethFrog, impulse, int, 1);
@@ -129,7 +129,7 @@ CLASS(KeylethFlyTrap, Turret)
 /* head_model */ ATTRIB(KeylethFlyTrap, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(KeylethFlyTrap, netname, string, "flytrap");
-/* fullname   */ ATTRIB(KeylethFlyTrap, m_name, string, _("Fly Trap"));
+/* fullname   */ ATTRIB(KeylethFlyTrap, m_name, string, TR("Fly Trap"));
 /* description*/ ATTRIB(KeylethFlyTrap, m_description, string, "Catches nearby projectiles and spits them back");
 #ifdef GAMEQC
 /* number     */ ATTRIB(KeylethFlyTrap, impulse, int, 2);

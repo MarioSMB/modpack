@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_LEGOND,                   1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 lost their duel against Legond"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_LEGOND,                   1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 lost their duel against Legond"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_LEGOND,              1,  NULL,           INFO_DEATH_SELF_MON_LEGOND,             CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_LEGOND,          DEATH_SELF_MON_LEGOND,          DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(Legond, Monster)
     ATTRIB(Legond, m_model, Model, MDL_MON_LEGOND);
 #endif
     ATTRIB(Legond, netname, string, "legond");
-    ATTRIB(Legond, m_name, string, _("Legond"));
-    ATTRIB(Legond, m_description, string, _("The Dark Reaver"));
+    ATTRIB(Legond, m_name, string, TR("Legond"));
+    ATTRIB(Legond, m_description, string, TR("The Dark Reaver"));
 ENDCLASS(Legond)
 
 REGISTER_MONSTER(LEGOND, NEW(Legond));

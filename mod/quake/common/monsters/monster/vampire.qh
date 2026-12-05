@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_VAMPIRE,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1's blood was drained by a Sanguine Evoker"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_VAMPIRE,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1's blood was drained by a Sanguine Evoker"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_VAMPIRE,               1,  NULL,           INFO_DEATH_SELF_MON_VAMPIRE,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_VAMPIRE,           DEATH_SELF_MON_VAMPIRE,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Vampire, Monster)
     ATTRIB(Vampire, m_model, Model, MDL_MON_VAMPIRE);
 #endif
     ATTRIB(Vampire, netname, string, "vampire");
-    ATTRIB(Vampire, m_name, string, _("Sanguine Evoker"));
+    ATTRIB(Vampire, m_name, string, TR("Sanguine Evoker"));
 ENDCLASS(Vampire)
 
 REGISTER_MONSTER(VAMPIRE, NEW(Vampire));

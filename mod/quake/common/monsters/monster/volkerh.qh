@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_VOLKERH,                 1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1's blood was feasted upon by Volkerh"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_VOLKERH,                 1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1's blood was feasted upon by Volkerh"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_VOLKERH,            1,  NULL,           INFO_DEATH_SELF_MON_VOLKERH,           CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_VOLKERH,        DEATH_SELF_MON_VOLKERH,        DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,8 +18,8 @@ CLASS(Volkerh, Monster)
     ATTRIB(Volkerh, m_model, Model, MDL_MON_VOLKERH);
 #endif
     ATTRIB(Volkerh, netname, string, "volkerh");
-    ATTRIB(Volkerh, m_name, string, _("Volkerh"));
-    ATTRIB(Volkerh, m_description, string, _("Ethereal ruler of chaos and dreams"));
+    ATTRIB(Volkerh, m_name, string, TR("Volkerh"));
+    ATTRIB(Volkerh, m_description, string, TR("Ethereal ruler of chaos and dreams"));
     ATTRIB(Volkerh, m_color, vector, '0.6 0.6 0.6');
 ENDCLASS(Volkerh)
 

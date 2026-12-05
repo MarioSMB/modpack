@@ -11,7 +11,7 @@ CLASS(Biogun, Weapon)
 /* crosshair */ ATTRIB(Biogun, w_crosshair_color, vector, '1 0.75 0');
 /* wepimg    */ ATTRIB(Biogun, model2, string, "biogun");
 /* refname   */ ATTRIB(Biogun, netname, string, "biogun");
-/* wepname   */ ATTRIB(Biogun, m_name, string, _("Biogun"));
+/* wepname   */ ATTRIB(Biogun, m_name, string, TR("Biogun"));
 
 ENDCLASS(Biogun)
 REGISTER_WEAPON(BIOGUN, NEW(Biogun));

@@ -13,7 +13,7 @@ CLASS(KeenDopefish, Turret)
 /* head_model */ ATTRIB(KeenDopefish, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(KeenDopefish, netname, string, "dopefish");
-/* fullname   */ ATTRIB(KeenDopefish, m_name, string, _("Dopefish"));
+/* fullname   */ ATTRIB(KeenDopefish, m_name, string, TR("Dopefish"));
 /* description*/ ATTRIB(KeenDopefish, m_description, string, "The Dopefish Lives!");
 #ifdef GAMEQC
 /* number     */ ATTRIB(KeenDopefish, impulse, int, 0);
@@ -71,7 +71,7 @@ CLASS(KeenAlienSniper, Turret)
 /* head_model */ ATTRIB(KeenAlienSniper, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(KeenAlienSniper, netname, string, "aliensniper");
-/* fullname   */ ATTRIB(KeenAlienSniper, m_name, string, _("Alien Sniper"));
+/* fullname   */ ATTRIB(KeenAlienSniper, m_name, string, TR("Alien Sniper"));
 /* description*/ ATTRIB(KeenAlienSniper, m_description, string, "Fires a long range laser bolt");
 #ifdef GAMEQC
 /* number     */ ATTRIB(KeenAlienSniper, impulse, int, 1);
@@ -129,7 +129,7 @@ CLASS(KeenUFO, Turret)
 /* head_model */ ATTRIB(KeenUFO, head_model, string, "null");
 #endif
 /* netname    */ ATTRIB(KeenUFO, netname, string, "ufo");
-/* fullname   */ ATTRIB(KeenUFO, m_name, string, _("UFO"));
+/* fullname   */ ATTRIB(KeenUFO, m_name, string, TR("UFO"));
 /* description*/ ATTRIB(KeenUFO, m_description, string, "Laser beams anything below it");
 #ifdef GAMEQC
 /* number     */ ATTRIB(KeenUFO, impulse, int, 2);

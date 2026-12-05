@@ -168,8 +168,6 @@ REGISTER_CHAMPION(Squire, NEW(Squire));
 #endif
 
 #ifdef SVQC
-.bool squire_cannon;
-
 .float last_rageloss;
 .float last_ragesound;
 #endif

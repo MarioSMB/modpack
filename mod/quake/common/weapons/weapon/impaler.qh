@@ -11,7 +11,7 @@ CLASS(Impaler, Weapon)
 /* crosshair */ ATTRIB(Impaler, w_crosshair_color, vector, '1 0.75 0');
 /* wepimg    */ ATTRIB(Impaler, model2, string, "impaler");
 /* refname   */ ATTRIB(Impaler, netname, string, "impaler");
-/* wepname   */ ATTRIB(Impaler, m_name, string, _("Rocket Powered Impaler"));
+/* wepname   */ ATTRIB(Impaler, m_name, string, TR("Rocket Powered Impaler"));
 
 ENDCLASS(Impaler)
 REGISTER_WEAPON(SPEAR, NEW(Impaler));

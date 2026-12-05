@@ -17,7 +17,7 @@ CLASS(Bongos, Weapon)
 /* crosshair */ ATTRIB(Bongos, w_crosshair_color, vector, '0.909 0.816 0.345');
 /* wepimg    */ ATTRIB(Bongos, model2, string, "bongos");
 /* refname   */ ATTRIB(Bongos, netname, string, "bongos");
-/* wepname   */ ATTRIB(Bongos, m_name, string, _("Bongos"));
+/* wepname   */ ATTRIB(Bongos, m_name, string, TR("Bongos"));
 #ifdef GAMEQC
 /* music     */ ATTRIB(Bongos, m_musicnote, Sound, SND_BONGOS_MUSICNOTE);
 /* pitch     */ ATTRIB(Bongos, m_nopitch, bool, true);

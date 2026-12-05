@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_MAGMACUBE,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was frizzled by a Magma Cube"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_MAGMACUBE,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was frizzled by a Magma Cube"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_MAGMACUBE,               1,  NULL,           INFO_DEATH_SELF_MON_MAGMACUBE,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_MAGMACUBE,           DEATH_SELF_MON_MAGMACUBE,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(MagmaCube, Monster)
     ATTRIB(MagmaCube, m_model, Model, MDL_MON_MAGMACUBE);
 #endif
     ATTRIB(MagmaCube, netname, string, "magmacube");
-    ATTRIB(MagmaCube, m_name, string, _("Magma Cube"));
+    ATTRIB(MagmaCube, m_name, string, TR("Magma Cube"));
 ENDCLASS(MagmaCube)
 
 REGISTER_MONSTER(MAGMACUBE, NEW(MagmaCube));

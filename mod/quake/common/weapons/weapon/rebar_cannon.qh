@@ -15,7 +15,7 @@ CLASS(RebarCannon, Weapon)
 /* crosshair */ ATTRIB(RebarCannon, w_crosshair_color, vector, '0.71 0.25 0.05');
 /* wepimg    */ ATTRIB(RebarCannon, model2, string, "rebar");
 /* refname   */ ATTRIB(RebarCannon, netname, string, "rebar");
-/* wepname   */ ATTRIB(RebarCannon, m_name, string, _("Rebar Cannon"));
+/* wepname   */ ATTRIB(RebarCannon, m_name, string, TR("Rebar Cannon"));
 /* framerate */ ATTRIB(RebarCannon, m_delta, float, 0.05);
 
 ENDCLASS(RebarCannon)

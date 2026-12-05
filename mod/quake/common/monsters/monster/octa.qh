@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_OCTA,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was inked by an Octa"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_OCTA,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was inked by an Octa"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_OCTA,               1,  NULL,           INFO_DEATH_SELF_MON_OCTA,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_OCTA,           DEATH_SELF_MON_OCTA,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Octa, Monster)
     ATTRIB(Octa, m_model, Model, MDL_MON_OCTA);
 #endif
     ATTRIB(Octa, netname, string, "octa");
-    ATTRIB(Octa, m_name, string, _("Octa"));
+    ATTRIB(Octa, m_name, string, TR("Octa"));
 ENDCLASS(Octa)
 
 REGISTER_MONSTER(OCTA, NEW(Octa));

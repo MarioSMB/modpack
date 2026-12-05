@@ -15,7 +15,7 @@ CLASS(Sword, Weapon)
 /* crosshair */ ATTRIB(Sword, w_crosshair_color, vector, '0.25 1 0.25');
 /* wepimg    */ ATTRIB(Sword, model2, string, "sword");
 /* refname   */ ATTRIB(Sword, netname, string, "sword");
-/* wepname   */ ATTRIB(Sword, m_name, string, _("Sword"));
+/* wepname   */ ATTRIB(Sword, m_name, string, TR("Sword"));
 /* parry anim*/ ATTRIB(Sword, m_parryframe, int, 4);
 
 ENDCLASS(Sword)

@@ -2,7 +2,7 @@
 
 #include "../all.qh"
 
-MSG_INFO_NOTIF(DEATH_SELF_MON_PROBE,                    1,  2, 0, "s1 s2", "",        "",                     _("^BG%s%s^K1 was removed from Quakenotic by Probe"), "")
+MSG_INFO_NOTIF(DEATH_SELF_MON_PROBE,                    1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was removed from Quakenotic by Probe"), "")
 MSG_MULTI_NOTIF(DEATH_SELF_MON_PROBE,               1,  NULL,           INFO_DEATH_SELF_MON_PROBE,              CENTER_DEATH_SELF_MONSTER)
 REGISTER_DEATHTYPE(MONSTER_PROBE,           DEATH_SELF_MON_PROBE,           DEATH_MURDER_MONSTER,           "monster")
 
@@ -18,7 +18,7 @@ CLASS(Probe, Monster)
     ATTRIB(Probe, m_model, Model, MDL_MON_PROBE);
 #endif
     ATTRIB(Probe, netname, string, "probe");
-    ATTRIB(Probe, m_name, string, _("Probe"));
+    ATTRIB(Probe, m_name, string, TR("Probe"));
     ATTRIB(Probe, m_color, vector, '0.81 0.16 0.08');
 ENDCLASS(Probe)
 

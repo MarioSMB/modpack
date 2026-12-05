@@ -11,7 +11,7 @@ CLASS(Shadowbeam, Weapon)
 /* crosshair */ ATTRIB(Shadowbeam, w_crosshair_color, vector, '1 0.2 0.5');
 /* wepimg    */ ATTRIB(Shadowbeam, model2, string, "shadowbeam");
 /* refname   */ ATTRIB(Shadowbeam, netname, string, "shadowbeam");
-/* wepname   */ ATTRIB(Shadowbeam, m_name, string, _("Shadowbeam Staff"));
+/* wepname   */ ATTRIB(Shadowbeam, m_name, string, TR("Shadowbeam Staff"));
 
 ENDCLASS(Shadowbeam)
 REGISTER_WEAPON(SHADOWBEAM, NEW(Shadowbeam));
