@@ -36,6 +36,14 @@ MUTATOR_HOOKABLE(PlayerPreThink, EV_PlayerPreThink);
 MUTATOR_HOOKABLE(PlayerPostThink, EV_PlayerPostThink);
 
 /**
+ * Called at the start of ObserverThink for spectators; return true to suppress rejoin & camera controls.
+ */
+#define EV_ObserverThink(i, o) \
+	/** observer */ i(entity, MUTATOR_ARGV_0_entity) \
+	/**/
+MUTATOR_HOOKABLE(ObserverThink, EV_ObserverThink);
+
+/**
  * Called in SV_ParseClientCommand. Return true if the command was handled.
  */
 #define EV_SV_ParseClientCommand(i, o) \

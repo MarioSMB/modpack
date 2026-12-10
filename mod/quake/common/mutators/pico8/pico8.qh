@@ -11,9 +11,9 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, PlayerPhysics)
 	if (!STAT(GAMEBOY_ACTIVE, player))
 		return false;
 
-	// Zero movement wish so WASD/Arrows go to PICO-8 without moving the player
+	// Zero movement wish so WASD/Arrows go to PICO-8 without moving the player or drifting as a spectator
 	player.movement = '0 0 0';
-	// Smoothly damp horizontal velocity while standing on ground
+	// Smoothly damp velocity while grounded or free-flying as an observer
 	if (IS_ONGROUND(player))
 	{
 		float damp = max(0, 1 - dt * 10);
@@ -21,6 +21,12 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, PlayerPhysics)
 		player.velocity_y *= damp;
 		if (fabs(player.velocity_x) < 1) player.velocity_x = 0;
 		if (fabs(player.velocity_y) < 1) player.velocity_y = 0;
+	}
+	else if (player.move_movetype == MOVETYPE_NOCLIP || player.move_movetype == MOVETYPE_FLY)
+	{
+		float damp = max(0, 1 - dt * 10);
+		player.velocity *= damp;
+		if (vlen(player.velocity) < 1) player.velocity = '0 0 0';
 	}
 	return false;
 }
@@ -37,6 +43,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, PlayerJump)
 AUTOCVAR(cl_p8_volume, float, 0.75, "master volume for PICO-8 Game Boy audio (0..1)");
 AUTOCVAR(cl_p8_muted, bool, false, "mute PICO-8 Game Boy audio");
 AUTOCVAR(cl_p8_default_cart, string, "goat", "default PICO-8 cartridge loaded on the Game Boy");
+AUTOCVAR(cl_p8_spectator_pip, bool, false, "display the Game Boy in compact Picture-in-Picture corner mode while spectating");
 
 void p8_audio_init();
 void p8_audio_reset();

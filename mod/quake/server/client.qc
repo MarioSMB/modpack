@@ -1795,6 +1795,8 @@ void player_touch(entity this, entity toucher);
 float autocvar_sv_quake_rejoin_delay = 3;
 void ObserverThink(entity this)
 {
+	if (MUTATOR_CALLHOOK(ObserverThink, this))
+		return;
 	if (this.flags & FL_JUMPRELEASED) {
 		if (PHYS_INPUT_BUTTON_JUMP(this)) {
 			this.flags &= ~FL_JUMPRELEASED;

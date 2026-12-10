@@ -1687,7 +1687,7 @@ void Sbar_Draw()
 
 	if(cursor_active)
 		{} // no special handling
-	if(sb_showscores || STAT(HEALTH) == -666 || (STAT(HEALTH) <= 0 && autocvar_cl_deathscoreboard)) // hacky check to see if we're spectating
+	if(sb_showscores || (!STAT(GAMEBOY_ACTIVE) && (STAT(HEALTH) == -666 || (STAT(HEALTH) <= 0 && autocvar_cl_deathscoreboard)))) // hacky check to see if we're spectating
 	{
 		//Sbar_DrawAlphaPic('0 0 0', "gfx/quake/scorebar", autocvar_sbar_alpha_bg);
 		mySize.y *= 0.5;
