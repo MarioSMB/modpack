@@ -70,6 +70,8 @@ void CSQC_Init(float apilevel, string enginename, float engineversion)
 
 void Shutdown()
 {
+	MUTATOR_CALLHOOK(CSQC_Shutdown);
+
 	db_close(tempdb);
 	db_close(binddb);
 
@@ -163,6 +165,9 @@ bool CSQC_InputEvent(int inputType, float nPrimary, float nSecondary)
 	}
 
 	if(HUD_Panel_Chat_InputEvent(inputType, nPrimary, nSecondary))
+		return true;
+
+	if(MUTATOR_CALLHOOK(CSQC_InputEvent, inputType, nPrimary, nSecondary))
 		return true;
 
 	if(wheel_input_event(inputType, nPrimary, nSecondary))
@@ -278,6 +283,9 @@ bool CSQC_ConsoleCommand(string command)
 
 	if(s == "+showaccuracy" || s == "-showaccuracy")
 		return true; // don't handle, just don't do anything
+
+	if(MUTATOR_CALLHOOK(CSQC_ConsoleCommand, s, argc, command))
+		return true;
 
 	return false;
 }
@@ -404,6 +412,9 @@ void GameCommand(string command)
 	if(cl_champion_command(s))
 		return;
 
+	if(MUTATOR_CALLHOOK(CSQC_ConsoleCommand, s, argc, command))
+		return;
+
 	// nothing above caught the command, must be invalid
 	LOG_INFO(((command != "") ? strcat("Unknown client command \"", command, "\"") : "No command provided"), ". For a list of supported commands, try cl_cmd help.");
 }
@@ -454,7 +465,7 @@ void CSQC_Ent_Update(entity this, bool isnew)
 		if (autocvar_developer_csqcentities)
             LOG_INFOF("CSQC_Ent_Update(%d) at %f with this=%i {.entnum=%d, .enttype=%d} t=%s (%d)\n", isnew, savetime, this, this.entnum, this.enttype, this.classname, t);
 		done = it.m_read(this, NULL, isnew);
-		//MUTATOR_CALLHOOK(Ent_Update, this, isnew);
+		MUTATOR_CALLHOOK(Ent_Update, this, isnew);
 		break;
 	});
 	time = savetime;

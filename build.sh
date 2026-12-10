@@ -154,7 +154,20 @@ if ! make -C xonotic "${MAKE_TARGETS[@]}"; then
   exit 1
 else
   if ((TARGET_ALL == 1)); then
-    cp xonotic/qcsrc/csprogs-*.pk3 "${PROGS_OUT}"
+    cp xonotic/qcsrc/csprogs-*.pk3 "${PROGS_OUT}" 2>/dev/null || true
+    if [[ -d "assets/gameboy" ]]; then
+      echo "=> Packaging companion Gameboy PICO-8 pk3..."
+      GAMEBOY_PK3="${PROGS_OUT}/zzz-gameboy-pico8.pk3"
+      rm -f "${GAMEBOY_PK3}"
+      if command -v zip >/dev/null 2>&1; then
+        (cd assets/gameboy && zip -9r "${GAMEBOY_PK3}" .)
+      elif command -v 7z >/dev/null 2>&1; then
+        (cd assets/gameboy && 7z a -tzip -mx=9 "${GAMEBOY_PK3}" .)
+      elif command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1; then
+        PY="$(command -v python3 || command -v python)"
+        "$PY" -c "import os, zipfile, sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,f), os.path.relpath(os.path.join(r,f), sys.argv[2]).replace(os.sep,'/')) for r,_,fs in os.walk(sys.argv[2]) for f in fs]; z.close()" "${GAMEBOY_PK3}" "assets/gameboy"
+      fi
+    fi
   fi
   exit 0
 fi

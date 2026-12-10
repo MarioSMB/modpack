@@ -1754,6 +1754,8 @@ void W_WeaponFrame(entity this, .entity weaponentity)
 		return;
 	if(gametype == GAMETYPE_JUMPSDONEWELL)
 		return;
+	if(MUTATOR_CALLHOOK(WeaponFrame, this))
+		return;
 	if(!STAT(SKATING, this) && this.m_champion && this.m_champion.m_weaponframe)
 	{
 		if(this.m_champion.m_weaponframe(this.m_champion, this, weaponentity))

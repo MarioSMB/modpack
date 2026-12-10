@@ -92,3 +92,4 @@
 #include "theaxe.qc"
 #include "rifle.qc"
 #include "staff.qc"
+#include "gameboy.qc"

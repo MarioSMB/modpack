@@ -73,6 +73,8 @@ void Physics_UpdateStats(entity this)
 		STAT(PL_MIN, this) = STAT(PL_CROUCH_MIN, this) = '-8 -8 -1';
 		STAT(PL_MAX, this) = STAT(PL_CROUCH_MAX, this) = '8 8 8';
 	}
+
+	MUTATOR_CALLHOOK(Physics_UpdateStats, this);
 }
 
 .vector movement_old;
@@ -342,6 +344,9 @@ void sys_phys_fixspeed(entity this, float maxspd_mod)
 
 void PlayerJump(entity this, float maxspd_mod, float dt)
 {
+	if(MUTATOR_CALLHOOK(PlayerJump, this, maxspd_mod, dt))
+		return;
+
 	if(this.items & IT_TANK)
 	{
 		Tank_PlayerJump(this, dt);
@@ -991,6 +996,9 @@ void PM_Main(entity this, float dt)
 		return;
 	}
 
+	if(MUTATOR_CALLHOOK(PlayerPhysics, this, dt))
+		return;
+
 	if(this.move_movetype == MOVETYPE_NONE)
 		return;
 
@@ -1082,6 +1090,8 @@ void PM_Main(entity this, float dt)
 	else if(champions_PlayerPhysics(this, dt))
 		return;
 	else if(dodgeball_PlayerPhysics(this))
+		return;
+	else if(MUTATOR_CALLHOOK(PM_Physics, this, maxspeed_mod, dt))
 		return;
 
 	WaterMove(this, dt);

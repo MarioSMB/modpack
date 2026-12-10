@@ -1,0 +1,52 @@
+#pragma once
+
+#include "../../common/mutators/base.qh"
+
+/**
+ * Called when a client console command or cl_cmd is parsed.
+ * Return true if handled.
+ */
+#define EV_CSQC_ConsoleCommand(i, o) \
+	/** command name */ i(string, MUTATOR_ARGV_0_string) \
+	/** argc */         i(int, MUTATOR_ARGV_1_int) \
+	/** full command */ i(string, MUTATOR_ARGV_2_string) \
+	/**/
+MUTATOR_HOOKABLE(CSQC_ConsoleCommand, EV_CSQC_ConsoleCommand);
+
+/**
+ * Called from CSQC_InputEvent. Return true to consume the input event.
+ */
+#define EV_CSQC_InputEvent(i, o) \
+	/** inputType */  i(int, MUTATOR_ARGV_0_int) \
+	/** nPrimary */   i(float, MUTATOR_ARGV_1_float) \
+	/** nSecondary */ i(float, MUTATOR_ARGV_2_float) \
+	/**/
+MUTATOR_HOOKABLE(CSQC_InputEvent, EV_CSQC_InputEvent);
+
+/**
+ * Called while animating/positioning the viewmodel entity before setorigin.
+ * Return true to skip default viewmodel bob/lean/follow animation.
+ */
+#define EV_DrawViewModel(i, o) \
+	/** viewmodel entity */ i(entity, MUTATOR_ARGV_0_entity) \
+	/**/
+MUTATOR_HOOKABLE(DrawViewModel, EV_DrawViewModel);
+
+/** Called during 3D scene setup right before renderscene() */
+MUTATOR_HOOKABLE(DrawWorld, EV_NO_ARGS);
+
+/** Return true to hide the crosshair */
+MUTATOR_HOOKABLE(DrawCrosshair, EV_NO_ARGS);
+
+/** Called during the 2D HUD pass */
+MUTATOR_HOOKABLE(DrawHUD, EV_NO_ARGS);
+
+/** Called when an entity is updated in CSQC_Ent_Update */
+#define EV_Ent_Update(i, o) \
+	/** entity */ i(entity, MUTATOR_ARGV_0_entity) \
+	/** isnew  */ i(bool, MUTATOR_ARGV_1_bool) \
+	/**/
+MUTATOR_HOOKABLE(Ent_Update, EV_Ent_Update);
+
+/** Called on CSQC Shutdown */
+MUTATOR_HOOKABLE(CSQC_Shutdown, EV_NO_ARGS);

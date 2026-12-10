@@ -327,7 +327,8 @@ void viewmodel_draw(entity this)
 	}
 	float f = 0; // 0..1; 0: fully active
 	this.angles_x = (-90 * f * f);
-	viewmodel_animate(this);
+	if (!MUTATOR_CALLHOOK(DrawViewModel, this))
+		viewmodel_animate(this);
 	setorigin(this, this.origin);
 }
 
@@ -1047,6 +1048,8 @@ void CSQC_UpdateView(entity this, float w, float h, bool notmenu)
 
 	champions_DrawWorld();
 
+	MUTATOR_CALLHOOK(DrawWorld);
+
 	if(autocvar_r_glsl_saturation != saturation_override)
 		cvar_settemp("r_glsl_saturation", ftos(saturation_override));
 
@@ -1077,6 +1080,7 @@ void CSQC_UpdateView(entity this, float w, float h, bool notmenu)
 	HUD_BossBars();
 	HUD_Champions();
 	HUD_Wheel();
+	MUTATOR_CALLHOOK(DrawHUD);
 	draw_message_triggers();
 	Draw_ShowNames_All();
 

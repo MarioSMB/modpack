@@ -2177,6 +2177,8 @@ void StartFrame()
 
 	intermission_frame();
 
+	MUTATOR_CALLHOOK(StartFrame);
+
 	GlobalStats_updateglobal();
 	FOREACH_CLIENT(true, GlobalStats_update(it));
 }

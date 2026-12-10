@@ -1,0 +1,70 @@
+#pragma once
+
+#ifdef GAMEQC
+REGISTER_MUTATOR(pico8_gameboy, true);
+
+// Shared SVQC + CSQC physics freeze while player has the Game Boy raised to their face
+MUTATOR_HOOKFUNCTION(pico8_gameboy, PlayerPhysics)
+{
+	entity player = M_ARGV(0, entity);
+	float dt = M_ARGV(1, float);
+	if (!STAT(GAMEBOY_ACTIVE, player))
+		return false;
+
+	// Zero movement wish so WASD/Arrows go to PICO-8 without moving the player
+	player.movement = '0 0 0';
+	// Smoothly damp horizontal velocity while standing on ground
+	if (IS_ONGROUND(player))
+	{
+		float damp = max(0, 1 - dt * 10);
+		player.velocity_x *= damp;
+		player.velocity_y *= damp;
+		if (fabs(player.velocity_x) < 1) player.velocity_x = 0;
+		if (fabs(player.velocity_y) < 1) player.velocity_y = 0;
+	}
+	return false;
+}
+
+MUTATOR_HOOKFUNCTION(pico8_gameboy, PlayerJump)
+{
+	if (STAT(GAMEBOY_ACTIVE, M_ARGV(0, entity)))
+		return true; // Suppress jumping while playing PICO-8 (Space = O button)
+	return false;
+}
+#endif
+
+#ifdef CSQC
+AUTOCVAR(cl_p8_volume, float, 0.75, "master volume for PICO-8 Game Boy audio (0..1)");
+AUTOCVAR(cl_p8_muted, bool, false, "mute PICO-8 Game Boy audio");
+AUTOCVAR(cl_p8_default_cart, string, "goat", "default PICO-8 cartridge loaded on the Game Boy");
+
+void p8_audio_init();
+void p8_audio_reset();
+void p8_audio_stop_all();
+void p8_audio_set_sfx(float id, string hex);
+void p8_audio_set_music(float id, float flags, float c0, float c1, float c2, float c3);
+void p8_sfx_play(float n, float ch, float ofs, float len);
+void p8_music_play(float n, float fade_ms, float mask);
+void p8_audio_tick(float dt, bool audible);
+float p8_audio_stat(float s);
+
+void p8_ensure_ready();
+void p8_startload(string cart);
+void p8_load_some(float budget);
+void p8_newmachine();
+void p8_step(float mask);
+void p8_bench_start(float n, string keys);
+void p8_bench_step();
+void p8_print_screen();
+float p8_get_target_fps();
+void p8_prepare_rowruns();
+
+// Shared state between cl_pico8.qc and cl_gameboy.qc
+float p8_ready, p8_loading, p8_loaded, p8_running, p8_haserr, p8_stopped, p8_benching;
+float p8_lines, p8_frameno;
+string p8_cart, p8_why, p8_errline;
+vector P8_RGB[32];
+string p8_rowruns[128];
+float p8_font[1280];
+float p8_digit(float c);
+#endif

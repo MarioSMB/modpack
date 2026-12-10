@@ -92,3 +92,4 @@
 #include "theaxe.qh"
 #include "rifle.qh"
 #include "staff.qh"
+#include "gameboy.qh"

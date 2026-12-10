@@ -1,0 +1,65 @@
+#pragma once
+
+#include "../../common/mutators/base.qh"
+
+/** Called each server frame from StartFrame */
+MUTATOR_HOOKABLE(StartFrame, EV_NO_ARGS);
+
+/** Called when a client connects */
+#define EV_ClientConnect(i, o) \
+	/** player */ i(entity, MUTATOR_ARGV_0_entity) \
+	/**/
+MUTATOR_HOOKABLE(ClientConnect, EV_ClientConnect);
+
+/** Called when a client disconnects */
+#define EV_ClientDisconnect(i, o) \
+	/** player */ i(entity, MUTATOR_ARGV_0_entity) \
+	/**/
+MUTATOR_HOOKABLE(ClientDisconnect, EV_ClientDisconnect);
+
+/** Called when a client spawns into the server */
+#define EV_PutClientInServer(i, o) \
+	/** player */ i(entity, MUTATOR_ARGV_0_entity) \
+	/**/
+MUTATOR_HOOKABLE(PutClientInServer, EV_PutClientInServer);
+
+/** Called in PlayerPreThink */
+#define EV_PlayerPreThink(i, o) \
+	/** player */ i(entity, MUTATOR_ARGV_0_entity) \
+	/**/
+MUTATOR_HOOKABLE(PlayerPreThink, EV_PlayerPreThink);
+
+/** Called in PlayerPostThink */
+#define EV_PlayerPostThink(i, o) \
+	/** player */ i(entity, MUTATOR_ARGV_0_entity) \
+	/**/
+MUTATOR_HOOKABLE(PlayerPostThink, EV_PlayerPostThink);
+
+/**
+ * Called in SV_ParseClientCommand. Return true if the command was handled.
+ */
+#define EV_SV_ParseClientCommand(i, o) \
+	/** player */       i(entity, MUTATOR_ARGV_0_entity) \
+	/** cmd_name */     i(string, MUTATOR_ARGV_1_string) \
+	/** argc */         i(int, MUTATOR_ARGV_2_int) \
+	/** full command */ i(string, MUTATOR_ARGV_3_string) \
+	/**/
+MUTATOR_HOOKABLE(SV_ParseClientCommand, EV_SV_ParseClientCommand);
+
+/**
+ * Called at the start of W_WeaponFrame; return true to suppress standard weapon thinking.
+ */
+#define EV_WeaponFrame(i, o) \
+	/** player */ i(entity, MUTATOR_ARGV_0_entity) \
+	/**/
+MUTATOR_HOOKABLE(WeaponFrame, EV_WeaponFrame);
+
+/**
+ * Called when a player switches weapons in W_SwitchWeapon_Force.
+ */
+#define EV_WeaponSwitch(i, o) \
+	/** player */   i(entity, MUTATOR_ARGV_0_entity) \
+	/** old_wep */  i(entity, MUTATOR_ARGV_1_entity) \
+	/** new_wep */  i(entity, MUTATOR_ARGV_2_entity) \
+	/**/
+MUTATOR_HOOKABLE(WeaponSwitch, EV_WeaponSwitch);

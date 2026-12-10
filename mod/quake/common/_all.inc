@@ -7,6 +7,8 @@
 #ifdef GAMEQC
 #include <common/checkextension.qc>
 
+#include "mutators/_mod.inc"
+
 #include "physics/_mod.inc"
 #include "sui_sys.qc"
 #include "viewloc.qc"

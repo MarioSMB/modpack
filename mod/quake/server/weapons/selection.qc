@@ -110,12 +110,14 @@ void W_SwitchWeapon_Force(entity this, Weapon wep, .entity weaponentity)
 {
 	TC(Weapon, wep);
 	entity w_ent = this.(weaponentity);
+	Weapon oldwep = w_ent.m_weapon;
 	w_ent.cnt = w_ent.m_weapon.m_id;
 	w_ent.m_weapon = wep;
 	w_ent.m_frame = 0;
 	this.parry_time = 0; // TODO: allow weapons to tell when they've been swapped away from
 	W_SetCurrentAmmo(this);
 	w_ready(w_ent);
+	MUTATOR_CALLHOOK(WeaponSwitch, this, oldwep, wep);
 
 	// hack to prevent offhand weapons from continuing to fire
 	// TODO: remove this hack when proper switching is implemented

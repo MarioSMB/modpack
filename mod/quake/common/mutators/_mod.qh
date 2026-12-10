@@ -1,0 +1,9 @@
+#pragma once
+
+#include "base.qh"
+#ifdef CSQC
+#include "../../client/mutators/events.qh"
+#endif
+#ifdef SVQC
+#include "../../server/mutators/events.qh"
+#endif

@@ -1,0 +1,83 @@
+#pragma once
+
+#define EV_NO_ARGS(i, o)
+
+#pragma noref 1
+
+#define MUTATOR_TYPES(_, x) \
+	_(x, bool) \
+	_(x, int) \
+	_(x, entity) \
+	_(x, float) \
+	_(x, vector) \
+	_(x, string) \
+	/**/
+
+#define M_ARGV(x, type) MUTATOR_ARGV_##x##_##type
+#define MUTATOR_NEWGLOBAL(x, type) type MUTATOR_ARGV_##x##_##type;
+
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 0)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 1)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 2)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 3)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 4)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 5)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 6)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 7)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 8)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 9)
+MUTATOR_TYPES(MUTATOR_NEWGLOBAL, 10)
+
+#undef MUTATOR_TYPES
+#undef MUTATOR_NEWGLOBAL
+
+#pragma noref 0
+
+/** appends ":mutatorname" to argument for logging */
+#define EV_BuildMutatorsString(i, o) \
+	/** mutator string */ i(string, MUTATOR_ARGV_0_string) \
+	/**/                  o(string, MUTATOR_ARGV_0_string) \
+	/**/
+MUTATOR_HOOKABLE(BuildMutatorsString, EV_BuildMutatorsString);
+
+/** appends ", Mutator name" to ret_string for display */
+#define EV_BuildMutatorsPrettyString(i, o) \
+	/** mutator string */ i(string, MUTATOR_ARGV_0_string) \
+	/**/                  o(string, MUTATOR_ARGV_0_string) \
+	/**/
+MUTATOR_HOOKABLE(BuildMutatorsPrettyString, EV_BuildMutatorsPrettyString);
+
+/**
+ * called during player physics; return true to suppress standard movement (e.g. player frozen / playing handheld)
+ */
+#define EV_PlayerPhysics(i, o) \
+	/** player */ i(entity, MUTATOR_ARGV_0_entity) \
+	/** dt     */ i(float, MUTATOR_ARGV_1_float) \
+	/**/
+MUTATOR_HOOKABLE(PlayerPhysics, EV_PlayerPhysics);
+
+/**
+ * called when a player presses jump; return true to suppress jumping
+ */
+#define EV_PlayerJump(i, o) \
+	/** player */      i(entity, MUTATOR_ARGV_0_entity) \
+	/** maxspd_mod */  i(float, MUTATOR_ARGV_1_float) \
+	/** dt */          i(float, MUTATOR_ARGV_2_float) \
+	/**/
+MUTATOR_HOOKABLE(PlayerJump, EV_PlayerJump);
+
+/**
+ * called during PM_Main before movement mode dispatch; return true to override movement
+ */
+#define EV_PM_Physics(i, o) \
+	/** player */       i(entity, MUTATOR_ARGV_0_entity) \
+	/** maxspeed_mod */ i(float, MUTATOR_ARGV_1_float) \
+	/** dt */           i(float, MUTATOR_ARGV_2_float) \
+	/**/
+MUTATOR_HOOKABLE(PM_Physics, EV_PM_Physics);
+
+/** called when updating player physics stats on the server */
+#define EV_Physics_UpdateStats(i, o) \
+	/** player */ i(entity, MUTATOR_ARGV_0_entity) \
+	/**/
+MUTATOR_HOOKABLE(Physics_UpdateStats, EV_Physics_UpdateStats);
