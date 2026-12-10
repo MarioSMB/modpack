@@ -24,22 +24,17 @@ def write_wav(path, samples, sample_rate=SR, loop=False):
 
     extra = b''
     if loop:
-        # RIFF 'smpl' chunk with 1 forward loop covering [0, len(samples)-1]
-        num_samples = len(samples)
-        smpl_body = struct.pack(
-            '<IIIIIIIII' + 'IIIIII',
-            0, 0, int(1_000_000_000 / sample_rate), 60, 0, 0, 0, 1, 0,
-            0, 0, 0, num_samples - 1, 0, 0
-        )
-        extra = struct.pack('<4sI', b'smpl', len(smpl_body)) + smpl_body
+        # Quake / DarkPlaces snd_wav.c reads RIFF 'cue ' chunk (loopstart = sample 0)
+        cue_body = struct.pack('<I' + 'II4sIII', 1, 1, 0, b'data', 0, 0, 0)
+        extra = struct.pack('<4sI', b'cue ', len(cue_body)) + cue_body
 
-    body = b'WAVE' + fmt_chunk + data_chunk + extra
+    body = b'WAVE' + fmt_chunk + extra + data_chunk
     riff = struct.pack('<4sI', b'RIFF', len(body)) + body
     with open(path, 'wb') as f:
         f.write(riff)
 
 
-def gen_periodic(wave_fn, periods=64, amp=0.55):
+def gen_periodic(wave_fn, periods=64, amp=0.40):
     n = round(SR * periods / BASE_FREQ)
     out = []
     for i in range(n):
@@ -49,32 +44,56 @@ def gen_periodic(wave_fn, periods=64, amp=0.55):
 
 
 def p8_triangle(t):
-    # PICO-8 triangle: piecewise linear -1..1
-    return 1.0 - abs(4.0 * t - 2.0)
+    # PICO-8 triangle phase-shifted to start cleanly at 0.0 zero-crossing
+    ts = (t + 0.25) % 1.0
+    return 1.0 - abs(4.0 * ts - 2.0)
 
 
 def p8_tilted_saw(t):
-    # PICO-8 tilted saw: rise over 0..0.875, fall over 0.875..1.0
+    # PICO-8 tilted saw phase-shifted to start at 0.0 zero-crossing
     a = 0.875
-    if t < a:
-        return (2.0 * t / a) - 1.0
-    return 1.0 - 2.0 * (t - a) / (1.0 - a)
+    ts = (t + a * 0.5) % 1.0
+    if ts < a:
+        return (2.0 * ts / a) - 1.0
+    return 1.0 - 2.0 * (ts - a) / (1.0 - a)
 
 
 def p8_saw(t):
-    return 2.0 * t - 1.0
+    # Sawtooth phase-shifted to 0.0 zero-crossing with gentle anti-aliasing ramp at wrap
+    ts = (t + 0.5) % 1.0
+    if ts > 0.985:
+        return (1.0 - (ts - 0.985) / 0.015) * 2.0 - 1.0
+    return 2.0 * ts - 1.0
 
 
 def p8_square(t):
-    return 1.0 if t < 0.5 else -1.0
+    # Band-softened square starting at 0.0 zero-crossing
+    if t < 0.015:
+        return t / 0.015
+    if t < 0.485:
+        return 1.0
+    if t < 0.515:
+        return 1.0 - 2.0 * (t - 0.485) / 0.03
+    if t < 0.985:
+        return -1.0
+    return -1.0 + (t - 0.985) / 0.015
 
 
 def p8_pulse(t):
-    return 1.0 if t < 0.3125 else -1.0
+    # Band-softened 31% pulse starting at 0.0 zero-crossing
+    if t < 0.015:
+        return t / 0.015
+    if t < 0.30:
+        return 1.0
+    if t < 0.33:
+        return 1.0 - 2.0 * (t - 0.30) / 0.03
+    if t < 0.985:
+        return -1.0
+    return -1.0 + (t - 0.985) / 0.015
 
 
 def p8_organ(t):
-    # PICO-8 organ: triangle + half-amplitude octave triangle
+    # PICO-8 organ: triangle + half-amplitude octave triangle (zero-crossing aligned)
     t2 = (t * 2.0) % 1.0
     return (p8_triangle(t) * 0.65 + p8_triangle(t2) * 0.35)
 
@@ -92,9 +111,9 @@ def p8_noise():
             state = (state >> 1) | (bit << 22)
             raw = ((state & 0xFF) / 127.5) - 1.0
             prev = prev * 0.45 + raw * 0.55
-        out.append(prev * 0.55)
+        out.append(prev * 0.40)
     # Crossfade ends slightly for click-free loop
-    fade = 128
+    fade = 256
     for i in range(fade):
         a = i / fade
         out[n - fade + i] = out[n - fade + i] * (1.0 - a) + out[i] * a
@@ -102,14 +121,14 @@ def p8_noise():
 
 
 def p8_phaser():
-    # PICO-8 phaser: two slightly detuned triangles (64 cycles vs 63 cycles -> exact seamless loop!)
+    # PICO-8 phaser: two slightly detuned zero-crossing triangles (exact seamless loop)
     periods = 128
     n = round(SR * periods / BASE_FREQ)
     out = []
     for i in range(n):
         t1 = (i * periods / n) % 1.0
         t2 = (i * (periods - 1) / n) % 1.0
-        out.append((p8_triangle(t1) * 0.6 + p8_triangle(t2) * 0.4) * 0.55)
+        out.append((p8_triangle(t1) * 0.6 + p8_triangle(t2) * 0.4) * 0.40)
     return out
 
 

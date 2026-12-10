@@ -13,6 +13,8 @@ float gb_wep_visible;
 float gb_wep_frame;
 float gb_wep_frame2;
 float gb_wep_lerpfrac;
+float gb_prev_wep_frame;
+float gb_recoil;           // 0..1 smooth procedural cartridge-throw kickback (locks shell + 3D screen together)
 
 float gb_raise;            // 0 = hip (lowered), 1 = face (raised)
 float gb_pip_blend;        // 0 = centered 3D, 1 = compact bottom-right Picture-in-Picture corner (spectator)
@@ -602,24 +604,29 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	float bob_r = sin(time * 7.5) * 0.18 * bob_amt;
 	float bob_u = cos(time * 15.0) * 0.10 * bob_amt;
 
+	// Trigger smooth procedural kickback recoil whenever cartridge-throw animation starts (frame 0 -> 1+)
+	if (equipped && gb_wep_frame >= 1 && gb_prev_wep_frame == 0)
+		gb_recoil = 1.0;
+	gb_prev_wep_frame = ((equipped) ? gb_wep_frame : 0);
+	gb_recoil = max(0, gb_recoil - dt * 3.8);
+	float rk = gb_recoil * gb_recoil; // snappy ease-out kickback curve
+
 	// Local orientation relative to camera: tilted at hip, dead-flat centered, subtly angled inward in corner PiP
 	float raised_pitch = 6 * ps;
 	float raised_yaw   = -12 * ps;
-	float dpitch = 15 * (1 - s) + raised_pitch * s;
+	float dpitch = 15 * (1 - s) + raised_pitch * s + 16 * rk * (1 - s);
 	float dyaw   = -22 * (1 - s) + raised_yaw * s;
-	float droll  = -6 * (1 - s);
-	// Extra tilt kick during cartridge throw frames (1..4)
-	if (equipped && gb_wep_frame >= 1 && s < 0.2)
-		dpitch += 12 * (1 - s);
+	float droll  = -6 * (1 - s) - 4 * rk * (1 - s);
 
 	gb_rotate_basis(view_forward, view_right, view_up, dpitch, dyaw, droll);
 	vector m_fwd = gb_rot_f, m_right = gb_rot_r, m_up = gb_rot_u;
 
 	// Hip / stowed target: lower-right in view (dropped below bottom edge when stowing in spectator mode)
+	// Recoil kicks both the 3D shell and the 3D LCD screen back & up together in perfect lockstep
 	vector hip_org = view_origin
-		+ view_forward * (7.8 * fov_scale)
+		+ view_forward * ((7.8 - 1.05 * rk) * fov_scale)
 		+ view_right   * (((equipped) ? (2.75 + bob_r) : 3.2) * fov_scale)
-		+ view_up      * (((equipped) ? (-3.05 + bob_u) : -8.5) * fov_scale);
+		+ view_up      * (((equipped) ? (-3.05 + bob_u + 0.45 * rk) : -8.5) * fov_scale);
 
 	// Centered raised target (d=5.5, dead center horizontally) vs compact bottom-right PiP corner target
 	vector center_scr = view_origin
@@ -641,9 +648,10 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	gb_ent.origin = gb_org;
 	gb_ent.angles = vectoangles2(m_fwd, m_up);
 	gb_ent.scale = sc;
-	gb_ent.frame = ((equipped && s < 0.2) ? gb_wep_frame : 0);
-	gb_ent.frame2 = ((equipped && s < 0.2) ? gb_wep_frame2 : 0);
-	gb_ent.lerpfrac = ((equipped && s < 0.2) ? gb_wep_lerpfrac : 0);
+	// Keep model on rest pose frame 0 so the 3D screen quad never desyncs from baked vertex kickback
+	gb_ent.frame = 0;
+	gb_ent.frame2 = 0;
+	gb_ent.lerpfrac = 0;
 	gb_ent.effects = EF_NOSHADOW;
 	setorigin(gb_ent, gb_org);
 	addentity(gb_ent);

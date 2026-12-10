@@ -8,6 +8,7 @@ const string P8_WAVE_SND[8] = {
 	"p8/w0.wav", "p8/w1.wav", "p8/w2.wav", "p8/w3.wav",
 	"p8/w4.wav", "p8/w5.wav", "p8/w6.wav", "p8/w7.wav"
 };
+const float P8_SND_FORCELOOP = 2; // DarkPlaces CHANNELFLAG_FORCELOOP (1 << 1)
 
 // 64 SFX slots: speed, loop start, loop end, and raw 168-char hex strings
 float p8_sfx_spd[64];
@@ -75,7 +76,7 @@ void p8_audio_init()
 void p8_audio_stop_channel(int ch)
 {
 	if (p8_snd_ent[ch] && p8_ch_playing[ch])
-		sound7(p8_snd_ent[ch], CH_TRIGGER, "misc/null.wav", 0, ATTN_NONE, 100, 0);
+		sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "misc/null.wav", 0, ATTN_NONE, 100, 0);
 	p8_ch_sfx[ch] = -1;
 	p8_ch_note[ch] = 0;
 	p8_ch_end[ch] = 32;
@@ -369,9 +370,9 @@ void p8_audio_tick(float dt, bool audible)
 			p8_ch_prev_pitch[ch] = pp & 63;
 		}
 
-		// Apply PICO-8 note effects
+		// Apply PICO-8 note effects (headroom-scaled so 4 channels never clip)
 		float eff_pitch = pitch;
-		float eff_vol = (vol / 7.0) * 0.42 * master;
+		float eff_vol = (vol / 7.0) * 0.32 * master;
 		if (p8_ch_is_mus[ch]) eff_vol *= p8_mus_fade_vol;
 
 		if (fx == 1) // Slide from previous note
@@ -392,13 +393,13 @@ void p8_audio_tick(float dt, bool audible)
 			eff_pitch = ap & 63;
 		}
 
-		if (eff_vol <= 0.005)
+		if (eff_vol <= 0.004)
 		{
-			if (p8_ch_playing[ch])
+			if (p8_ch_playing[ch] && p8_ch_last_vol[ch] > 0)
 			{
-				sound7(p8_snd_ent[ch], CH_TRIGGER, "misc/null.wav", 0, ATTN_NONE, 100, 0);
-				p8_ch_playing[ch] = 0;
-				p8_ch_last_wave[ch] = -1;
+				// Mute smoothly in-place on CH_TRIGGER_SINGLE without restarting or spawning overlapping voices
+				sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "", 0, ATTN_NONE, max(20, p8_ch_last_speed[ch]), P8_SND_FORCELOOP);
+				p8_ch_last_vol[ch] = 0;
 			}
 			continue;
 		}
@@ -409,16 +410,26 @@ void p8_audio_tick(float dt, bool audible)
 		if (wi == 6) // Noise scales more gently so drums stay punchy
 			speed_pct = bound(20, 40 + eff_pitch * 4.5, 400);
 
-		bool need_update = (!p8_ch_playing[ch] || wi != p8_ch_last_wave[ch] || idx != prev_idx
-			|| fabs(speed_pct - p8_ch_last_speed[ch]) > max(2.0, p8_ch_last_speed[ch] * 0.02)
-			|| fabs(eff_vol - p8_ch_last_vol[ch]) > 0.06);
+		bool start_new_wave = (!p8_ch_playing[ch] || wi != p8_ch_last_wave[ch]);
+		bool modulate_live = (!start_new_wave && (
+			fabs(speed_pct - p8_ch_last_speed[ch]) > max(0.5, p8_ch_last_speed[ch] * 0.005)
+			|| fabs(eff_vol - p8_ch_last_vol[ch]) > 0.015));
 
-		if (need_update && p8_snd_ent[ch])
+		if ((start_new_wave || modulate_live) && p8_snd_ent[ch])
 		{
 			setorigin(p8_snd_ent[ch], view_origin);
-			sound7(p8_snd_ent[ch], CH_TRIGGER, P8_WAVE_SND[wi], eff_vol, ATTN_NONE, speed_pct, 0);
-			p8_ch_playing[ch] = 1;
-			p8_ch_last_wave[ch] = wi;
+			if (start_new_wave)
+			{
+				// Start looped waveform ONCE on dedicated single channel (CH_TRIGGER_SINGLE)
+				sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, P8_WAVE_SND[wi], eff_vol, ATTN_NONE, speed_pct, P8_SND_FORCELOOP);
+				p8_ch_playing[ch] = 1;
+				p8_ch_last_wave[ch] = wi;
+			}
+			else
+			{
+				// DarkPlaces changevolume_sfx (""): updates volume & pitch in-place with ZERO buffer restarts or clicks!
+				sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "", eff_vol, ATTN_NONE, speed_pct, P8_SND_FORCELOOP);
+			}
 			p8_ch_last_speed[ch] = speed_pct;
 			p8_ch_last_vol[ch] = eff_vol;
 		}
