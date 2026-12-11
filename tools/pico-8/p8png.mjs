@@ -166,6 +166,63 @@ function decompressLegacy(rom, start) {
 function hex2(v) { return (v & 255).toString(16).padStart(2, '0'); }
 function hex1(v) { return (v & 15).toString(16); }
 
+// DarkPlaces VM_buf_loadfile/VM_fgets cap each line at VM_TEMPSTRING_MAXSIZE - 1 (16383 bytes).
+// Wrap minified single-line Lua at semantically safe boundaries so lines stay well under 16KB
+// without changing Lua semantics, string contents, or PICO-8 token count.
+export function wrapLongLuaLines(lua, maxBytes = 12000) {
+	const outLines = [];
+	for (const line of lua.split('\n')) {
+		if (Buffer.byteLength(line, 'utf8') <= maxBytes) {
+			outLines.push(line);
+			continue;
+		}
+		let start = 0;
+		let quote = null;
+		let braceDepth = 0;
+		let lastSafe = -1;
+		let bytesSinceStart = 0;
+		for (let i = 0; i < line.length; i++) {
+			const ch = line[i];
+			const chBytes = Buffer.byteLength(ch, 'utf8');
+			if (quote) {
+				if (ch === '\\' && i + 1 < line.length) {
+					bytesSinceStart += chBytes + Buffer.byteLength(line[i + 1], 'utf8');
+					i++;
+					continue;
+				}
+				if (ch === quote) quote = null;
+				bytesSinceStart += chBytes;
+				continue;
+			}
+			if (ch === '"' || ch === "'") {
+				quote = ch;
+				bytesSinceStart += chBytes;
+				continue;
+			}
+			if (ch === '{') braceDepth++;
+			else if (ch === '}' && braceDepth > 0) braceDepth--;
+			// Safe break points:
+			// 1. After comma inside table literal {...}
+			if (ch === ',' && braceDepth > 0) {
+				lastSafe = i + 1;
+			}
+			// 2. Between 'end ' and 'function ' at statement boundary
+			if (braceDepth === 0 && line.startsWith('function ', i) && i >= 4 && line.slice(i - 4, i) === 'end ') {
+				lastSafe = i;
+			}
+			bytesSinceStart += chBytes;
+			if (bytesSinceStart >= maxBytes && lastSafe > start) {
+				outLines.push(line.slice(start, lastSafe));
+				start = lastSafe;
+				bytesSinceStart = Buffer.byteLength(line.slice(start, i + 1), 'utf8');
+				lastSafe = -1;
+			}
+		}
+		if (start < line.length) outLines.push(line.slice(start));
+	}
+	return outLines.join('\n');
+}
+
 export function extractP8Png(pngBuffer) {
 	const { width, height, bpp, pixels } = decodePngRgba(pngBuffer);
 	if (width !== 160 || height !== 205 || bpp !== 4) {
@@ -255,7 +312,7 @@ export function extractP8Png(pngBuffer) {
 		'pico-8 cartridge // http://www.pico-8.com',
 		`version ${version}`,
 		'__lua__',
-		lua.replace(/\n+$/, ''),
+		wrapLongLuaLines(lua.replace(/\n+$/, '')),
 		'__gfx__',
 		...gfx,
 		'__gff__',

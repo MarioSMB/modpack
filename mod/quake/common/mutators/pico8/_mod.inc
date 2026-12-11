@@ -7,5 +7,6 @@
 #ifdef CSQC
 #include "cl_pico8_audio.qc"
 #include "cl_pico8.qc"
+#include "cl_pico8_parse.qc"
 #include "cl_gameboy.qc"
 #endif

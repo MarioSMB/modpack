@@ -3736,6 +3736,7 @@ void p8_startload(string cart)
 {
 	float k;
 	if (p8_file >= 0) { fclose(p8_file); p8_file = -1; }
+	p8p_cleanup();
 	strcpy(p8_cart, cart); strcpy(p8_why, "");
 	p8_y_clear();
 	if (p8_init_fr) { p8_release(p8_init_fr); p8_init_fr = NULL; }
@@ -3755,14 +3756,17 @@ void p8_startload(string cart)
 	if (p8_strings_buf >= 0) { for (k = 0; k < p8_nstrings; ++k) { entity se = ftoe(stof(bufstr_get(p8_strings_buf, k))); strunzone(se.p8_str); p8_give(se); } buf_del(p8_strings_buf); }
 	p8_nodes_buf = buf_create(); p8_strings_buf = buf_create(); p8_nnodes = 0; p8_nstrings = 0; p8_mainidx = -1;
 	p8_loaded = 0; p8_running = 0; p8_lines = 0; p8_resolving = 0; p8_benching = 0;
+	// Prefer native plain-text .p8 cartridge parsed directly in QuakeC; fall back to precompiled .txt
+	if (p8p_start(cart)) return;
 	p8_file = fopen(strcat("p8/", cart, ".txt"), FILE_READ);
-	if (p8_file < 0) { p8_loading = 0; strcpy(p8_why, strcat("no cart: data/p8/", cart, ".txt")); return; }
+	if (p8_file < 0) { p8_loading = 0; strcpy(p8_why, strcat("no cart: data/p8/", cart, ".p8 or .txt")); return; }
 	string head = fgets(p8_file);
 	if (head != "p8prog 1" && head != "p8prog 2") { fclose(p8_file); p8_file = -1; p8_loading = 0; strcpy(p8_why, "not a PICO-8 program made by tools/pico-8/pico-8.js"); return; }
 	p8_loading = 1;
 }
 void p8_load_some(float budget)
 {
+	if (p8_loading >= 10) { p8p_load_some(budget); return; }
 	float t0 = gettime(GETTIME_HIRES), k;
 	while (p8_loading == 1 && gettime(GETTIME_HIRES) - t0 < budget)
 	{

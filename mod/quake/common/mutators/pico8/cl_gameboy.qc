@@ -67,26 +67,45 @@ void gb_play_ui_snd(string snd, float vol)
 	sound7(gb_ent, CH_TRIGGER_SINGLE, snd, vol * bound(0, autocvar_cl_p8_volume, 1), ATTEN_NONE, 100, 0);
 }
 
+void gb_add_cart_unique(string name)
+{
+	if (name == "" || gb_cart_count >= GB_MAX_CARTS) return;
+	for (float j = 0; j < gb_cart_count; ++j)
+		if (gb_carts[j] == name) return;
+	strcpy(gb_carts[gb_cart_count], name);
+	gb_cart_count += 1;
+}
+
 void gb_scan_carts()
 {
-	float i;
+	float i, n, h;
 	for (i = 0; i < gb_cart_count; ++i) strcpy(gb_carts[i], "");
 	gb_cart_count = 0;
 
-	float h = search_begin("data/p8/*.txt", true, true);
-	if (h < 0) return;
-	float n = search_getsize(h);
-	for (i = 0; i < n && gb_cart_count < GB_MAX_CARTS; ++i)
+	// Scan native plain-text .p8 cartridges first
+	h = search_begin("data/p8/*.p8", true, true);
+	if (h >= 0)
 	{
-		string f = search_getfilename(h, i);
-		if (strlen(f) > 12)
+		n = search_getsize(h);
+		for (i = 0; i < n && gb_cart_count < GB_MAX_CARTS; ++i)
 		{
-			string name = substring(f, 8, strlen(f) - 12); // strip "data/p8/" and ".txt"
-			strcpy(gb_carts[gb_cart_count], name);
-			gb_cart_count += 1;
+			string f = search_getfilename(h, i);
+			if (strlen(f) > 11) gb_add_cart_unique(substring(f, 8, strlen(f) - 11)); // strip "data/p8/" and ".p8"
 		}
+		search_end(h);
 	}
-	search_end(h);
+	// Also discover legacy precompiled .txt cartridges as fallback
+	h = search_begin("data/p8/*.txt", true, true);
+	if (h >= 0)
+	{
+		n = search_getsize(h);
+		for (i = 0; i < n && gb_cart_count < GB_MAX_CARTS; ++i)
+		{
+			string f2 = search_getfilename(h, i);
+			if (strlen(f2) > 12) gb_add_cart_unique(substring(f2, 8, strlen(f2) - 12)); // strip "data/p8/" and ".txt"
+		}
+		search_end(h);
+	}
 }
 
 void gb_load_default_cart()
