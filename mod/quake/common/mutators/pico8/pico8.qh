@@ -72,14 +72,16 @@ void p8_bench_start(float n, string keys);
 void p8_bench_step();
 void p8_print_screen();
 float p8_get_target_fps();
-void p8_prepare_rowruns();
+void p8_prepare_rects();
+void p8_draw_rects_3d(vector tl, vector dx, vector dy, vector out);
 
 // Shared state between cl_pico8.qc and cl_gameboy.qc
 float p8_ready, p8_loading, p8_loaded, p8_running, p8_haserr, p8_stopped, p8_benching;
 float p8_lines, p8_frameno;
 string p8_cart, p8_why, p8_errline;
 vector P8_RGB[32];
-string p8_rowruns[128];
+entity p8_rchunks[128];
+float p8_rcount, p8_rbg, p8_scr_dirty;
 float p8_font[1280];
 float p8_digit(float c);
 #endif

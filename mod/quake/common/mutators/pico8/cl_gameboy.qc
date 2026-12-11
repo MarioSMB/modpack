@@ -56,6 +56,9 @@ float gb_menu_rep_t;
 // Frame pacing & perf stats
 float gb_acc;
 float gb_fps, gb_fps_n, gb_fps_t, gb_ms;
+float gb_prof_on, gb_prof_t, gb_prof_frames;
+float gb_prof_step, gb_prof_prep, gb_prof_draw3d, gb_prof_audio, gb_prof_quads;
+float gb_last_quads;
 
 // Cached 3D screen quad basis for the current frame
 vector gb_scr_tl, gb_scr_dx, gb_scr_dy, gb_scr_out;
@@ -208,32 +211,19 @@ void gb_scr_text(float x0, float y0, string s, vector col)
 
 void gb_draw_pico_3d(bool skip_prep)
 {
-	if (!skip_prep) p8_prepare_rowruns();
-	// Solid backing quad seals any sub-pixel gap; monotonic Z-layers + tiny vertical overlap eliminate T-junction cracks on mouse movement
-	gb_scr_zlayer = 0;
-	gb_scr_rect(0, 0, 128, 128, P8_RGB[0]);
-	float strip = 0;
-	for (float y = 0; y < 128; )
+	float tp0 = ((gb_prof_on) ? gettime(GETTIME_HIRES) : 0);
+	if (!skip_prep) p8_prepare_rects();
+	float tp1 = ((gb_prof_on) ? gettime(GETTIME_HIRES) : 0);
+	p8_draw_rects_3d(gb_scr_tl, gb_scr_dx, gb_scr_dy, gb_scr_out);
+	float quads = p8_rcount + 1;
+	gb_last_quads = quads;
+	if (gb_prof_on)
 	{
-		string t = p8_rowruns[y];
-		float y2 = y + 1;
-		while (y2 < 128 && p8_rowruns[y2] == t) ++y2;
-		float rh = y2 - y;
-		float draw_rh = ((y2 < 128) ? min(128 - y, rh + 0.08) : rh);
-		gb_scr_zlayer = 1 + strip * 0.14;
-		float len = strlen(t);
-		for (float k = 0; k + 4 < len; k += 5)
-		{
-			float x0 = p8_digit(str2chr(t, k)) * 16 + p8_digit(str2chr(t, k + 1));
-			float rw = p8_digit(str2chr(t, k + 2)) * 16 + p8_digit(str2chr(t, k + 3)) + 1;
-			float ci = str2chr(t, k + 4) - 48;
-			if (ci < 0 || ci >= 32) ci = 0;
-			gb_scr_rect(x0, y, rw, draw_rh, P8_RGB[ci]);
-		}
-		y = y2;
-		strip += 1;
+		float tp2 = gettime(GETTIME_HIRES);
+		gb_prof_prep += (tp1 - tp0);
+		gb_prof_draw3d += (tp2 - tp1);
+		gb_prof_quads += quads;
 	}
-	gb_scr_zlayer = 0;
 }
 
 void gb_draw_status_3d(string title, string line1, string line2, float progress)
@@ -559,6 +549,15 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	if (!equipped && gb_raise <= 0.001)
 	{
 		if (gb_inited) p8_audio_tick(dt, false);
+		if (gb_prof_on)
+		{
+			gb_prof_frames += 1; gb_prof_t += drawframetime;
+			if (gb_prof_t >= 1.0)
+			{
+				LOG_INFOF("p8 prof [idle]: fps=%.1f frame=%.2fms", gb_prof_frames / gb_prof_t, (gb_prof_t * 1000) / max(1, gb_prof_frames));
+				gb_prof_frames = 0; gb_prof_t = 0; gb_prof_step = 0; gb_prof_prep = 0; gb_prof_draw3d = 0; gb_prof_audio = 0; gb_prof_quads = 0;
+			}
+		}
 		return false;
 	}
 
@@ -584,6 +583,8 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 		{
 			float t0 = gettime(GETTIME_HIRES);
 			float rate = p8_get_target_fps();
+			// Throttle idle hip-preview to 10 Hz so running around with the Game Boy lowered keeps full FPS
+			if (!active && gb_raise < 0.05) rate = min(rate, 10);
 			gb_acc = min(gb_acc + dt, 0.1);
 			float mask = ((active) ? gb_sample_pico_buttons() : 0);
 			float ran = 0;
@@ -597,10 +598,17 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 			if (gb_acc > 2 / rate) gb_acc = 2 / rate;
 			gb_fps_n += ran;
 			gb_fps_t += dt;
-			if (ran) gb_ms = (gettime(GETTIME_HIRES) - t0) * 1000 / ran;
+			if (ran)
+			{
+				float dt_step = gettime(GETTIME_HIRES) - t0;
+				gb_ms = dt_step * 1000 / ran;
+				if (gb_prof_on) gb_prof_step += dt_step;
+			}
 			if (gb_fps_t >= 1) { gb_fps = gb_fps_n / gb_fps_t; gb_fps_n = 0; gb_fps_t = 0; }
 		}
+		float ta0 = ((gb_prof_on) ? gettime(GETTIME_HIRES) : 0);
 		p8_audio_tick(dt, (equipped || spec_active) && !gb_menu_open && !p8_loading);
+		if (gb_prof_on) gb_prof_audio += gettime(GETTIME_HIRES) - ta0;
 	}
 
 	// Compute 3D Game Boy pose & smooth raise-to-face + spectator PiP corner animation
@@ -713,6 +721,28 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	else
 	{
 		gb_draw_status_3d("GAME BOY // PICO-8", "NO CARTRIDGE LOADED", "ALT-FIRE: MENU", -1);
+	}
+
+	if (gb_prof_on)
+	{
+		gb_prof_frames += 1;
+		gb_prof_t += drawframetime;
+		if (gb_prof_t >= 1.0)
+		{
+			float nf = max(1, gb_prof_frames);
+			float fms = (gb_prof_t * 1000) / nf;
+			float sms = (gb_prof_step * 1000) / nf;
+			float pms = (gb_prof_prep * 1000) / nf;
+			float dms = (gb_prof_draw3d * 1000) / nf;
+			float ams = (gb_prof_audio * 1000) / nf;
+			float ems = max(0, fms - sms - pms - dms - ams);
+			LOG_INFOF("p8 prof [%s%s]: fps=%.1f frame=%.2fms step=%.2f prep=%.2f draw3d=%.2f",
+				p8_cart, ((active) ? " raised" : " hip"),
+				nf / gb_prof_t, fms, sms, pms, dms);
+			LOG_INFOF("p8 prof stats: eng=%.2fms quads=%.0f audio=%.2fms p8fps=%.0f",
+				ems, gb_prof_quads / nf, ams, gb_fps);
+			gb_prof_frames = 0; gb_prof_t = 0; gb_prof_step = 0; gb_prof_prep = 0; gb_prof_draw3d = 0; gb_prof_audio = 0; gb_prof_quads = 0;
+		}
 	}
 
 	return false;
@@ -876,6 +906,13 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 		float np = ((autocvar_cl_p8_spectator_pip) ? 0 : 1);
 		cvar_set("cl_p8_spectator_pip", ftos(np));
 		LOG_INFOF("p8: spectator PiP corner mode %s", ((np) ? "enabled" : "disabled"));
+		return true;
+	}
+	if (cmd == "p8_prof")
+	{
+		gb_prof_on = ((argc > 1) ? stof(argv(1)) : !gb_prof_on);
+		gb_prof_frames = 0; gb_prof_t = 0; gb_prof_step = 0; gb_prof_prep = 0; gb_prof_draw3d = 0; gb_prof_audio = 0; gb_prof_quads = 0;
+		LOG_INFOF("p8: profiler %s", ((gb_prof_on) ? "enabled" : "disabled"));
 		return true;
 	}
 	return false;
