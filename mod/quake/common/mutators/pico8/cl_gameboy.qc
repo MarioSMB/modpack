@@ -593,7 +593,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 				p8_step(mask);
 				gb_acc -= 1 / rate;
 				ran += 1;
-				if (p8_steps > 20000) { heavy_step = true; gb_acc = 0; break; }
+				if (p8_steps > 100000) { heavy_step = true; gb_acc = 0; break; }
 			}
 			if (gb_acc > 2 / rate) gb_acc = 2 / rate;
 			gb_fps_n += ran;
@@ -765,7 +765,9 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawHUD)
 		vector ssz = '9 9 0';
 		float stw = stringwidth(shint, false, ssz);
 		vector spos = vec2(vid_conwidth - stw - 14, vid_conheight - 20);
-		drawfill(vec2(spos.x - 8, spos.y - 3), vec2(stw + 16, ssz.y + 6), '0.04 0.06 0.1', 0.55, DRAWFLAG_NORMAL);
+		vector sbg_pos = vec2(spos.x - 8, spos.y - 3);
+		vector sbg_sz = vec2(stw + 16, ssz.y + 6);
+		drawfill(sbg_pos, sbg_sz, '0.04 0.06 0.1', 0.55, DRAWFLAG_NORMAL);
 		drawstring(spos, shint, ssz, '0.82 0.88 0.78', 0.9, DRAWFLAG_NORMAL);
 		return false;
 	}
@@ -785,7 +787,9 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawHUD)
 	vector sz = ((is_spec && !gb_menu_open) ? '8 8 0' : '9 9 0');
 	float tw = stringwidth(hint, false, sz);
 	vector pos = vec2((vid_conwidth - tw) * 0.5, vid_conheight - 24);
-	drawfill(vec2(pos.x - 10, pos.y - 4), vec2(tw + 20, sz.y + 8), '0.04 0.06 0.1', 0.72, DRAWFLAG_NORMAL);
+	vector bg_pos = vec2(pos.x - 10, pos.y - 4);
+	vector bg_sz = vec2(tw + 20, sz.y + 8);
+	drawfill(bg_pos, bg_sz, '0.04 0.06 0.1', 0.72, DRAWFLAG_NORMAL);
 	drawstring(pos, hint, sz, '0.92 0.94 0.88', 0.95, DRAWFLAG_NORMAL);
 	return false;
 }

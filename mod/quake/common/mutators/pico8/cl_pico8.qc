@@ -370,6 +370,26 @@ float p8_dirty[128];
 float p8_dpal[16];
 float p8_spal[16];
 float p8_palt[16];
+float p8_pmap[16];
+float p8_dpal_id, p8_palt_single;
+void p8_sync_pal()
+{
+	float did = 1, psingle = -1, pcnt = 0;
+	for (float k = 0; k < 16; ++k)
+	{
+		float dv = p8_dpal[k] & 15;
+		if (dv != k) did = 0;
+		if (p8_palt[k])
+		{
+			p8_pmap[k] = -1;
+			psingle = k;
+			pcnt += 1;
+		}
+		else p8_pmap[k] = dv;
+	}
+	p8_dpal_id = did;
+	p8_palt_single = ((pcnt == 1) ? psingle : -1);
+}
 float p8_dmem[64];
 string p8_cartdata_id;
 float p8_camx, p8_camy, p8_clx0, p8_cly0, p8_clx1, p8_cly1, p8_pen, p8_curx, p8_cury, p8_seed;
@@ -699,10 +719,20 @@ void p8_clear64_t(entity ch)
 }
 entity p8_arr_chunk_get(entity t, float off)
 {
-	if (!t.p8_arr) return NULL;
+	entity d = t.p8_arr;
+	if (!d) return NULL;
 	float pg = floor(off / 64);
 	if (pg >= t.p8_amax) return NULL;
-	entity d = t.p8_arr;
+	if (pg < 8)
+	{
+		if (pg < 4)
+		{
+			if (pg < 2) return ((pg == 0) ? d.p8_s0e : d.p8_s1e);
+			return ((pg == 2) ? d.p8_s2e : d.p8_s3e);
+		}
+		if (pg < 6) return ((pg == 4) ? d.p8_s4e : d.p8_s5e);
+		return ((pg == 6) ? d.p8_s6e : d.p8_s7e);
+	}
 	while (pg >= 64) { d = d.p8_nx; if (!d) return NULL; pg -= 64; }
 	p8_slotf(pg);
 	return d.(p8_gfe);
@@ -733,7 +763,7 @@ entity p8_arr_chunk_ensure(entity t, float off)
 	{
 		ch = p8_new();
 		if (ch == p8_oom_ent) return NULL;
-		ch.p8_kind = 10; p8_clear64_t(ch);
+		ch.p8_kind = 10; ch.p8_x = 0; p8_clear64_t(ch);
 		p8_slotf(pg); d.(p8_gfe) = ch; p8_galloc += 1;
 	}
 	if (pg0 + 1 > t.p8_amax) t.p8_amax = pg0 + 1;
@@ -1126,6 +1156,7 @@ void p8_rawset(entity t, float kt, float kn, entity ke, float vt, float vn, enti
 			}
 			entity ch1 = p8_arr_chunk_ensure(t, kn - 32);
 			if (!ch1) return;
+			if (ve) ch1.p8_x = 1;
 			p8_slotf((kn - 32) & 63);
 			ch1.(p8_gft) = vt; ch1.(p8_gfn) = vn; ch1.(p8_gfe) = ve;
 			if (kn > t.p8_maxk) t.p8_maxk = kn;
@@ -1823,6 +1854,7 @@ void p8_spr(float n, float x, float y, float w, float h, float fx, float fy);
 float p8_pget(float x, float y);
 float p8_sget(float x, float y);
 float p8_mget(float x, float y);
+void p8_mset(float x, float y, float v);
 float p8_pressed(float i);
 float p8_peek(float a);
 void p8_poke(float a, float v);
@@ -1920,7 +1952,7 @@ void p8_evmulti(entity n)
 					else
 					{
 						entity a3 = a2.p8_nx;
-						if (!a3 && (fn == 2 || fn == 9 || fn == 40)) // B_PSET(2), B_SPR(9), B_MID(40)
+						if (!a3 && (fn == 2 || fn == 9 || fn == 13 || fn == 40)) // B_PSET(2), B_SPR(9), B_MSET(13), B_MID(40)
 						{
 							p8_eval(a0); if (p8_flow) return; if (p8_ex) p8_box_num();
 							float t0b = p8_t, n0b = p8_n; entity e0b = p8_e;
@@ -1930,6 +1962,11 @@ void p8_evmulti(entity n)
 							if (t0b == P8_NUM && t1b == P8_NUM && p8_t == P8_NUM)
 							{
 								float vx3 = n0b, vy3 = n1b, vz3 = p8_n;
+								if (fn == 13)
+								{
+									p8_mset(vx3, vy3, vz3);
+									p8_rc = 0; p8_t = P8_NIL; p8_n = 0; p8_e = NULL; p8_ex = 0; return;
+								}
 								if (fn == 2)
 								{
 									p8_pen = vz3; p8_pset(vx3, vy3, vz3);
@@ -2288,12 +2325,32 @@ void p8_exec(entity n, entity fr)
 		}
 		if (T2.p8_op == O_INDEX)
 		{
-			p8_eval(T2.p8_a); if (p8_flow) return; at = p8_t; an = p8_n; ae = p8_e;
-			p8_eval(T2.p8_b); if (p8_flow) return; kt = p8_t; kn = p8_n; ke = p8_e;
-			p8_index(at, an, ae, kt, kn, ke); if (p8_flow) return;
+			entity ia = T2.p8_a, ib = T2.p8_b, ir = n.p8_b;
+			if (ia.p8_op == O_LOCAL && !ia.p8_x) { at = fr.(ia.p8_ft); an = fr.(ia.p8_fn); ae = fr.(ia.p8_fe); }
+			else if (ia.p8_op == O_GLOBAL)
+			{
+				if (ia.p8_i0 == p8_g_ver) { entity ga = ia.p8_sl; if (ga.p8_vt) { at = ga.p8_vt; an = ga.p8_vn; ae = ga.p8_ve; } else { at = P8_NIL; an = 0; ae = NULL; } }
+				else { p8_getglobal_node(ia); at = p8_t; an = p8_n; ae = p8_e; }
+			}
+			else { p8_eval(ia); if (p8_flow) return; at = p8_t; an = p8_n; ae = p8_e; }
+			if (ib.p8_op == O_STR) { kt = P8_STR; kn = 0; ke = ib.p8_k; }
+			else if (ib.p8_op == O_LOCAL && !ib.p8_x) { kt = fr.(ib.p8_ft); kn = fr.(ib.p8_fn); ke = fr.(ib.p8_fe); }
+			else { p8_eval(ib); if (p8_flow) return; kt = p8_t; kn = p8_n; ke = p8_e; }
+			if (at == P8_TAB && !ae.p8_meta) p8_rawget(ae, kt, kn, ke);
+			else { p8_index(at, an, ae, kt, kn, ke); if (p8_flow) return; }
 			float ot = p8_t, on = p8_n; entity oe = p8_e;
-			p8_eval(n.p8_b); if (p8_flow) return; if (p8_ex) p8_box_num();
+			if (ir.p8_op == O_NUM) { p8_t = P8_NUM; p8_n = ir.p8_num; p8_e = NULL; p8_ex = 0; }
+			else if (ir.p8_op == O_LOCAL && !ir.p8_x) { p8_t = fr.(ir.p8_ft); p8_n = fr.(ir.p8_fn); p8_e = fr.(ir.p8_fe); p8_ex = 0; }
+			else { p8_eval(ir); if (p8_flow) return; if (p8_ex) p8_box_num(); }
+			if (ot == P8_NUM && p8_t == P8_NUM && !oe && !p8_e && (n.p8_num == 1 || n.p8_num == 2))
+			{
+				float r3 = on + ((n.p8_num == 1) ? p8_n : -p8_n);
+				p8_n = ((r3 >= -32768 && r3 < 32768) ? floor(r3 * 65536) / 65536 : p8_fix(r3));
+				if (at == P8_TAB && !ae.p8_meta) { p8_rawset(ae, kt, kn, ke, P8_NUM, p8_n, NULL); return; }
+				p8_setindex(at, an, ae, kt, kn, ke, P8_NUM, p8_n, NULL); return;
+			}
 			p8_binop(n.p8_num, ot, on, oe, p8_t, p8_n, p8_e); if (p8_flow) return; if (p8_ex) p8_box_num();
+			if (at == P8_TAB && !ae.p8_meta) { p8_rawset(ae, kt, kn, ke, p8_t, p8_n, p8_e); return; }
 			p8_setindex(at, an, ae, kt, kn, ke, p8_t, p8_n, p8_e); return;
 		}
 		p8_eval(T2); if (p8_flow) return; if (p8_ex) p8_box_num(); at = p8_t; an = p8_n; ae = p8_e;
@@ -2621,38 +2678,286 @@ void p8_row_read8(entity r, float ch)
 }
 #undef P8_READ8
 
-#define P8_BLIT8(a, b, c2, d) \
-	if (!p8_palt[p8_b0]) r.p8_s##a##t = p8_dpal[p8_b0] & 15; \
-	if (!p8_palt[p8_b1]) r.p8_s##a##n = p8_dpal[p8_b1] & 15; \
-	if (!p8_palt[p8_b2]) r.p8_s##b##t = p8_dpal[p8_b2] & 15; \
-	if (!p8_palt[p8_b3]) r.p8_s##b##n = p8_dpal[p8_b3] & 15; \
-	if (!p8_palt[p8_b4]) r.p8_s##c2##t = p8_dpal[p8_b4] & 15; \
-	if (!p8_palt[p8_b5]) r.p8_s##c2##n = p8_dpal[p8_b5] & 15; \
-	if (!p8_palt[p8_b6]) r.p8_s##d##t = p8_dpal[p8_b6] & 15; \
-	if (!p8_palt[p8_b7]) r.p8_s##d##n = p8_dpal[p8_b7] & 15;
-void p8_row_blit8_aligned(entity r, float ch)
+float p8_c0, p8_c1, p8_c2, p8_c3, p8_c4, p8_c5, p8_c6, p8_c7;
+#define P8_BE(a, b, c2, d) \
+	if (p8_c0 >= 0) r.p8_s##a##t = p8_c0; if (p8_c1 >= 0) r.p8_s##a##n = p8_c1; \
+	if (p8_c2 >= 0) r.p8_s##b##t = p8_c2; if (p8_c3 >= 0) r.p8_s##b##n = p8_c3; \
+	if (p8_c4 >= 0) r.p8_s##c2##t = p8_c4; if (p8_c5 >= 0) r.p8_s##c2##n = p8_c5; \
+	if (p8_c6 >= 0) r.p8_s##d##t = p8_c6; if (p8_c7 >= 0) r.p8_s##d##n = p8_c7;
+void p8_row_blit8_even(entity r, float k)
 {
-	switch (ch)
+	if (k < 32)
 	{
-		case 0:  P8_BLIT8(0,1,2,3) break;
-		case 1:  P8_BLIT8(4,5,6,7) break;
-		case 2:  P8_BLIT8(8,9,10,11) break;
-		case 3:  P8_BLIT8(12,13,14,15) break;
-		case 4:  P8_BLIT8(16,17,18,19) break;
-		case 5:  P8_BLIT8(20,21,22,23) break;
-		case 6:  P8_BLIT8(24,25,26,27) break;
-		case 7:  P8_BLIT8(28,29,30,31) break;
-		case 8:  P8_BLIT8(32,33,34,35) break;
-		case 9:  P8_BLIT8(36,37,38,39) break;
-		case 10: P8_BLIT8(40,41,42,43) break;
-		case 11: P8_BLIT8(44,45,46,47) break;
-		case 12: P8_BLIT8(48,49,50,51) break;
-		case 13: P8_BLIT8(52,53,54,55) break;
-		case 14: P8_BLIT8(56,57,58,59) break;
-		case 15: P8_BLIT8(60,61,62,63) break;
+		if (k < 16)
+		{
+			if (k < 8)
+			{
+				if (k < 4)
+				{
+					if (k < 2) { if (k < 1) { P8_BE(0,1,2,3) } else { P8_BE(1,2,3,4) } }
+					else       { if (k < 3) { P8_BE(2,3,4,5) } else { P8_BE(3,4,5,6) } }
+				}
+				else
+				{
+					if (k < 6) { if (k < 5) { P8_BE(4,5,6,7) } else { P8_BE(5,6,7,8) } }
+					else       { if (k < 7) { P8_BE(6,7,8,9) } else { P8_BE(7,8,9,10) } }
+				}
+			}
+			else
+			{
+				if (k < 12)
+				{
+					if (k < 10) { if (k < 9)  { P8_BE(8,9,10,11) }   else { P8_BE(9,10,11,12) } }
+					else        { if (k < 11) { P8_BE(10,11,12,13) } else { P8_BE(11,12,13,14) } }
+				}
+				else
+				{
+					if (k < 14) { if (k < 13) { P8_BE(12,13,14,15) } else { P8_BE(13,14,15,16) } }
+					else        { if (k < 15) { P8_BE(14,15,16,17) } else { P8_BE(15,16,17,18) } }
+				}
+			}
+		}
+		else
+		{
+			if (k < 24)
+			{
+				if (k < 20)
+				{
+					if (k < 18) { if (k < 17) { P8_BE(16,17,18,19) } else { P8_BE(17,18,19,20) } }
+					else        { if (k < 19) { P8_BE(18,19,20,21) } else { P8_BE(19,20,21,22) } }
+				}
+				else
+				{
+					if (k < 22) { if (k < 21) { P8_BE(20,21,22,23) } else { P8_BE(21,22,23,24) } }
+					else        { if (k < 23) { P8_BE(22,23,24,25) } else { P8_BE(23,24,25,26) } }
+				}
+			}
+			else
+			{
+				if (k < 28)
+				{
+					if (k < 26) { if (k < 25) { P8_BE(24,25,26,27) } else { P8_BE(25,26,27,28) } }
+					else        { if (k < 27) { P8_BE(26,27,28,29) } else { P8_BE(27,28,29,30) } }
+				}
+				else
+				{
+					if (k < 30) { if (k < 29) { P8_BE(28,29,30,31) } else { P8_BE(29,30,31,32) } }
+					else        { if (k < 31) { P8_BE(30,31,32,33) } else { P8_BE(31,32,33,34) } }
+				}
+			}
+		}
+	}
+	else
+	{
+		if (k < 48)
+		{
+			if (k < 40)
+			{
+				if (k < 36)
+				{
+					if (k < 34) { if (k < 33) { P8_BE(32,33,34,35) } else { P8_BE(33,34,35,36) } }
+					else        { if (k < 35) { P8_BE(34,35,36,37) } else { P8_BE(35,36,37,38) } }
+				}
+				else
+				{
+					if (k < 38) { if (k < 37) { P8_BE(36,37,38,39) } else { P8_BE(37,38,39,40) } }
+					else        { if (k < 39) { P8_BE(38,39,40,41) } else { P8_BE(39,40,41,42) } }
+				}
+			}
+			else
+			{
+				if (k < 44)
+				{
+					if (k < 42) { if (k < 41) { P8_BE(40,41,42,43) } else { P8_BE(41,42,43,44) } }
+					else        { if (k < 43) { P8_BE(42,43,44,45) } else { P8_BE(43,44,45,46) } }
+				}
+				else
+				{
+					if (k < 46) { if (k < 45) { P8_BE(44,45,46,47) } else { P8_BE(45,46,47,48) } }
+					else        { if (k < 47) { P8_BE(46,47,48,49) } else { P8_BE(47,48,49,50) } }
+				}
+			}
+		}
+		else
+		{
+			if (k < 56)
+			{
+				if (k < 52)
+				{
+					if (k < 50) { if (k < 49) { P8_BE(48,49,50,51) } else { P8_BE(49,50,51,52) } }
+					else        { if (k < 51) { P8_BE(50,51,52,53) } else { P8_BE(51,52,53,54) } }
+				}
+				else
+				{
+					if (k < 54) { if (k < 53) { P8_BE(52,53,54,55) } else { P8_BE(53,54,55,56) } }
+					else        { if (k < 55) { P8_BE(54,55,56,57) } else { P8_BE(55,56,57,58) } }
+				}
+			}
+			else
+			{
+				if (k < 58) { if (k < 57) { P8_BE(56,57,58,59) } else { P8_BE(57,58,59,60) } }
+				else if (k < 60) { if (k < 59) { P8_BE(58,59,60,61) } else { P8_BE(59,60,61,62) } }
+				else { P8_BE(60,61,62,63) }
+			}
+		}
 	}
 }
-#undef P8_BLIT8
+#undef P8_BE
+
+#define P8_BO(a, b, c2, d, e) \
+	if (p8_c0 >= 0) r.p8_s##a##n = p8_c0; \
+	if (p8_c1 >= 0) r.p8_s##b##t = p8_c1; if (p8_c2 >= 0) r.p8_s##b##n = p8_c2; \
+	if (p8_c3 >= 0) r.p8_s##c2##t = p8_c3; if (p8_c4 >= 0) r.p8_s##c2##n = p8_c4; \
+	if (p8_c5 >= 0) r.p8_s##d##t = p8_c5; if (p8_c6 >= 0) r.p8_s##d##n = p8_c6; \
+	if (p8_c7 >= 0) r.p8_s##e##t = p8_c7;
+void p8_row_blit8_odd(entity r, float k)
+{
+	if (k < 32)
+	{
+		if (k < 16)
+		{
+			if (k < 8)
+			{
+				if (k < 4)
+				{
+					if (k < 2) { if (k < 1) { P8_BO(0,1,2,3,4) } else { P8_BO(1,2,3,4,5) } }
+					else       { if (k < 3) { P8_BO(2,3,4,5,6) } else { P8_BO(3,4,5,6,7) } }
+				}
+				else
+				{
+					if (k < 6) { if (k < 5) { P8_BO(4,5,6,7,8) } else { P8_BO(5,6,7,8,9) } }
+					else       { if (k < 7) { P8_BO(6,7,8,9,10) } else { P8_BO(7,8,9,10,11) } }
+				}
+			}
+			else
+			{
+				if (k < 12)
+				{
+					if (k < 10) { if (k < 9)  { P8_BO(8,9,10,11,12) }   else { P8_BO(9,10,11,12,13) } }
+					else        { if (k < 11) { P8_BO(10,11,12,13,14) } else { P8_BO(11,12,13,14,15) } }
+				}
+				else
+				{
+					if (k < 14) { if (k < 13) { P8_BO(12,13,14,15,16) } else { P8_BO(13,14,15,16,17) } }
+					else        { if (k < 15) { P8_BO(14,15,16,17,18) } else { P8_BO(15,16,17,18,19) } }
+				}
+			}
+		}
+		else
+		{
+			if (k < 24)
+			{
+				if (k < 20)
+				{
+					if (k < 18) { if (k < 17) { P8_BO(16,17,18,19,20) } else { P8_BO(17,18,19,20,21) } }
+					else        { if (k < 19) { P8_BO(18,19,20,21,22) } else { P8_BO(19,20,21,22,23) } }
+				}
+				else
+				{
+					if (k < 22) { if (k < 21) { P8_BO(20,21,22,23,24) } else { P8_BO(21,22,23,24,25) } }
+					else        { if (k < 23) { P8_BO(22,23,24,25,26) } else { P8_BO(23,24,25,26,27) } }
+				}
+			}
+			else
+			{
+				if (k < 28)
+				{
+					if (k < 26) { if (k < 25) { P8_BO(24,25,26,27,28) } else { P8_BO(25,26,27,28,29) } }
+					else        { if (k < 27) { P8_BO(26,27,28,29,30) } else { P8_BO(27,28,29,30,31) } }
+				}
+				else
+				{
+					if (k < 30) { if (k < 29) { P8_BO(28,29,30,31,32) } else { P8_BO(29,30,31,32,33) } }
+					else        { if (k < 31) { P8_BO(30,31,32,33,34) } else { P8_BO(31,32,33,34,35) } }
+				}
+			}
+		}
+	}
+	else
+	{
+		if (k < 48)
+		{
+			if (k < 40)
+			{
+				if (k < 36)
+				{
+					if (k < 34) { if (k < 33) { P8_BO(32,33,34,35,36) } else { P8_BO(33,34,35,36,37) } }
+					else        { if (k < 35) { P8_BO(34,35,36,37,38) } else { P8_BO(35,36,37,38,39) } }
+				}
+				else
+				{
+					if (k < 38) { if (k < 37) { P8_BO(36,37,38,39,40) } else { P8_BO(37,38,39,40,41) } }
+					else        { if (k < 39) { P8_BO(38,39,40,41,42) } else { P8_BO(39,40,41,42,43) } }
+				}
+			}
+			else
+			{
+				if (k < 44)
+				{
+					if (k < 42) { if (k < 41) { P8_BO(40,41,42,43,44) } else { P8_BO(41,42,43,44,45) } }
+					else        { if (k < 43) { P8_BO(42,43,44,45,46) } else { P8_BO(43,44,45,46,47) } }
+				}
+				else
+				{
+					if (k < 46) { if (k < 45) { P8_BO(44,45,46,47,48) } else { P8_BO(45,46,47,48,49) } }
+					else        { if (k < 47) { P8_BO(46,47,48,49,50) } else { P8_BO(47,48,49,50,51) } }
+				}
+			}
+		}
+		else
+		{
+			if (k < 56)
+			{
+				if (k < 52)
+				{
+					if (k < 50) { if (k < 49) { P8_BO(48,49,50,51,52) } else { P8_BO(49,50,51,52,53) } }
+					else        { if (k < 51) { P8_BO(50,51,52,53,54) } else { P8_BO(51,52,53,54,55) } }
+				}
+				else
+				{
+					if (k < 54) { if (k < 53) { P8_BO(52,53,54,55,56) } else { P8_BO(53,54,55,56,57) } }
+					else        { if (k < 55) { P8_BO(54,55,56,57,58) } else { P8_BO(55,56,57,58,59) } }
+				}
+			}
+			else
+			{
+				if (k < 58) { if (k < 57) { P8_BO(56,57,58,59,60) } else { P8_BO(57,58,59,60,61) } }
+				else { if (k < 59) { P8_BO(58,59,60,61,62) } else { P8_BO(59,60,61,62,63) } }
+			}
+		}
+	}
+}
+#undef P8_BO
+
+void p8_row_blit8_at(entity r, float dsx)
+{
+	float ps = p8_palt_single;
+	if (ps >= 0)
+	{
+		if (p8_dpal_id)
+		{
+			p8_c0 = ((p8_b0 == ps) ? -1 : p8_b0); p8_c1 = ((p8_b1 == ps) ? -1 : p8_b1);
+			p8_c2 = ((p8_b2 == ps) ? -1 : p8_b2); p8_c3 = ((p8_b3 == ps) ? -1 : p8_b3);
+			p8_c4 = ((p8_b4 == ps) ? -1 : p8_b4); p8_c5 = ((p8_b5 == ps) ? -1 : p8_b5);
+			p8_c6 = ((p8_b6 == ps) ? -1 : p8_b6); p8_c7 = ((p8_b7 == ps) ? -1 : p8_b7);
+		}
+		else
+		{
+			p8_c0 = ((p8_b0 == ps) ? -1 : p8_pmap[p8_b0]); p8_c1 = ((p8_b1 == ps) ? -1 : p8_pmap[p8_b1]);
+			p8_c2 = ((p8_b2 == ps) ? -1 : p8_pmap[p8_b2]); p8_c3 = ((p8_b3 == ps) ? -1 : p8_pmap[p8_b3]);
+			p8_c4 = ((p8_b4 == ps) ? -1 : p8_pmap[p8_b4]); p8_c5 = ((p8_b5 == ps) ? -1 : p8_pmap[p8_b5]);
+			p8_c6 = ((p8_b6 == ps) ? -1 : p8_pmap[p8_b6]); p8_c7 = ((p8_b7 == ps) ? -1 : p8_pmap[p8_b7]);
+		}
+	}
+	else
+	{
+		p8_c0 = p8_pmap[p8_b0]; p8_c1 = p8_pmap[p8_b1]; p8_c2 = p8_pmap[p8_b2]; p8_c3 = p8_pmap[p8_b3];
+		p8_c4 = p8_pmap[p8_b4]; p8_c5 = p8_pmap[p8_b5]; p8_c6 = p8_pmap[p8_b6]; p8_c7 = p8_pmap[p8_b7];
+	}
+	if (p8_c0 < 0 && p8_c1 < 0 && p8_c2 < 0 && p8_c3 < 0 && p8_c4 < 0 && p8_c5 < 0 && p8_c6 < 0 && p8_c7 < 0) return;
+	if (dsx & 1) p8_row_blit8_odd(r, floor(dsx / 2));
+	else p8_row_blit8_even(r, floor(dsx / 2));
+}
 
 float p8_fillbit(float sx, float sy)
 {
@@ -2851,35 +3156,13 @@ void p8_spr(float n, float x, float y, float w, float h, float fx, float fy)
 		float j0 = max(0, p8_cly0 - dsy), j1 = min(8, p8_cly1 - dsy);
 		if (dsx >= p8_clx0 && dsx + 8 <= p8_clx1)
 		{
-			if ((dsx & 7) == 0)
+			for (float j = j0; j < j1; ++j)
 			{
-				float dx_ch = floor(dsx / 8);
-				for (float j = j0; j < j1; ++j)
-				{
-					entity sr = ((p8_gfx_page == 96) ? p8_rows[sy0 + j] : p8_gfx[sy0 + j]);
-					entity dr = ((p8_scr_page == 0) ? p8_gfx[dsy + j] : p8_rows[dsy + j]);
-					p8_row_read8(sr, sx_ch);
-					p8_row_blit8_aligned(dr, dx_ch);
-					if (p8_scr_page != 0) p8_dirty[dsy + j] = 1;
-				}
-			}
-			else
-			{
-				for (float j = j0; j < j1; ++j)
-				{
-					entity sr = ((p8_gfx_page == 96) ? p8_rows[sy0 + j] : p8_gfx[sy0 + j]);
-					entity dr = ((p8_scr_page == 0) ? p8_gfx[dsy + j] : p8_rows[dsy + j]);
-					p8_row_read8(sr, sx_ch);
-					if (!p8_palt[p8_b0]) p8_pxs(dr, dsx,     p8_dpal[p8_b0] & 15);
-					if (!p8_palt[p8_b1]) p8_pxs(dr, dsx + 1, p8_dpal[p8_b1] & 15);
-					if (!p8_palt[p8_b2]) p8_pxs(dr, dsx + 2, p8_dpal[p8_b2] & 15);
-					if (!p8_palt[p8_b3]) p8_pxs(dr, dsx + 3, p8_dpal[p8_b3] & 15);
-					if (!p8_palt[p8_b4]) p8_pxs(dr, dsx + 4, p8_dpal[p8_b4] & 15);
-					if (!p8_palt[p8_b5]) p8_pxs(dr, dsx + 5, p8_dpal[p8_b5] & 15);
-					if (!p8_palt[p8_b6]) p8_pxs(dr, dsx + 6, p8_dpal[p8_b6] & 15);
-					if (!p8_palt[p8_b7]) p8_pxs(dr, dsx + 7, p8_dpal[p8_b7] & 15);
-					if (p8_scr_page != 0) p8_dirty[dsy + j] = 1;
-				}
+				entity sr = ((p8_gfx_page == 96) ? p8_rows[sy0 + j] : p8_gfx[sy0 + j]);
+				entity dr = ((p8_scr_page == 0) ? p8_gfx[dsy + j] : p8_rows[dsy + j]);
+				p8_row_read8(sr, sx_ch);
+				p8_row_blit8_at(dr, dsx);
+				if (p8_scr_page != 0) p8_dirty[dsy + j] = 1;
 			}
 			if (p8_scr_page != 0) p8_scr_dirty = 1;
 			return;
@@ -2903,14 +3186,25 @@ void p8_mset(float x, float y, float v)
 }
 void p8_map(float cx, float cy, float sx, float sy, float cw, float ch, float layers)
 {
-	cx = floor(cx); cy = floor(cy); cw = floor(cw); ch = floor(ch); layers = floor(layers);
-	for (float j = 0; j < ch; ++j)
+	cx = floor(cx); cy = floor(cy); sx = floor(sx); sy = floor(sy); cw = floor(cw); ch = floor(ch); layers = floor(layers);
+	float dsy0 = sy - p8_camy, dsx0 = sx - p8_camx;
+	float j0 = max(0, floor((p8_cly0 - dsy0 - 7) / 8)), j1 = min(ch, ceil((p8_cly1 - dsy0) / 8));
+	float i0 = max(0, floor((p8_clx0 - dsx0 - 7) / 8)), i1 = min(cw, ceil((p8_clx1 - dsx0) / 8));
+	for (float j = j0; j < j1; ++j)
 	{
-		float ty = floor(sy) + j * 8 - p8_camy; if (ty + 8 <= p8_cly0 || ty >= p8_cly1) continue;   // a row of tiles off the screen
-		for (float i = 0; i < cw; ++i)
+		float my = cy + j;
+		if (my < 0 || my >= 64) continue;
+		float ty = dsy0 + j * 8;
+		if (ty + 8 <= p8_cly0 || ty >= p8_cly1) continue;
+		entity mrow = ((my < 32) ? p8_maprow[my] : NULL);
+		for (float i = i0; i < i1; ++i)
 		{
-			float tx = floor(sx) + i * 8 - p8_camx; if (tx + 8 <= p8_clx0 || tx >= p8_clx1) continue;
-			float t = p8_mget(cx + i, cy + j); if (!t) continue;
+			float mx = cx + i;
+			if (mx < 0 || mx >= 128) continue;
+			float tx = dsx0 + i * 8;
+			if (tx + 8 <= p8_clx0 || tx >= p8_clx1) continue;
+			float t = ((mrow) ? p8_pxg(mrow, mx) : p8_mget(mx, my));
+			if (!t) continue;
 			if (layers && (p8_gff[t] & layers) != layers) continue;
 			p8_spr(t, sx + i * 8, sy + j * 8, 1, 1, 0, 0);
 		}
@@ -3112,7 +3406,7 @@ void p8_poke(float a, float v)
 	else if (a < 12800) p8_audio_poke_music(a - 12544, v);
 	else if (a < 17152) p8_audio_poke_sfx(a - 12800, v);
 	else if (a >= 17152 && a < 24064) { i = a - 17152; p8_pxs(p8_user_rows[floor(i / 128)], i & 127, v); }
-	else if (a >= 24320 && a < 24336) { p8_dpal[a - 24320] = v & 15; p8_palt[a - 24320] = ((v & 16) != 0); }
+	else if (a >= 24320 && a < 24336) { p8_dpal[a - 24320] = v & 15; p8_palt[a - 24320] = ((v & 16) != 0); p8_sync_pal(); }
 	else if (a >= 24336 && a < 24352) p8_spal[a - 24336] = ((v & 128) ? 16 + (v & 15) : (v & 15));
 	else if (a == 24352) p8_clx0 = min(128, v);
 	else if (a == 24353) p8_cly0 = min(128, v);
@@ -3335,7 +3629,7 @@ void p8_draw_builtins(float id, entity a, float argc)
 	}
 	if (id == B_PAL)
 	{
-		if (a.p8_s0t == P8_NIL) { for (k = 0; k < 16; ++k) { p8_dpal[k] = k; p8_spal[k] = k; p8_palt[k] = (k == 0); } p8_none(); return; }
+		if (a.p8_s0t == P8_NIL) { for (k = 0; k < 16; ++k) { p8_dpal[k] = k; p8_spal[k] = k; p8_palt[k] = (k == 0); } p8_sync_pal(); p8_none(); return; }
 		if (a.p8_s0t == P8_TAB)
 		{
 			float scr = (p8_D(a.p8_s1t, a.p8_s1n, a.p8_s1e, 0) == 1);
@@ -3367,24 +3661,25 @@ void p8_draw_builtins(float id, entity a, float argc)
 				if (scr) p8_spal[ci] = ((cv & 128) ? 16 + (cv & 15) : (cv & 15));
 				else p8_dpal[ci] = cv & 15;
 			}
+			if (!scr) p8_sync_pal();
 			p8_none(); return;
 		}
 		if (a.p8_s1t == P8_NIL)
 		{
 			if (p8_N(a.p8_s0t, a.p8_s0n, a.p8_s0e) == 1) { for (k = 0; k < 16; ++k) p8_spal[k] = k; }
-			else { for (k = 0; k < 16; ++k) { p8_dpal[k] = k; p8_palt[k] = (k == 0); } }
+			else { for (k = 0; k < 16; ++k) { p8_dpal[k] = k; p8_palt[k] = (k == 0); } p8_sync_pal(); }
 			p8_none(); return;
 		}
 		float c0 = floor(p8_N(a.p8_s0t, a.p8_s0n, a.p8_s0e)) & 15, c1 = floor(p8_D(a.p8_s1t, a.p8_s1n, a.p8_s1e, 0));
 		if (p8_D(a.p8_s2t, a.p8_s2n, a.p8_s2e, 0) == 1) p8_spal[c0] = ((c1 & 128) ? 16 + (c1 & 15) : (c1 & 15));
-		else p8_dpal[c0] = c1 & 15;
+		else { p8_dpal[c0] = c1 & 15; p8_sync_pal(); }
 		p8_none(); return;
 	}
 	if (id == B_PALT)
 	{
-		if (a.p8_s0t == P8_NIL) { for (k = 0; k < 16; ++k) p8_palt[k] = (k == 0); p8_none(); return; }
-		if (a.p8_s1t == P8_NIL) { float m = floor(p8_N(a.p8_s0t, a.p8_s0n, a.p8_s0e)); for (k = 0; k < 16; ++k) p8_palt[k] = ((m & pow(2, 15 - k)) != 0); p8_none(); return; }
-		p8_palt[floor(p8_N(a.p8_s0t, a.p8_s0n, a.p8_s0e)) & 15] = p8_truthy(a.p8_s1t, a.p8_s1n); p8_none(); return;
+		if (a.p8_s0t == P8_NIL) { for (k = 0; k < 16; ++k) p8_palt[k] = (k == 0); p8_sync_pal(); p8_none(); return; }
+		if (a.p8_s1t == P8_NIL) { float m = floor(p8_N(a.p8_s0t, a.p8_s0n, a.p8_s0e)); for (k = 0; k < 16; ++k) p8_palt[k] = ((m & pow(2, 15 - k)) != 0); p8_sync_pal(); p8_none(); return; }
+		p8_palt[floor(p8_N(a.p8_s0t, a.p8_s0n, a.p8_s0e)) & 15] = p8_truthy(a.p8_s1t, a.p8_s1n); p8_sync_pal(); p8_none(); return;
 	}
 	if (id == B_FILLP)
 	{
@@ -3869,6 +4164,12 @@ void p8_data_builtins(float id, entity st, entity a, float argc)
 				for (float gr = floor(d / 64); gr < floor((d + n) / 64); ++gr) p8_row_fill_all(p8_gfx[gr], 0);
 				p8_none(); return;
 			}
+			if (d >= 24576 && d + n <= 32768 && (d & 63) == 0 && (n & 63) == 0 && mv == 0)
+			{
+				for (float sr = floor((d - 24576) / 64); sr < floor((d + n - 24576) / 64); ++sr) { p8_row_fill_all(p8_rows[sr], 0); p8_dirty[sr] = 1; }
+				p8_scr_dirty = 1;
+				p8_none(); return;
+			}
 			for (k = 0; k < n; ++k) p8_poke(d + k, mv);
 			p8_none(); return;
 		}
@@ -4080,7 +4381,7 @@ void p8_gc()
 					{
 						p8_slotf(ap);
 						entity ach = ad.(p8_gfe);
-						if (ach)
+						if (ach && ach.p8_x)
 						{
 							for (float as = 0; as < 64; ++as)
 							{
@@ -4316,9 +4617,10 @@ void p8_step(float mask)
 	if (!p8_flow && !p8_stopped) p8_callglobal(p8_name_draw);
 	p8_guard_end();
 	p8_frameno += 1;
-	if (p8_galloc > 2000)
+	// Reclaim dead objects before p8_spare runs dry so we avoid DarkPlaces' O(num_edicts) PRVM_ED_Alloc scan during gameplay
+	if (p8_galloc > 4000 || (!p8_spare && p8_galloc > 400))
 	{
-		if (p8_steps > 20000) p8_gc_pending = 1;
+		if (p8_steps > 50000) p8_gc_pending = 1;
 		else p8_gc();
 	}
 }
@@ -4451,6 +4753,7 @@ void p8_newmachine()   // the cart's world: globals, the API, the screen cleared
 	p8_rawset(p8_G, P8_STR, 0, p8_gstr(chr2str(148)), P8_NUM, 2, NULL); p8_rawset(p8_G, P8_STR, 0, p8_gstr(chr2str(131)), P8_NUM, 3, NULL);
 	p8_rawset(p8_G, P8_STR, 0, p8_gstr(chr2str(142)), P8_NUM, 4, NULL); p8_rawset(p8_G, P8_STR, 0, p8_gstr(chr2str(151)), P8_NUM, 5, NULL);
 	for (k = 0; k < 16; ++k) { p8_dpal[k] = k; p8_spal[k] = k; p8_palt[k] = (k == 0); }
+	p8_sync_pal();
 	p8_camx = p8_camy = 0; p8_clx0 = p8_cly0 = 0; p8_clx1 = p8_cly1 = 128; p8_pen = 6; p8_curx = p8_cury = 0; p8_seed = 1; p8_frameno = 0;
 	p8_fillp_mask = 0; p8_fillp_trans = 0; p8_line_valid = 0; p8_line_x = 0; p8_line_y = 0;
 	p8_gfx_page = 0; p8_scr_page = 96; p8_print_attr = 0; p8_btnp_delay = 15; p8_btnp_interval = 4;
@@ -4594,8 +4897,8 @@ void p8_emit_run(float x0, float x1, float y, float col)
 	v = r.p8_s##k##n; if (v != v0) { if (v0 != bg) p8_emit_run(x0, (x) + 1, y, v0); x0 = (x) + 1; v0 = v; }
 
 #define P8_SCAN_PAIR_PAL(k, x) \
-	v = p8_spal[r.p8_s##k##t] & 31; if (v != v0) { if (v0 != bg) p8_emit_run(x0, x, y, v0); x0 = x; v0 = v; } \
-	v = p8_spal[r.p8_s##k##n] & 31; if (v != v0) { if (v0 != bg) p8_emit_run(x0, (x) + 1, y, v0); x0 = (x) + 1; v0 = v; }
+	v = r.p8_s##k##t; if (v != v0) { if (v0 != bg_raw) { mc = p8_spal[v0] & 31; if (mc != bg) p8_emit_run(x0, x, y, mc); } x0 = x; v0 = v; } \
+	v = r.p8_s##k##n; if (v != v0) { if (v0 != bg_raw) { mc = p8_spal[v0] & 31; if (mc != bg) p8_emit_run(x0, (x) + 1, y, mc); } x0 = (x) + 1; v0 = v; }
 
 void p8_scan_row_id(float y, entity r, float bg)
 {
@@ -4620,10 +4923,10 @@ void p8_scan_row_id(float y, entity r, float bg)
 	if (v0 != bg) p8_emit_run(x0, 128, y, v0);
 }
 
-void p8_scan_row_pal(float y, entity r, float bg)
+void p8_scan_row_pal(float y, entity r, float bg, float bg_raw)
 {
-	float x0 = 0, v0 = p8_spal[r.p8_s0t] & 31, v;
-	v = p8_spal[r.p8_s0n] & 31; if (v != v0) { if (v0 != bg) p8_emit_run(x0, 1, y, v0); x0 = 1; v0 = v; }
+	float x0 = 0, v0 = r.p8_s0t, v, mc;
+	v = r.p8_s0n; if (v != v0) { if (v0 != bg_raw) { mc = p8_spal[v0] & 31; if (mc != bg) p8_emit_run(x0, 1, y, mc); } x0 = 1; v0 = v; }
 	P8_SCAN_PAIR_PAL(1, 2)   P8_SCAN_PAIR_PAL(2, 4)   P8_SCAN_PAIR_PAL(3, 6)   P8_SCAN_PAIR_PAL(4, 8)
 	P8_SCAN_PAIR_PAL(5, 10)  P8_SCAN_PAIR_PAL(6, 12)  P8_SCAN_PAIR_PAL(7, 14)  P8_SCAN_PAIR_PAL(8, 16)
 	P8_SCAN_PAIR_PAL(9, 18)  P8_SCAN_PAIR_PAL(10, 20) P8_SCAN_PAIR_PAL(11, 22) P8_SCAN_PAIR_PAL(12, 24)
@@ -4640,7 +4943,7 @@ void p8_scan_row_pal(float y, entity r, float bg)
 	P8_SCAN_PAIR_PAL(53, 106) P8_SCAN_PAIR_PAL(54, 108) P8_SCAN_PAIR_PAL(55, 110) P8_SCAN_PAIR_PAL(56, 112)
 	P8_SCAN_PAIR_PAL(57, 114) P8_SCAN_PAIR_PAL(58, 116) P8_SCAN_PAIR_PAL(59, 118) P8_SCAN_PAIR_PAL(60, 120)
 	P8_SCAN_PAIR_PAL(61, 122) P8_SCAN_PAIR_PAL(62, 124) P8_SCAN_PAIR_PAL(63, 126)
-	if (v0 != bg) p8_emit_run(x0, 128, y, v0);
+	if (v0 != bg_raw) { mc = p8_spal[v0] & 31; if (mc != bg) p8_emit_run(x0, 128, y, mc); }
 }
 
 #undef P8_SCAN_PAIR_ID
@@ -4696,7 +4999,11 @@ void p8_prepare_rects()
 	if (spal_id)
 		for (y = 0; y < 128; ++y) p8_scan_row_id(y, p8_rows[y], best_c);
 	else
-		for (y = 0; y < 128; ++y) p8_scan_row_pal(y, p8_rows[y], best_c);
+	{
+		float bg_raw = -1;
+		for (k = 0; k < 16; ++k) if ((p8_spal[k] & 31) == best_c) { bg_raw = k; break; }
+		for (y = 0; y < 128; ++y) p8_scan_row_pal(y, p8_rows[y], best_c, bg_raw);
+	}
 }
 
 #define P8_DRAW_SLOT(k) \
