@@ -47,9 +47,14 @@ AUTOCVAR(cl_p8_spectator_pip, bool, false, "display the Game Boy in compact Pict
 
 void p8_audio_init();
 void p8_audio_reset();
+void p8_audio_reload();
 void p8_audio_stop_all();
 void p8_audio_set_sfx(float id, string hex);
 void p8_audio_set_music(float id, float flags, float c0, float c1, float c2, float c3);
+float p8_audio_peek_music(float off);
+void p8_audio_poke_music(float off, float v);
+float p8_audio_peek_sfx(float off);
+void p8_audio_poke_sfx(float off, float v);
 void p8_sfx_play(float n, float ch, float ofs, float len);
 void p8_music_play(float n, float fade_ms, float mask);
 void p8_audio_tick(float dt, bool audible);

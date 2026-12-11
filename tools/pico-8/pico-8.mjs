@@ -9,12 +9,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { compile, unescapeText, OP, GLYPH_GLOBALS } from './pico-8.js';
+import { extractP8Png } from './p8png.mjs';
 import { FONT } from './pico-8-font.js';
 
 const f = Math.fround;
 export function fix(x) {
-	x = f(x);
-	if (!(x >= -32768 && x < 32768)) { if (x !== x) return 0; x = f(x - 65536 * Math.floor(f(x + 32768) / 65536)); }
+	if (!(x >= -32768 && x < 32768)) { if (x !== x) return 0; x = x - 65536 * Math.floor((x + 32768) / 65536); }
 	return Math.floor(x * 65536) / 65536;
 }
 const FIXMAX = 32767;
@@ -108,14 +108,44 @@ export function load(text) {
 export function machine(prog, opt = {}) {
 	const N = prog.nodes, S = prog.strings;
 	const scr = new Uint8Array(16384), gfx = new Uint8Array(prog.gfx), map = new Uint8Array(prog.map), gff = new Uint8Array(prog.gff);
+	const musicRam = new Uint8Array(256), sfxRam = new Uint8Array(4352), extRam = new Uint8Array(32768);
 	const user = new Uint8Array(0x5e00 - 0x4300);
 	const dmem = new Float64Array(64);
+	// Initialize 0x3100..0x31ff (music) and 0x3200..0x42ff (sfx) from cart ROM
+	for (let id = 0; id < 64; id++) {
+		const m = prog.music[id];
+		if (m) {
+			const base = id * 4;
+			musicRam[base] = (m.ch[0] & 0x7f) | ((m.flags & 1) << 7);
+			musicRam[base + 1] = (m.ch[1] & 0x7f) | (((m.flags >> 1) & 1) << 7);
+			musicRam[base + 2] = (m.ch[2] & 0x7f) | (((m.flags >> 2) & 1) << 7);
+			musicRam[base + 3] = (m.ch[3] & 0x7f) | (((m.flags >> 3) & 1) << 7);
+		}
+		const h = prog.sfx[id];
+		if (h && h.length >= 168) {
+			const base = id * 68;
+			sfxRam[base + 64] = parseInt(h.slice(0, 2), 16) || 0;
+			sfxRam[base + 65] = parseInt(h.slice(2, 4), 16) || 0;
+			sfxRam[base + 66] = parseInt(h.slice(4, 6), 16) || 0;
+			sfxRam[base + 67] = parseInt(h.slice(6, 8), 16) || 0;
+			for (let n = 0; n < 32; n++) {
+				const off = 8 + n * 5;
+				const pitch = parseInt(h.slice(off, off + 2), 16) || 0;
+				const wave = parseInt(h[off + 2], 16) || 0;
+				const vol = parseInt(h[off + 3], 16) || 0;
+				const eff = parseInt(h[off + 4], 16) || 0;
+				const w = (pitch & 63) | ((wave & 7) << 6) | ((vol & 7) << 9) | ((eff & 7) << 12) | (((wave >> 3) & 1) << 15);
+				sfxRam[base + n * 2] = w & 255;
+				sfxRam[base + n * 2 + 1] = (w >> 8) & 255;
+			}
+		}
+	}
 	const st = { tomb: new Set() };
 	const out = [];
 	const sfxLog = [];
 	let dpal, palt, spal, camx = 0, camy = 0, clip, pen = 6, curx = 0, cury = 0, seed = 1, frame = 0, buttons = 0, held = new Array(6).fill(0), steps = 0;
 	let fillpMask = 0, fillpTrans = false, lineValid = false, lineX = 0, lineY = 0;
-	let gfxPage = 0x00, scrPage = 0x60;
+	let gfxPage = 0x00, scrPage = 0x60, printAttr = 0, btnpDelay = 15, btnpInterval = 4;
 	let stopped = false, targetFps = 30;
 	let musicPat = -1, chSfx = [-1, -1, -1, -1];
 	const STEP_LIMIT = opt.stepLimit || 4000000;
@@ -244,8 +274,28 @@ export function machine(prog, opt = {}) {
 		}
 	}
 	function glyph(ch, x, y, c, sx = 1, sy = 1, bg = -1) {
-		const w = (ch < 128 ? 4 : 8) * sx;
-		if (bg >= 0) rectfill(x, y, x + w - 1, y + 6 * sy - 1, bg);
+		const useCustom = (printAttr & 0x81) === 0x81 && ch >= 16;
+		const cw = useCustom ? ((ch < 128 ? user[0x1300] : user[0x1301]) || (ch < 128 ? 4 : 8)) : (ch < 128 ? 4 : 8);
+		const chH = useCustom ? (user[0x1302] || 6) : 6;
+		const w = cw * sx;
+		if (bg >= 0) rectfill(x, y, x + w - 1, y + chH * sy - 1, bg);
+		if (useCustom) {
+			const ox = user[0x1303] >= 128 ? user[0x1303] - 256 : user[0x1303];
+			const oy = user[0x1304] >= 128 ? user[0x1304] - 256 : user[0x1304];
+			const base = 0x1300 + ch * 8;
+			for (let r = 0; r < 8; r++) {
+				const bits = user[base + r];
+				if (!bits) continue;
+				for (let k = 0; k < 8; k++) {
+					if (bits & (1 << k)) {
+						for (let dy = 0; dy < sy; dy++)
+							for (let dx = 0; dx < sx; dx++)
+								pset(x + ox + k * sx + dx, y + oy + r * sy + dy, c);
+					}
+				}
+			}
+			return w;
+		}
 		for (let r = 0; r < 5; r++) {
 			const bits = parseInt(FONT.substr((ch * 5 + r) * 2, 2), 16);
 			for (let k = 0; k < 8; k++) {
@@ -264,16 +314,55 @@ export function machine(prog, opt = {}) {
 		if (ch >= 65 && ch <= 70) return ch - 55;
 		return -1;
 	}
+	function p8Param(ch) {
+		if (ch >= 48 && ch <= 57) return ch - 48;
+		if (ch >= 97 && ch <= 122) return ch - 87;
+		if (ch >= 65 && ch <= 90) return ch - 55;
+		return 0;
+	}
 	function print(s, x, y, c) {
 		let xx = flr(x), yy = flr(y), fg = c, bg = -1, sx = 1, sy = 1;
+		const lineH = ((printAttr & 0x81) === 0x81 && user[0x1302]) ? user[0x1302] : 6;
 		for (let k = 0; k < s.length; k++) {
 			const ch = s.charCodeAt(k);
-			if (ch === 10) { xx = flr(x); yy += 6 * sy; continue; }
+			if (ch === 0) break;
+			if (ch === 1 && k + 2 < s.length) {
+				const cnt = p8Param(s.charCodeAt(++k)), rep = s.charCodeAt(++k);
+				for (let r = 0; r < cnt; r++) {
+					if (rep >= 16) xx += glyph(rep, xx, yy, fg, sx, sy, bg);
+				}
+				continue;
+			}
+			if (ch === 10) { xx = flr(x); yy += lineH * sy; continue; }
 			if (ch === 8) { xx -= 4 * sx; continue; }
 			if (ch === 12 && k + 1 < s.length) { const h = hexParam(s.charCodeAt(++k)); if (h >= 0) { fg = h; pen = h; } continue; }
 			if (ch === 2 && k + 1 < s.length) { const h = hexParam(s.charCodeAt(++k)); if (h >= 0) bg = h; continue; }
+			if (ch === 3 && k + 1 < s.length) { xx += p8Param(s.charCodeAt(++k)) - 16; continue; }
+			if (ch === 4 && k + 1 < s.length) { yy += p8Param(s.charCodeAt(++k)) - 16; continue; }
+			if (ch === 5 && k + 2 < s.length) { xx += p8Param(s.charCodeAt(++k)) - 16; yy += p8Param(s.charCodeAt(++k)) - 16; continue; }
 			if (ch === 6 && k + 1 < s.length) {
 				let cmd = s.charCodeAt(++k), off = false;
+				if (cmd === 33 && k + 4 < s.length) {
+					let addr = parseInt(s.slice(k + 1, k + 5), 16) || 0;
+					k += 4;
+					while (++k < s.length) poke(addr++, s.charCodeAt(k));
+					return xx;
+				}
+				if (cmd === 106 && k + 2 < s.length) { xx = p8Param(s.charCodeAt(++k)) * 4; yy = p8Param(s.charCodeAt(++k)) * 4; continue; }
+				if (cmd === 46 && k + 8 < s.length) {
+					for (let r = 0; r < 8; r++) {
+						const bits = s.charCodeAt(++k);
+						for (let b = 0; b < 8; b++) {
+							if (bits & (1 << b)) {
+								for (let dy = 0; dy < sy; dy++)
+									for (let dx = 0; dx < sx; dx++)
+										pset(xx + b * sx + dx, yy + r * sy + dy, fg);
+							}
+						}
+					}
+					xx += 8 * sx;
+					continue;
+				}
 				if (cmd === 45 && k + 1 < s.length) { off = true; cmd = s.charCodeAt(++k); }
 				if (cmd === 119) sx = off ? 1 : 2;       // \^w
 				else if (cmd === 116) sy = off ? 1 : 2;  // \^t
@@ -400,6 +489,8 @@ export function machine(prog, opt = {}) {
 		if (a < 0x2000) return gfx[flr(a / 64) * 128 + (a % 64) * 2] + 16 * gfx[flr(a / 64) * 128 + (a % 64) * 2 + 1];
 		if (a < 0x3000) { const i = a - 0x2000; return i < 4096 ? map[i] : mget(i % 128, flr(i / 128)); }
 		if (a < 0x3100) return gff[a - 0x3000];
+		if (a < 0x3200) return musicRam[a - 0x3100];
+		if (a < 0x4300) return sfxRam[a - 0x3200];
 		if (a >= 0x4300 && a < 0x5e00) return user[a - 0x4300];
 		if (a >= 0x5f00 && a < 0x5f10) return (dpal[a - 0x5f00] & 15) | (palt[a - 0x5f00] ? 16 : 0);
 		if (a >= 0x5f10 && a < 0x5f20) { const s = spal[a - 0x5f10]; return s >= 16 ? (128 | (s - 16)) : s; }
@@ -413,7 +504,11 @@ export function machine(prog, opt = {}) {
 		if (a === 0x5f2b) return (camy >> 8) & 255;
 		if (a === 0x5f54) return gfxPage;
 		if (a === 0x5f55) return scrPage;
+		if (a === 0x5f58) return printAttr;
+		if (a === 0x5f5c) return btnpDelay;
+		if (a === 0x5f5d) return btnpInterval;
 		if (a >= 0x6000 && a < 0x8000) { const i = a - 0x6000; return scr[flr(i / 64) * 128 + (i % 64) * 2] + 16 * scr[flr(i / 64) * 128 + (i % 64) * 2 + 1]; }
+		if (a >= 0x8000) return extRam[a - 0x8000];
 		return 0;
 	}
 	function poke(a, v) {
@@ -421,6 +516,8 @@ export function machine(prog, opt = {}) {
 		if (a < 0x2000) { gfx[flr(a / 64) * 128 + (a % 64) * 2] = v & 15; gfx[flr(a / 64) * 128 + (a % 64) * 2 + 1] = v >> 4; }
 		else if (a < 0x3000) { const i = a - 0x2000; if (i < 4096) map[i] = v; else poke(i - 4096 + 0x1000, v); }
 		else if (a < 0x3100) gff[a - 0x3000] = v;
+		else if (a < 0x3200) musicRam[a - 0x3100] = v;
+		else if (a < 0x4300) sfxRam[a - 0x3200] = v;
 		else if (a >= 0x4300 && a < 0x5e00) user[a - 0x4300] = v;
 		else if (a >= 0x5f00 && a < 0x5f10) { dpal[a - 0x5f00] = v & 15; palt[a - 0x5f00] = (v & 16) !== 0; }
 		else if (a >= 0x5f10 && a < 0x5f20) spal[a - 0x5f10] = (v & 128) ? (16 + (v & 15)) : (v & 15);
@@ -434,7 +531,11 @@ export function machine(prog, opt = {}) {
 		else if (a === 0x5f2b) { const lo = camy & 255; const u = (v << 8) | lo; camy = u >= 32768 ? u - 65536 : u; }
 		else if (a === 0x5f54) gfxPage = v;
 		else if (a === 0x5f55) scrPage = v;
+		else if (a === 0x5f58) printAttr = v;
+		else if (a === 0x5f5c) btnpDelay = v;
+		else if (a === 0x5f5d) btnpInterval = v;
 		else if (a >= 0x6000 && a < 0x8000) { const i = a - 0x6000; scr[flr(i / 64) * 128 + (i % 64) * 2] = v & 15; scr[flr(i / 64) * 128 + (i % 64) * 2 + 1] = v >> 4; }
+		else if (a >= 0x8000) extRam[a - 0x8000] = v;
 	}
 
 	let depth = 0;
@@ -699,7 +800,7 @@ export function machine(prog, opt = {}) {
 	});
 	def('btn', (a) => { if (a[0] === undefined) return one(buttons); const i = flr(N0(a[0])); return one(i >= 0 && i < 6 && N0(A(a, 1, 0)) === 0 ? (buttons & (1 << i)) !== 0 : false); });
 	def('btnp', (a) => {
-		const press = (i) => held[i] === 1 || (held[i] > 15 && (held[i] - 15) % 4 === 1);
+		const press = (i) => held[i] === 1 || (btnpDelay !== 255 && held[i] > (btnpDelay || 15) && (held[i] - (btnpDelay || 15)) % (btnpInterval || 4) === 1);
 		if (a[0] === undefined) { let m = 0; for (let i = 0; i < 6; i++) if (press(i)) m |= 1 << i; return one(m); }
 		const i = flr(N0(a[0])); return one(i >= 0 && i < 6 && N0(A(a, 1, 0)) === 0 ? press(i) : false);
 	});
@@ -895,7 +996,9 @@ function compileFile(file) {
 		const target = path.resolve(dir, rel);
 		return fs.existsSync(target) ? fs.readFileSync(target) : null;
 	};
-	return compile(fs.readFileSync(file), { resolveInclude });
+	const raw = fs.readFileSync(file);
+	const isPng = raw.length >= 8 && raw[0] === 137 && raw[1] === 80 && raw[2] === 78 && raw[3] === 71;
+	return compile(isPng ? extractP8Png(raw) : raw, { resolveInclude });
 }
 
 const isMain = process.argv[1] &&
@@ -904,7 +1007,12 @@ const isMain = process.argv[1] &&
 if (isMain) {
 	const [cmd, file, a, b] = process.argv.slice(2);
 	const progOf = (p) => (p.endsWith('.txt') && fs.readFileSync(p, 'utf8').startsWith('p8prog') ? fs.readFileSync(p, 'utf8') : compileFile(p).text);
-	if (cmd === 'compile') {
+	if (cmd === 'extract') {
+		const outText = extractP8Png(fs.readFileSync(file));
+		fs.mkdirSync(path.dirname(path.resolve(a)), { recursive: true });
+		fs.writeFileSync(a, outText, 'utf8');
+		console.log(`${a}: extracted ${outText.length} chars from .p8.png`);
+	} else if (cmd === 'compile') {
 		const r = compileFile(file);
 		fs.mkdirSync(path.dirname(path.resolve(a)), { recursive: true });
 		fs.writeFileSync(a, r.text);

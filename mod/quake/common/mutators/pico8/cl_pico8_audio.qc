@@ -10,16 +10,19 @@ const string P8_WAVE_SND[8] = {
 };
 const float P8_SND_FORCELOOP = 2; // DarkPlaces CHANNELFLAG_FORCELOOP (1 << 1)
 
-// 64 SFX slots: speed, loop start, loop end, and raw 168-char hex strings
+// 64 SFX slots: speed, loop start, loop end, and raw PICO-8 RAM (0x3200..0x42ff, 4352 bytes packed 2 bytes/float)
 float p8_sfx_spd[64];
 float p8_sfx_l0[64];
 float p8_sfx_l1[64];
-string p8_sfx_hex[64];
 float p8_sfx_has[64];
+float p8_sfx_ram[2176];
+float p8_sfx_rom[2176];
 
-// 64 Music patterns: flags (bit 0=loop start, bit 1=loop end, bit 2=stop) + 4 channel SFX IDs
+// 64 Music patterns: flags (bit 0=loop start, bit 1=loop end, bit 2=stop) + 4 channel SFX IDs + raw RAM (0x3100..0x31ff, 256 bytes packed 2 bytes/float)
 float p8_mus_fl[64];
 float p8_mus_ch[256];
+float p8_mus_ram[128];
+float p8_mus_rom[128];
 
 // 4 playback channels
 entity p8_snd_ent[4];
@@ -108,16 +111,94 @@ void p8_audio_reset()
 		p8_sfx_l0[i] = 0;
 		p8_sfx_l1[i] = 0;
 		p8_sfx_has[i] = 0;
-		strcpy(p8_sfx_hex[i], "");
 		p8_mus_fl[i] = 0;
 		for (int c = 0; c < 4; ++c)
 			p8_mus_ch[i * 4 + c] = 64 + c; // disabled bit 0x40 set
 	}
+	for (int i = 0; i < 2176; ++i) { p8_sfx_ram[i] = 0; p8_sfx_rom[i] = 0; }
+	for (int i = 0; i < 128; ++i) { p8_mus_ram[i] = 0; p8_mus_rom[i] = 0; }
 	p8_mus_pat = -1;
 	p8_mus_mask = 0;
 	p8_mus_loop_start = 0;
 	p8_mus_pat_count = 0;
 	p8_mus_ticks = 0;
+}
+
+float p8_audio_peek_sfx(float off)
+{
+	int idx = floor(off);
+	if (idx < 0 || idx >= 4352) return 0;
+	float w = p8_sfx_ram[idx >> 1];
+	return ((idx & 1) ? floor(w / 256) : (w & 255));
+}
+
+void p8_audio_poke_sfx(float off, float v)
+{
+	int idx = floor(off);
+	if (idx < 0 || idx >= 4352) return;
+	v = floor(v) & 255;
+	int wi = idx >> 1;
+	float w = p8_sfx_ram[wi];
+	if (idx & 1) p8_sfx_ram[wi] = (w & 255) + v * 256;
+	else p8_sfx_ram[wi] = v + floor(w / 256) * 256;
+	int sid = floor(idx / 68);
+	int bo = idx - sid * 68;
+	p8_sfx_has[sid] = 1;
+	if (bo == 65) p8_sfx_spd[sid] = max(1, v);
+	else if (bo == 66) p8_sfx_l0[sid] = v;
+	else if (bo == 67) p8_sfx_l1[sid] = v;
+}
+
+float p8_audio_peek_music(float off)
+{
+	int idx = floor(off);
+	if (idx < 0 || idx >= 256) return 0;
+	float w = p8_mus_ram[idx >> 1];
+	return ((idx & 1) ? floor(w / 256) : (w & 255));
+}
+
+void p8_audio_poke_music(float off, float v)
+{
+	int idx = floor(off);
+	if (idx < 0 || idx >= 256) return;
+	v = floor(v) & 255;
+	int wi = idx >> 1;
+	float w = p8_mus_ram[wi];
+	if (idx & 1) p8_mus_ram[wi] = (w & 255) + v * 256;
+	else p8_mus_ram[wi] = v + floor(w / 256) * 256;
+	int pid = idx >> 2;
+	int ch = idx & 3;
+	p8_mus_ch[idx] = v & 127;
+	float bit = pow(2, ch);
+	float fl = p8_mus_fl[pid];
+	if (v & 128) p8_mus_fl[pid] = fl | bit;
+	else p8_mus_fl[pid] = fl - (fl & bit);
+}
+
+void p8_audio_reload()
+{
+	for (int i = 0; i < 2176; ++i) p8_sfx_ram[i] = p8_sfx_rom[i];
+	for (int i = 0; i < 128; ++i) p8_mus_ram[i] = p8_mus_rom[i];
+	for (int sid = 0; sid < 64; ++sid)
+	{
+		int base = sid * 68;
+		float spd = p8_audio_peek_sfx(base + 65);
+		p8_sfx_spd[sid] = max(1, spd);
+		p8_sfx_l0[sid] = p8_audio_peek_sfx(base + 66);
+		p8_sfx_l1[sid] = p8_audio_peek_sfx(base + 67);
+	}
+	for (int pid = 0; pid < 64; ++pid)
+	{
+		float b0 = p8_audio_peek_music(pid * 4 + 0);
+		float b1 = p8_audio_peek_music(pid * 4 + 1);
+		float b2 = p8_audio_peek_music(pid * 4 + 2);
+		float b3 = p8_audio_peek_music(pid * 4 + 3);
+		p8_mus_ch[pid * 4 + 0] = b0 & 127;
+		p8_mus_ch[pid * 4 + 1] = b1 & 127;
+		p8_mus_ch[pid * 4 + 2] = b2 & 127;
+		p8_mus_ch[pid * 4 + 3] = b3 & 127;
+		p8_mus_fl[pid] = ((b0 >= 128) ? 1 : 0) + ((b1 >= 128) ? 2 : 0) + ((b2 >= 128) ? 4 : 0) + ((b3 >= 128) ? 8 : 0);
+	}
 }
 
 void p8_audio_set_sfx(float id, string hex)
@@ -126,27 +207,43 @@ void p8_audio_set_sfx(float id, string hex)
 	if (sid < 0 || sid >= 64) return;
 	if (strlen(hex) < 168) return;
 	p8_sfx_has[sid] = 1;
+	int base = sid * 68;
+	float mode = p8_hex2(hex, 0);
 	float spd = p8_hex2(hex, 2);
-	if (spd < 1) spd = 1;
-	p8_sfx_spd[sid] = spd;
-	p8_sfx_l0[sid] = p8_hex2(hex, 4);
-	p8_sfx_l1[sid] = p8_hex2(hex, 6);
-	strcpy(p8_sfx_hex[sid], hex);
+	float l0 = p8_hex2(hex, 4);
+	float l1 = p8_hex2(hex, 6);
+	p8_sfx_spd[sid] = max(1, spd);
+	p8_sfx_l0[sid] = l0;
+	p8_sfx_l1[sid] = l1;
+	int wbase = base >> 1;
+	p8_sfx_ram[wbase + 32] = mode + spd * 256;
+	p8_sfx_rom[wbase + 32] = mode + spd * 256;
+	p8_sfx_ram[wbase + 33] = l0 + l1 * 256;
+	p8_sfx_rom[wbase + 33] = l0 + l1 * 256;
+	for (int n = 0; n < 32; ++n)
+	{
+		int o = 8 + n * 5;
+		float pitch = p8_hex2(hex, o) & 63;
+		float wave = p8_digit(str2chr(hex, o + 2));
+		float vol = p8_digit(str2chr(hex, o + 3));
+		float fx = p8_digit(str2chr(hex, o + 4));
+		if (wave < 0) wave = 0;
+		if (vol < 0) vol = 0;
+		if (fx < 0) fx = 0;
+		float w = pitch + (wave & 7) * 64 + (vol & 7) * 512 + (fx & 7) * 4096 + ((wave >= 8) ? 32768 : 0);
+		p8_sfx_ram[wbase + n] = w;
+		p8_sfx_rom[wbase + n] = w;
+	}
 }
 
 float p8_sfx_note_at(int sid, int n)
 {
-	string hex = p8_sfx_hex[sid];
-	int o = 8 + n * 5;
-	if (o + 5 > strlen(hex)) return 0;
-	float pitch = p8_hex2(hex, o) & 63;
-	float wave = p8_digit(str2chr(hex, o + 2));
-	float vol = p8_digit(str2chr(hex, o + 3));
-	float fx = p8_digit(str2chr(hex, o + 4));
-	if (wave < 0) wave = 0;
-	if (vol < 0) vol = 0;
-	if (fx < 0) fx = 0;
-	return pitch + (wave & 15) * 64 + (vol & 7) * 1024 + (fx & 7) * 8192;
+	float w = p8_sfx_ram[sid * 34 + n];
+	float pitch = w & 63;
+	float wave = (floor(w / 64) & 7) + ((w >= 32768) ? 8 : 0);
+	float vol = floor(w / 512) & 7;
+	float fx = floor(w / 4096) & 7;
+	return pitch + wave * 64 + vol * 1024 + fx * 8192;
 }
 
 void p8_audio_set_music(float id, float flags, float c0, float c1, float c2, float c3)
@@ -154,10 +251,19 @@ void p8_audio_set_music(float id, float flags, float c0, float c1, float c2, flo
 	int pid = floor(id);
 	if (pid < 0 || pid >= 64) return;
 	p8_mus_fl[pid] = flags;
-	p8_mus_ch[pid * 4 + 0] = c0;
-	p8_mus_ch[pid * 4 + 1] = c1;
-	p8_mus_ch[pid * 4 + 2] = c2;
-	p8_mus_ch[pid * 4 + 3] = c3;
+	p8_mus_ch[pid * 4 + 0] = c0 & 127;
+	p8_mus_ch[pid * 4 + 1] = c1 & 127;
+	p8_mus_ch[pid * 4 + 2] = c2 & 127;
+	p8_mus_ch[pid * 4 + 3] = c3 & 127;
+	float b0 = (c0 & 127) + ((flags & 1) ? 128 : 0);
+	float b1 = (c1 & 127) + ((flags & 2) ? 128 : 0);
+	float b2 = (c2 & 127) + ((flags & 4) ? 128 : 0);
+	float b3 = (c3 & 127) + ((flags & 8) ? 128 : 0);
+	int wbase = pid * 2;
+	p8_mus_ram[wbase] = b0 + b1 * 256;
+	p8_mus_rom[wbase] = b0 + b1 * 256;
+	p8_mus_ram[wbase + 1] = b2 + b3 * 256;
+	p8_mus_rom[wbase + 1] = b2 + b3 * 256;
 }
 
 void p8_audio_start_pattern(int pat)

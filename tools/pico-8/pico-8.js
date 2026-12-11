@@ -137,7 +137,6 @@ export function lex(src) {
 			} else {
 				while (j < n && /[0-9]/.test(src[j])) j++;
 				if (src[j] === '.' && src[j + 1] !== '.') { j++; while (j < n && /[0-9]/.test(src[j])) j++; }
-				if (/[eE]/.test(src[j]) && /[-+0-9]/.test(src[j + 1])) { j += 2; while (j < n && /[0-9]/.test(src[j])) j++; }
 				v = parseFloat(src.slice(i, j));
 			}
 			i = j; toks.push({ t: 'num', v, line: start }); continue;
@@ -228,7 +227,7 @@ export function parse(src) {
 		let depth = 0;
 		for (; toks[k].t !== 'eof'; k++) { if (toks[k].t === '(') depth++; else if (toks[k].t === ')' && --depth === 0) break; }
 		const after = toks[k + 1];
-		return after && after.t !== word && after.line === toks[k].line && !(after.t in PRIORITY) && !['.', ':', '[', '(', 'str', '{'].includes(after.t) && after.t !== 'and' && after.t !== 'or';
+		return after && after.t !== word && !(word === 'then' && after.t === 'do') && after.line === toks[k].line && !(after.t in PRIORITY) && !['.', ':', '[', '(', 'str', '{'].includes(after.t) && after.t !== 'and' && after.t !== 'or';
 	}
 
 	function statement(stopLine) {
@@ -242,7 +241,7 @@ export function parse(src) {
 					if (check('else') && toks[p].line === l) { next(); els = block(l); }
 					return { k: 'if', cond, then, els, line };
 				}
-				const cond = expr(); expect('then', 'after if'); const then = block(); let els = null;
+				const cond = expr(); if (!accept('then') && !accept('do')) expect('then', 'after if'); const then = block(); let els = null;
 				if (check('elseif')) { toks[p].t = 'if'; els = [statement()]; return { k: 'if', cond, then, els, line }; }
 				if (accept('else')) els = block();
 				expect('end', 'to close if'); return { k: 'if', cond, then, els, line };
@@ -628,7 +627,7 @@ export function compile(cart, opt = {}) {
 			const c1 = parseInt(m[2].slice(2, 4), 16);
 			const c2 = parseInt(m[2].slice(4, 6), 16);
 			const c3 = parseInt(m[2].slice(6, 8), 16);
-			if (fl !== 0 || (c0 & 0x40) === 0 || (c1 & 0x40) === 0 || (c2 & 0x40) === 0 || (c3 & 0x40) === 0) {
+			if (fl !== 0 || c0 !== 0 || c1 !== 0 || c2 !== 0 || c3 !== 0) {
 				out.push(`music ${id} ${fl} ${c0} ${c1} ${c2} ${c3}`);
 			}
 		}
