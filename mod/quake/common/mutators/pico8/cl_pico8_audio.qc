@@ -157,6 +157,22 @@ float p8_audio_peek_music(float off)
 	return ((idx & 1) ? floor(w / 256) : (w & 255));
 }
 
+float p8_audio_rom_music(float off)
+{
+	int idx = floor(off);
+	if (idx < 0 || idx >= 256) return 0;
+	float w = p8_mus_rom[idx >> 1];
+	return ((idx & 1) ? floor(w / 256) : (w & 255));
+}
+
+float p8_audio_rom_sfx(float off)
+{
+	int idx = floor(off);
+	if (idx < 0 || idx >= 4352) return 0;
+	float w = p8_sfx_rom[idx >> 1];
+	return ((idx & 1) ? floor(w / 256) : (w & 255));
+}
+
 void p8_audio_poke_music(float off, float v)
 {
 	int idx = floor(off);

@@ -837,10 +837,12 @@ void p8p_step_lex(float budget)
 }
 
 // ---- node & interned string builders
+float p8p_tl(float idx);
 entity p8p_mknode(float op)
 {
 	entity e = p8_new();
 	e.p8_kind = 1; e.p8_op = op; e.p8_num = 0; e.p8_is = -1; e.p8_x = 0;
+	e.p8_src_line = ((p8p_tl_buf >= 0 && p8p_pos < p8p_ntoks) ? p8p_tl(p8p_pos) : 0);
 	e.p8_a = e.p8_b = e.p8_c = e.p8_d = e.p8_nx = e.p8_k = e.p8_sl = NULL;
 	e.p8_multi = 0; e.p8_vararg = 0; e.p8_ib = -1; e.p8_ic = -1;
 	bufstr_set(p8_nodes_buf, p8_nnodes, ftos(etof(e)));
@@ -1374,22 +1376,25 @@ entity p8p_statement(float stop_line)
 	if (t == TK_FUNCTION)
 	{
 		p8p_pos += 1;
+		float fn_name_s = p8p_expect_name();
 		entity target = p8p_mknode(O_GLOBAL);
-		target.p8_is = p8p_expect_name();
+		target.p8_is = fn_name_s;
 		float is_method = 0;
 		while (!p8p_err && (p8p_cur() == TK_DOT || p8p_cur() == TK_COLON))
 		{
 			float is_colon = (p8p_cur() == TK_COLON);
 			p8p_pos += 1;
 			float kname = p8p_expect_name();
+			fn_name_s = kname;
 			entity ks = p8p_mknode(O_STR); ks.p8_is = kname;
 			entity ix = p8p_mknode(O_INDEX); ix.p8_a = target; ix.p8_b = ks;
 			target = ix;
 			if (is_colon) { is_method = 1; break; }
 		}
 		entity fn = p8p_func_body(is_method);
+		if (fn && fn.p8_a) { fn.p8_a.p8_is = fn_name_s; fn.p8_a.p8_src_line = line; }
 		entity asg = p8p_mknode(O_ASSIGN);
-		asg.p8_a = target; asg.p8_b = fn; asg.p8_x = 1;
+		asg.p8_a = target; asg.p8_b = fn; asg.p8_x = 1; asg.p8_src_line = line;
 		return asg;
 	}
 	if (t == TK_LOCAL)
@@ -1399,9 +1404,10 @@ entity p8p_statement(float stop_line)
 		{
 			float fname = p8p_expect_name();
 			entity fn = p8p_func_body(0);
+			if (fn && fn.p8_a) { fn.p8_a.p8_is = fname; fn.p8_a.p8_src_line = line; }
 			entity sl = p8p_mknode(O_SLOT); sl.p8_is = fname;
 			entity lf = p8p_mknode(O_LOCALS);
-			lf.p8_a = sl; lf.p8_b = fn; lf.p8_x = 1; lf.p8_num = 1;
+			lf.p8_a = sl; lf.p8_b = fn; lf.p8_x = 1; lf.p8_num = 1; lf.p8_src_line = line;
 			return lf;
 		}
 		entity vhead = p8p_mknode(O_SLOT); vhead.p8_is = p8p_expect_name();
@@ -1537,6 +1543,7 @@ void p8p_step_parse(float budget)
 		p8p_main_proto.p8_num = 0;
 		p8p_main_proto.p8_vararg = 1;
 		p8p_main_proto.p8_a = p8p_main_head;
+		p8p_main_proto.p8_is = p8p_intern("<main>", 0);
 		p8_mainidx = p8_nnodes - 1;
 		// Free lexer buffers now; keep only AST + string table
 		buf_del(p8p_tk_buf); p8p_tk_buf = -1;
@@ -1794,7 +1801,7 @@ void p8p_finalize_nodes(float from, float to)
 	for (float i = from; i < to; ++i)
 	{
 		entity e = p8_node(i); float op = e.p8_op;
-		if (op != O_PROTO && op != O_SLOT && e.p8_is >= 0) e.p8_k = ftoe(stof(bufstr_get(p8_strings_buf, e.p8_is)));
+		if (op != O_SLOT && e.p8_is >= 0) e.p8_k = ftoe(stof(bufstr_get(p8_strings_buf, e.p8_is)));
 		if (op == O_CALL || op == O_METHOD || op == O_VARARG) e.p8_multi = 1;
 		if (op == O_LOCAL || op == O_SLOT || op == O_UPVAL || op == O_UPV) { p8_slotf(e.p8_num); e.p8_ft = p8_gft; e.p8_fn = p8_gfn; e.p8_fe = p8_gfe; }
 		if (op == O_CALL) p8_positions(e.p8_b, 0);
