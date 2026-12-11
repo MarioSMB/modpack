@@ -30,7 +30,7 @@ export const OP = {
 export const BINOP = { '+': 1, '-': 2, '*': 3, '/': 4, '\\': 5, '%': 6, '^': 7, '..': 8, '==': 9, '~=': 10, '<': 11, '<=': 12, '>': 13, '>=': 14,
 	'&': 15, '|': 16, '^^': 17, '<<': 18, '>>': 19, '>>>': 20, '<<>': 21, '>><': 22 };
 export const UNOP = { '-': 1, not: 2, '#': 3, '~': 4, '@': 5, '%': 6, '$': 7 };
-export const MAX_SLOTS = 64;
+export const MAX_SLOTS = 200;
 
 // ---- PICO-8's characters: a .p8 file is UTF-8, its characters 16-31, 127 and 128-255 written as these
 const GLYPHS_LOW = '▮■□⁙⁘‖◀▶「」¥•、。゛゜';
@@ -123,23 +123,20 @@ export function lex(src) {
 			toks.push(KEYWORDS.has(w) ? { t: w, line: start } : { t: 'name', v: w, line: start }); continue;
 		}
 		if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1]))) {
-			let j = i, v;
+			let j = i;
 			if (c === '0' && /[xX]/.test(src[i + 1])) {
-				j = i + 2; let ip = '', fp = '';
-				while (j < n && /[0-9a-fA-F]/.test(src[j])) ip += src[j++];
-				if (src[j] === '.' && src[j + 1] !== '.') { j++; while (j < n && /[0-9a-fA-F]/.test(src[j])) fp += src[j++]; }
-				v = parseInt(ip || '0', 16); for (let k = 0; k < fp.length; k++) v += parseInt(fp[k], 16) / 16 ** (k + 1);
+				j = i + 2;
+				while (j < n && /[0-9a-fA-F]/.test(src[j])) j++;
+				if (src[j] === '.' && src[j + 1] !== '.') { j++; while (j < n && /[0-9a-fA-F]/.test(src[j])) j++; }
 			} else if (c === '0' && /[bB]/.test(src[i + 1])) {
-				j = i + 2; let ip = '', fp = '';
-				while (j < n && /[01]/.test(src[j])) ip += src[j++];
-				if (src[j] === '.' && src[j + 1] !== '.') { j++; while (j < n && /[01]/.test(src[j])) fp += src[j++]; }
-				v = parseInt(ip || '0', 2); for (let k = 0; k < fp.length; k++) v += +fp[k] / 2 ** (k + 1);
+				j = i + 2;
+				while (j < n && /[01]/.test(src[j])) j++;
+				if (src[j] === '.' && src[j + 1] !== '.') { j++; while (j < n && /[01]/.test(src[j])) j++; }
 			} else {
 				while (j < n && /[0-9]/.test(src[j])) j++;
 				if (src[j] === '.' && src[j + 1] !== '.') { j++; while (j < n && /[0-9]/.test(src[j])) j++; }
-				v = parseFloat(src.slice(i, j));
 			}
-			i = j; toks.push({ t: 'num', v, line: start }); continue;
+			toks.push({ t: 'num', v: src.slice(i, j), line: start }); i = j; continue;
 		}
 		if (c === '"' || c === '\'') {
 			let j = i + 1, s = '';
@@ -367,8 +364,8 @@ export function parse(src) {
 		let e;
 		const t = toks[p];
 		if (t.t === 'not' || t.t === '-' || t.t === '#' || t.t === '~' || t.t === '@' || t.t === '%' || t.t === '$') {
-			next(); const a = expr(UNARY_PRIORITY);
-			e = (t.t === '-' && a.k === 'num') ? { k: 'num', v: -a.v } : { k: 'un', op: t.t, a, line: t.line };
+		next(); const literal = check('num'), a = expr(UNARY_PRIORITY);
+		e = (t.t === '-' && literal && a.k === 'num') ? { ...a, neg: true } : { k: 'un', op: t.t, a, line: t.line };
 		} else e = simple();
 		for (;;) {
 			const op = toks[p].t, pr = PRIORITY[op];
@@ -386,6 +383,17 @@ export function parse(src) {
 export function cartText(bytes) {
 	try { return toP8scii(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); }
 	catch { let o = ''; for (const b of bytes) o += String.fromCharCode(b); return o; }
+}
+
+export function readFixed(raw, neg = false) {
+	if (raw.startsWith('-')) { raw = raw.slice(1); neg = !neg; }
+	const base = /^0x/i.test(raw) ? 16 : /^0b/i.test(raw) ? 2 : 10;
+	const [integer, fraction = ''] = (base === 10 ? raw : raw.slice(2)).split('.');
+	let hi = 0, lo = 0;
+	for (const digit of integer) hi = (hi * base + parseInt(digit, base)) & 0xffff;
+	for (let i = fraction.length - 1; i >= 0; i--) lo = Math.floor((parseInt(fraction[i], base) * 65536 + lo) / base);
+	const bits = hi * 65536 + lo;
+	return ((neg ? -bits : bits) | 0) / 65536;
 }
 
 export function compile(cart, opt = {}) {
@@ -422,7 +430,10 @@ export function compile(cart, opt = {}) {
 		function walkExpr(e, fs) {
 			if (!e) return;
 			switch (e.k) {
-				case 'name': e.decl = find(fs, e.v); break;
+				case 'name':
+					e.decl = find(fs, e.v);
+					if (!e.decl && e.v !== '_ENV') e.env = find(fs, '_ENV');
+					break;
 				case 'index': walkExpr(e.obj, fs); walkExpr(e.key, fs); break;
 				case 'call': walkExpr(e.fn, fs); e.args.forEach((a) => walkExpr(a, fs)); break;
 				case 'method': walkExpr(e.obj, fs); e.args.forEach((a) => walkExpr(a, fs)); break;
@@ -466,6 +477,7 @@ export function compile(cart, opt = {}) {
 	}
 	function upvalOf(fs, d) {
 		if (fs.upIndex.has(d)) return fs.upIndex.get(d);
+		if (fs.upvals.length >= 255) throw new CartError('more than 255 upvalues in one function', fs.f.line || 0);
 		const outer = fs.outer;
 		let entry;
 		if (outer.slotOf.has(d) && d.fs.f === outer.f) entry = { index: outer.slotOf.get(d), fromUp: false };
@@ -478,21 +490,20 @@ export function compile(cart, opt = {}) {
 		return chain(ids.filter((i) => i >= 0));
 	}
 	function nameRef(e, fs) {
+		if (e.env) {
+			const environment = nameRef({ decl: e.env }, fs);
+			return node(OP.INDEX, { a: environment, b: node(OP.STR, { s: str(e.v) }) });
+		}
 		if (!e.decl) return node(OP.GLOBAL, { s: str(e.v) });
 		if (fs.slotOf.has(e.decl) && e.decl.fs.f === fs.f) return node(OP.LOCAL, { num: fs.slotOf.get(e.decl), x: e.decl.captured ? 1 : 0 });
 		return node(OP.UPVAL, { num: upvalOf(fs, e.decl) });
-	}
-	function literal(v) {
-		let i = Math.round(v * 65536);
-		i = ((i % 4294967296) + 4294967296) % 4294967296; if (i >= 2147483648) i -= 4294967296;
-		return Math.fround(i / 65536);
 	}
 	function emitExpr(e, fs) {
 		switch (e.k) {
 			case 'nil': return node(OP.NIL);
 			case 'true': return node(OP.TRUE);
 			case 'false': return node(OP.FALSE);
-			case 'num': return node(OP.NUM, { num: literal(e.v) });
+			case 'num': return node(OP.NUM, { num: readFixed(e.v, e.neg) });
 			case 'str': return node(OP.STR, { s: str(e.v) });
 			case 'vararg': return node(OP.VARARG);
 			case 'name': return nameRef(e, fs);

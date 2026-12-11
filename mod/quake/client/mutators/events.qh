@@ -32,6 +32,9 @@ MUTATOR_HOOKABLE(CSQC_InputEvent, EV_CSQC_InputEvent);
 	/**/
 MUTATOR_HOOKABLE(DrawViewModel, EV_DrawViewModel);
 
+/** Called before the client calculates its camera for the current frame. */
+MUTATOR_HOOKABLE(BeforeViewCamera, EV_NO_ARGS);
+
 /** Called during 3D scene setup right before renderscene() */
 MUTATOR_HOOKABLE(DrawWorld, EV_NO_ARGS);
 

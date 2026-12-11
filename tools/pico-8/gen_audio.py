@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
-Synthesizes authentic PICO-8 looped waveform WAV files (w0..w7) with RIFF `smpl`
-loop chunks for DarkPlaces `sound7` pitch-shifted chiptune playback, plus
-Gameboy weapon UI/combat sound effects.
+Generates the DarkPlaces looped waveform and wavetable basis WAV files, plus
+the Game Boy weapon UI and combat sounds.
 """
 import math
 import os
@@ -58,14 +57,6 @@ def p8_tilted_saw(t):
     return 1.0 - 2.0 * (ts - a) / (1.0 - a)
 
 
-def p8_saw(t):
-    # Sawtooth phase-shifted to 0.0 zero-crossing with gentle anti-aliasing ramp at wrap
-    ts = (t + 0.5) % 1.0
-    if ts > 0.985:
-        return (1.0 - (ts - 0.985) / 0.015) * 2.0 - 1.0
-    return 2.0 * ts - 1.0
-
-
 def p8_square(t):
     # Band-softened square starting at 0.0 zero-crossing
     if t < 0.015:
@@ -90,12 +81,6 @@ def p8_pulse(t):
     if t < 0.985:
         return -1.0
     return -1.0 + (t - 0.985) / 0.015
-
-
-def p8_organ(t):
-    # PICO-8 organ: triangle + half-amplitude octave triangle (zero-crossing aligned)
-    t2 = (t * 2.0) % 1.0
-    return (p8_triangle(t) * 0.65 + p8_triangle(t2) * 0.35)
 
 
 def p8_noise():
@@ -130,6 +115,55 @@ def p8_phaser():
         t2 = (i * (periods - 1) / n) % 1.0
         out.append((p8_triangle(t1) * 0.6 + p8_triangle(t2) * 0.4) * 0.40)
     return out
+
+
+def tracker_organ(t):
+    # A quieter triangle-shaped crest occupies the first half of the cycle.
+    if t < 0.5:
+        return (4.0 / 3.0) * (1.0 - abs(4.0 * t - 1.0)) - 1.0
+    return 1.0 - abs(8.0 * t - 6.0)
+
+
+def tracker_waves():
+    # Relative levels, duty cycle and organ slopes measured in Education 0.2.7.
+    return (
+        gen_periodic(p8_triangle),
+        gen_periodic(p8_tilted_saw),
+        gen_periodic(lambda t: 2 * ((t + 0.5) % 1) - 1, amp=0.40 * 2 / 3),
+        gen_periodic(lambda t: 1 if t < 0.5 else -1, amp=0.20),
+        gen_periodic(lambda t: 1 if t < 0.3125 else -1, amp=0.20),
+        gen_periodic(tracker_organ, amp=0.40 * 2 / 3),
+        p8_noise(),
+        p8_phaser(),
+    )
+
+
+def wavetable_basis():
+    # Choose the largest cycle that the engine can traverse at less than one
+    # source sample per mixer sample. The four phases encode signed coefficients.
+    amp = 0.40 * 4 / 3
+    for points in (32, 16, 8, 4):
+        for name, trig, polarity in (
+            ('cos', math.cos, 1), ('negcos', math.cos, -1),
+            ('sin', math.sin, 1), ('negsin', math.sin, -1),
+        ):
+            cycle = [amp * polarity * trig(2 * math.pi * i / points) for i in range(points)]
+            yield f'{name}{points}', cycle * 8
+    yield 'dc', [amp] * 32
+    yield 'negdc', [-amp] * 32
+
+
+def dampen_loop(samples, cutoff):
+    decay = math.exp(-2 * math.pi * cutoff / SR)
+    value = 0
+    # Prime the filter with the preceding period so the loop has no seam.
+    for sample in samples:
+        value = decay * value + (1 - decay) * sample
+    result = []
+    for sample in samples:
+        value = decay * value + (1 - decay) * sample
+        result.append(value)
+    return result
 
 
 def gen_poweron():
@@ -208,19 +242,14 @@ def main():
     p8_dir = os.path.join(root, 'p8')
     wep_dir = os.path.join(root, 'weapons')
 
-    waves = [
-        ('w0.wav', gen_periodic(p8_triangle)),
-        ('w1.wav', gen_periodic(p8_tilted_saw)),
-        ('w2.wav', gen_periodic(p8_saw)),
-        ('w3.wav', gen_periodic(p8_square)),
-        ('w4.wav', gen_periodic(p8_pulse)),
-        ('w5.wav', gen_periodic(p8_organ)),
-        ('w6.wav', p8_noise()),
-        ('w7.wav', p8_phaser()),
-    ]
-    for name, data in waves:
+    tracker = tracker_waves()
+    waves = [(f'w{i}.wav', data, SR) for i, data in enumerate(tracker)]
+    for level, cutoff in enumerate((2450, 1020), 1):
+        waves.extend((f'w{i}d{level}.wav', dampen_loop(data, cutoff), SR) for i, data in enumerate(tracker))
+    waves += [(f'{name}.wav', data, 22050) for name, data in wavetable_basis()]
+    for name, data, rate in waves:
         p = os.path.join(p8_dir, name)
-        write_wav(p, data, SR, loop=True)
+        write_wav(p, data, rate, loop=True)
         print(f'wrote {p} ({len(data)} samples, looped)')
 
     sfx_files = [

@@ -969,6 +969,8 @@ void CSQC_UpdateView(entity this, float w, float h, bool notmenu)
 
 	ticrate = STAT(MOVEVARS_TICRATE) * STAT(MOVEVARS_TIMESCALE);
 
+	MUTATOR_CALLHOOK(BeforeViewCamera);
+
 	if(gametype == GAMETYPE_JUMPSDONEWELL)
 		JDW_SetCamera();
 	else

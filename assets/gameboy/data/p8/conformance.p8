@@ -122,7 +122,8 @@ local function test_str()
   chk("chr_bin", #bs == 3 and ord(bs, 1) == 65 and ord(bs, 2) == 0 and ord(bs, 3) == 66)
 
   local sp_a = split("1,2,a")
-  chk("spl_edg", split(nil) == nil and #split("") == 0 and #split(",") == 2 and sp_a[1] == 1 and sp_a[2] == 2 and sp_a[3] == "a")
+  local empty = split("")
+  chk("spl_edg", split(nil) == nil and #empty == 1 and empty[1] == "" and #split(",") == 2 and sp_a[1] == 1 and sp_a[2] == 2 and sp_a[3] == "a")
 
   local sp_c = split("abcdef", 2, false)
   chk("spl_chk", #sp_c == 3 and sp_c[1] == "ab" and sp_c[3] == "ef")
@@ -255,7 +256,8 @@ local function test_co()
   local co4 = cocreate(function() return boom_fn() end)
   local ok4, err4 = coresume(co4)
   local ok4_dead, err4_dead = coresume(co4)
-  chk("co_err", (not ok4) and sub(err4, 1, 4) == "line" and type(err4) == "string" and (not ok4_dead) and costatus(co4) == "dead")
+  chk("co_err", not ok4 and type(err4) == "string" and sub(err4,1,29) == "attempt to perform arithmetic"
+    and not ok4_dead and err4_dead == "cannot resume dead coroutine" and costatus(co4) == "dead")
 end
 
 function _init()

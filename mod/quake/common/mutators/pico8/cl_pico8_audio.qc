@@ -2,19 +2,23 @@
 
 #ifdef CSQC
 // PICO-8 4-channel chiptune SFX & Music sequencer driven by DarkPlaces sound7()
-// Uses looped waveform WAVs sound/p8/w0.wav..w7.wav tuned to PICO-8 pitch 24 (C2 = 261.6256 Hz).
+// The built-in loops are tuned to PICO-8 pitch 24 (C2 = 261.6256 Hz).
 
-const string P8_WAVE_SND[8] = {
+const string P8_WAVE_SND[24] = {
 	"p8/w0.wav", "p8/w1.wav", "p8/w2.wav", "p8/w3.wav",
-	"p8/w4.wav", "p8/w5.wav", "p8/w6.wav", "p8/w7.wav"
+	"p8/w4.wav", "p8/w5.wav", "p8/w6.wav", "p8/w7.wav",
+	"p8/w0d1.wav", "p8/w1d1.wav", "p8/w2d1.wav", "p8/w3d1.wav",
+	"p8/w4d1.wav", "p8/w5d1.wav", "p8/w6d1.wav", "p8/w7d1.wav",
+	"p8/w0d2.wav", "p8/w1d2.wav", "p8/w2d2.wav", "p8/w3d2.wav",
+	"p8/w4d2.wav", "p8/w5d2.wav", "p8/w6d2.wav", "p8/w7d2.wav"
 };
 const float P8_SND_FORCELOOP = 2; // DarkPlaces CHANNELFLAG_FORCELOOP (1 << 1)
+const float P8_AUDIO_TICKS_PER_SECOND = 22050.0 / 183.0;
 
 // 64 SFX slots: speed, loop start, loop end, and raw PICO-8 RAM (0x3200..0x42ff, 4352 bytes packed 2 bytes/float)
 float p8_sfx_spd[64];
 float p8_sfx_l0[64];
 float p8_sfx_l1[64];
-float p8_sfx_has[64];
 float p8_sfx_ram[2176];
 float p8_sfx_rom[2176];
 
@@ -27,26 +31,32 @@ float p8_mus_rom[128];
 // 4 playback channels
 entity p8_snd_ent[4];
 float p8_ch_sfx[4];       // active SFX id, -1 if idle
-float p8_ch_note[4];      // fractional note position (0..32)
-float p8_ch_end[4];       // stop note index (usually 32)
+float p8_ch_elapsed[4];   // note time since launch, independent of loop position
+float p8_ch_length[4];    // explicit sfx() note count, or zero
+float p8_ch_released[4];  // SFX(-2) lets this voice continue past its loop end
 float p8_ch_is_mus[4];    // 1 if owned by music sequencer
-float p8_ch_prev_pitch[4];
+float p8_ch_instrument[4]; // custom SFX slot, -1 for built-in instruments
+// The first four cursors play channel notes and the next four play their custom instruments.
+float p8_voice_note[8];
+float p8_voice_prev[8];    // packed previous row, used by slide and retrigger
 float p8_ch_last_wave[4];
 float p8_ch_last_speed[4];
 float p8_ch_last_vol[4];
 float p8_ch_playing[4];
 
+#include "cl_pico8_wavetable.qh"
+
 // Music sequencer state
 float p8_mus_pat;         // current pattern, -1 if stopped
 float p8_mus_mask;        // channel mask bitfield
-float p8_mus_loop_start;  // most recent loop-start pattern
+float p8_mus_resume[4];   // music SFX to resume after a standalone SFX, or -1
 float p8_mus_pat_count;   // patterns played
 float p8_mus_ticks;       // ticks elapsed in current pattern
+float p8_mus_length;      // pattern duration in ticks
 float p8_mus_fade_vol;    // 0..1 fade multiplier
 float p8_mus_fade_rate;   // per-second fade delta (negative = fade out, positive = fade in)
 float p8_mus_fade_stop;   // 1 if stopping once fade hits 0
 float p8_audio_inited;
-float p8_audio_clock;
 
 float p8_hex2(string s, float pos)
 {
@@ -61,33 +71,60 @@ void p8_audio_init()
 {
 	if (p8_audio_inited) return;
 	p8_audio_inited = 1;
-	for (int i = 0; i < 8; ++i)
+	for (int i = 0; i < 24; ++i)
 		precache_sound(P8_WAVE_SND[i]);
+	p8_wavetable_init();
 	precache_sound("weapons/gameboy_blip.wav");
 	precache_sound("weapons/gameboy_poweron.wav");
 	for (int ch = 0; ch < 4; ++ch)
 	{
 		p8_snd_ent[ch] = new_pure(p8_snd_ch);
 		p8_ch_sfx[ch] = -1;
+		p8_mus_resume[ch] = -1;
 		p8_ch_last_wave[ch] = -1;
 		p8_ch_playing[ch] = 0;
 	}
 	p8_mus_pat = -1;
+	p8_mus_pat_count = -1;
+	p8_mus_ticks = -1;
 	p8_mus_fade_vol = 1;
 }
 
-void p8_audio_stop_channel(int ch)
+void p8_audio_stop_output(int ch)
 {
+	p8_wavetable_stop(ch);
 	if (p8_snd_ent[ch] && p8_ch_playing[ch])
 		sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "misc/null.wav", 0, ATTN_NONE, 100, 0);
-	p8_ch_sfx[ch] = -1;
-	p8_ch_note[ch] = 0;
-	p8_ch_end[ch] = 32;
-	p8_ch_is_mus[ch] = 0;
 	p8_ch_last_wave[ch] = -1;
 	p8_ch_last_speed[ch] = 0;
 	p8_ch_last_vol[ch] = 0;
 	p8_ch_playing[ch] = 0;
+}
+
+void p8_audio_stop_channel(int ch)
+{
+	p8_audio_stop_output(ch);
+	p8_ch_sfx[ch] = -1;
+	p8_voice_note[ch] = 0;
+	p8_ch_instrument[ch] = -1;
+	p8_ch_is_mus[ch] = 0;
+}
+
+void p8_audio_stop_music()
+{
+	for (int ch = 0; ch < 4; ++ch)
+	{
+		if (p8_ch_is_mus[ch]) p8_audio_stop_channel(ch);
+		p8_mus_resume[ch] = -1;
+	}
+	p8_mus_pat = -1;
+	p8_mus_mask = 0;
+	p8_mus_pat_count = -1;
+	p8_mus_ticks = -1;
+	p8_mus_length = 0;
+	p8_mus_fade_rate = 0;
+	p8_mus_fade_stop = 0;
+	p8_mus_fade_vol = 1;
 }
 
 void p8_audio_stop_all()
@@ -95,33 +132,31 @@ void p8_audio_stop_all()
 	if (!p8_audio_inited) return;
 	for (int ch = 0; ch < 4; ++ch)
 		p8_audio_stop_channel(ch);
-	p8_mus_pat = -1;
-	p8_mus_fade_rate = 0;
-	p8_mus_fade_stop = 0;
-	p8_mus_fade_vol = 1;
+	p8_audio_stop_music();
 }
 
 void p8_audio_reset()
 {
 	p8_audio_init();
 	p8_audio_stop_all();
+	for (int i = 0; i < 8; ++i) p8_wavetable_dirty[i] = 1;
+	for (int i = 0; i < 2176; ++i) { p8_sfx_ram[i] = 0; p8_sfx_rom[i] = 0; }
 	for (int i = 0; i < 64; ++i)
 	{
-		p8_sfx_spd[i] = 16;
+		float speed = ((i == 0) ? 1 : 16);
+		p8_sfx_spd[i] = speed;
 		p8_sfx_l0[i] = 0;
 		p8_sfx_l1[i] = 0;
-		p8_sfx_has[i] = 0;
+		p8_sfx_ram[i * 34 + 32] = speed * 256;
+		p8_sfx_rom[i * 34 + 32] = speed * 256;
 		p8_mus_fl[i] = 0;
 		for (int c = 0; c < 4; ++c)
-			p8_mus_ch[i * 4 + c] = 64 + c; // disabled bit 0x40 set
+			p8_mus_ch[i * 4 + c] = 65 + c; // disabled bit 0x40 set
+		p8_mus_ram[i * 2] = 65 + 66 * 256;
+		p8_mus_rom[i * 2] = 65 + 66 * 256;
+		p8_mus_ram[i * 2 + 1] = 67 + 68 * 256;
+		p8_mus_rom[i * 2 + 1] = 67 + 68 * 256;
 	}
-	for (int i = 0; i < 2176; ++i) { p8_sfx_ram[i] = 0; p8_sfx_rom[i] = 0; }
-	for (int i = 0; i < 128; ++i) { p8_mus_ram[i] = 0; p8_mus_rom[i] = 0; }
-	p8_mus_pat = -1;
-	p8_mus_mask = 0;
-	p8_mus_loop_start = 0;
-	p8_mus_pat_count = 0;
-	p8_mus_ticks = 0;
 }
 
 float p8_audio_peek_sfx(float off)
@@ -139,11 +174,12 @@ void p8_audio_poke_sfx(float off, float v)
 	v = floor(v) & 255;
 	int wi = idx >> 1;
 	float w = p8_sfx_ram[wi];
+	if (v == ((idx & 1) ? floor(w / 256) : (w & 255))) return;
 	if (idx & 1) p8_sfx_ram[wi] = (w & 255) + v * 256;
 	else p8_sfx_ram[wi] = v + floor(w / 256) * 256;
 	int sid = floor(idx / 68);
 	int bo = idx - sid * 68;
-	p8_sfx_has[sid] = 1;
+	if (sid < 8) p8_wavetable_dirty[sid] = 1;
 	if (bo == 65) p8_sfx_spd[sid] = max(1, v);
 	else if (bo == 66) p8_sfx_l0[sid] = v;
 	else if (bo == 67) p8_sfx_l1[sid] = v;
@@ -193,6 +229,7 @@ void p8_audio_poke_music(float off, float v)
 
 void p8_audio_reload()
 {
+	for (int i = 0; i < 8; ++i) p8_wavetable_dirty[i] = 1;
 	for (int i = 0; i < 2176; ++i) p8_sfx_ram[i] = p8_sfx_rom[i];
 	for (int i = 0; i < 128; ++i) p8_mus_ram[i] = p8_mus_rom[i];
 	for (int sid = 0; sid < 64; ++sid)
@@ -217,12 +254,22 @@ void p8_audio_reload()
 	}
 }
 
+float p8_audio_sfx_word(string hex, float note)
+{
+	int o = 8 + note * 5;
+	float pitch = p8_hex2(hex, o) & 63;
+	float wave = max(0, p8_digit(str2chr(hex, o + 2)));
+	float vol = max(0, p8_digit(str2chr(hex, o + 3)));
+	float fx = max(0, p8_digit(str2chr(hex, o + 4)));
+	return pitch + (wave & 7) * 64 + (vol & 7) * 512 + (fx & 7) * 4096 + ((wave >= 8) ? 32768 : 0);
+}
+
 void p8_audio_set_sfx(float id, string hex)
 {
 	int sid = floor(id);
 	if (sid < 0 || sid >= 64) return;
 	if (strlen(hex) < 168) return;
-	p8_sfx_has[sid] = 1;
+	if (sid < 8) p8_wavetable_dirty[sid] = 1;
 	int base = sid * 68;
 	float mode = p8_hex2(hex, 0);
 	float spd = p8_hex2(hex, 2);
@@ -238,15 +285,7 @@ void p8_audio_set_sfx(float id, string hex)
 	p8_sfx_rom[wbase + 33] = l0 + l1 * 256;
 	for (int n = 0; n < 32; ++n)
 	{
-		int o = 8 + n * 5;
-		float pitch = p8_hex2(hex, o) & 63;
-		float wave = p8_digit(str2chr(hex, o + 2));
-		float vol = p8_digit(str2chr(hex, o + 3));
-		float fx = p8_digit(str2chr(hex, o + 4));
-		if (wave < 0) wave = 0;
-		if (vol < 0) vol = 0;
-		if (fx < 0) fx = 0;
-		float w = pitch + (wave & 7) * 64 + (vol & 7) * 512 + (fx & 7) * 4096 + ((wave >= 8) ? 32768 : 0);
+		float w = p8_audio_sfx_word(hex, n);
 		p8_sfx_ram[wbase + n] = w;
 		p8_sfx_rom[wbase + n] = w;
 	}
@@ -254,6 +293,7 @@ void p8_audio_set_sfx(float id, string hex)
 
 float p8_sfx_note_at(int sid, int n)
 {
+	if (n >= 32) return 0;
 	float w = p8_sfx_ram[sid * 34 + n];
 	float pitch = w & 63;
 	float wave = (floor(w / 64) & 7) + ((w >= 32768) ? 8 : 0);
@@ -282,39 +322,135 @@ void p8_audio_set_music(float id, float flags, float c0, float c1, float c2, flo
 	p8_mus_rom[wbase + 1] = b2 + b3 * 256;
 }
 
+bool p8_audio_has_loop(int sid)
+{
+	return p8_sfx_l1[sid] > p8_sfx_l0[sid] && p8_sfx_l1[sid] <= 32;
+}
+
+bool p8_audio_is_wavetable(int sid)
+{
+	return sid < 8 && p8_sfx_l0[sid] >= 128;
+}
+
+int p8_audio_dampen(int sid)
+{
+	return floor((p8_sfx_ram[sid * 34 + 32] & 255) / 72) % 3;
+}
+
+float p8_audio_note_limit(int sid)
+{
+	if (p8_sfx_l1[sid] == 0 && p8_sfx_l0[sid] > 0)
+		return min(32, p8_sfx_l0[sid]);
+	return 32;
+}
+
+float p8_audio_wrap_note(int sid, float note)
+{
+	float start = p8_sfx_l0[sid];
+	float span = p8_sfx_l1[sid] - start;
+	return note - floor((note - start) / span) * span;
+}
+
+float p8_audio_sfx_end(int sid)
+{
+	if (p8_audio_has_loop(sid)) return 32;
+	int end = p8_audio_note_limit(sid);
+	while (end > 0 && !(p8_sfx_ram[sid * 34 + end - 1] & 3584))
+		--end;
+	return end;
+}
+
+void p8_audio_launch(int ch, int sid, float note, float length, bool music)
+{
+	p8_wavetable_stop(ch);
+	p8_ch_sfx[ch] = sid;
+	p8_voice_note[ch] = note;
+	p8_voice_prev[ch] = 24;
+	p8_ch_elapsed[ch] = 0;
+	p8_ch_length[ch] = length;
+	p8_ch_released[ch] = 0;
+	p8_ch_is_mus[ch] = music;
+	p8_ch_instrument[ch] = -1;
+	p8_ch_last_wave[ch] = -1;
+}
+
 void p8_audio_start_pattern(int pat)
 {
 	if (pat < 0 || pat >= 64)
 	{
-		p8_mus_pat = -1;
+		p8_audio_stop_music();
 		return;
 	}
-	p8_mus_pat = pat;
-	p8_mus_ticks = 0;
-	if (p8_mus_fl[pat] & 1)
-		p8_mus_loop_start = pat;
 
+	float duration = 0;
 	for (int ch = 0; ch < 4; ++ch)
 	{
-		float cid = p8_mus_ch[pat * 4 + ch];
-		if (cid & 64)
+		int sid = p8_mus_ch[pat * 4 + ch];
+		if (sid & 64) continue;
+		float speed = p8_sfx_spd[sid];
+		if (!p8_audio_has_loop(sid))
 		{
-			if (p8_ch_is_mus[ch])
-				p8_audio_stop_channel(ch);
-			continue;
+			duration = speed * p8_audio_note_limit(sid);
+			break;
 		}
-		int sid = floor(cid) & 63;
-		// Only take channel if idle or already playing music (or masked for music)
-		if (p8_ch_sfx[ch] < 0 || p8_ch_is_mus[ch] || (p8_mus_mask & BIT(ch)))
-		{
-			p8_ch_sfx[ch] = sid;
-			p8_ch_note[ch] = 0;
-			p8_ch_end[ch] = 32;
-			p8_ch_is_mus[ch] = 1;
-			p8_ch_prev_pitch[ch] = 24;
-			p8_ch_last_wave[ch] = -1;
-		}
+		duration = max(duration, speed * 32);
 	}
+	if (duration <= 0)
+	{
+		p8_audio_stop_music();
+		return;
+	}
+
+	p8_mus_pat = pat;
+	p8_mus_length = duration;
+	p8_mus_ticks = 0;
+	for (int ch = 0; ch < 4; ++ch)
+	{
+		int sid = p8_mus_ch[pat * 4 + ch];
+		p8_mus_resume[ch] = -1;
+		if (sid & 64)
+		{
+			if (p8_ch_is_mus[ch]) p8_audio_stop_channel(ch);
+		}
+		else if (p8_ch_sfx[ch] < 0 || p8_ch_is_mus[ch])
+			p8_audio_launch(ch, sid, 0, 0, true);
+		else
+			p8_mus_resume[ch] = sid;
+	}
+}
+
+float p8_audio_inline_slot()
+{
+	for (int sid = 63; sid >= 60; --sid)
+	{
+		bool active = false;
+		for (int ch = 0; ch < 4; ++ch)
+			if (p8_ch_sfx[ch] == sid) active = true;
+		if (!active) return sid;
+	}
+	return 63;
+}
+
+int p8_audio_sfx_channel(bool low_first)
+{
+	for (int slot = 0; slot < 4; ++slot)
+	{
+		int ch = low_first ? slot : 3 - slot;
+		if (p8_mus_pat >= 0 && (p8_mus_mask & BIT(ch))) continue;
+		if (p8_ch_sfx[ch] < 0) return ch;
+	}
+	for (int ch = 3; ch >= 0; --ch)
+	{
+		if (p8_mus_pat >= 0 && (p8_mus_mask & BIT(ch))) continue;
+		if (!p8_ch_is_mus[ch]) return ch;
+	}
+	return -1;
+}
+
+void p8_audio_play_inline(float sid)
+{
+	int ch = p8_audio_sfx_channel(true);
+	if (ch >= 0) p8_sfx_play(sid, ch, 0, 0);
 }
 
 void p8_sfx_play(float n, float ch, float ofs, float len)
@@ -322,6 +458,7 @@ void p8_sfx_play(float n, float ch, float ofs, float len)
 	p8_audio_init();
 	int sid = floor(n);
 	int c = floor(ch);
+	if (c < -2 || c > 3) return;
 
 	if (sid == -1)
 	{
@@ -331,48 +468,33 @@ void p8_sfx_play(float n, float ch, float ofs, float len)
 	}
 	if (sid == -2)
 	{
-		// Release loop on channel(s)
-		if (c >= 0 && c < 4) p8_ch_end[c] = 32;
+		for (int i = 0; i < 4; ++i)
+			if (c < 0 || c == i) p8_ch_released[i] = 1;
 		return;
 	}
 	if (sid < 0 || sid >= 64) return;
+	if (c == -2)
+	{
+		for (int i = 0; i < 4; ++i)
+			if (p8_ch_sfx[i] == sid) p8_audio_stop_channel(i);
+		return;
+	}
 
 	if (c < 0 || c >= 4)
 	{
-		// Pick first free non-masked channel, else steal highest non-masked channel
-		c = -1;
-		for (int i = 3; i >= 0; --i)
-		{
-			if (p8_mus_pat >= 0 && (p8_mus_mask & BIT(i))) continue;
-			if (p8_ch_sfx[i] < 0) { c = i; break; }
-		}
-		if (c < 0)
-		{
-			for (int i = 3; i >= 0; --i)
-			{
-				if (p8_mus_pat >= 0 && (p8_mus_mask & BIT(i))) continue;
-				if (!p8_ch_is_mus[i]) { c = i; break; }
-			}
-		}
-		if (c < 0) c = 3;
+		c = p8_audio_sfx_channel(false);
+		if (c < 0) return;
 	}
 
-	float start_note = bound(0, floor(ofs), 31);
-	float end_note = ((len > 0) ? bound(start_note + 1, start_note + floor(len), 32) : 32);
-	p8_ch_sfx[c] = sid;
-	p8_ch_note[c] = start_note;
-	p8_ch_end[c] = end_note;
-	p8_ch_is_mus[c] = 0;
-	p8_ch_prev_pitch[c] = 24;
-	p8_ch_last_wave[c] = -1;
+	if (ofs >= 32) return;
+	if (p8_ch_is_mus[c]) p8_mus_resume[c] = p8_ch_sfx[c];
+	p8_audio_launch(c, sid, max(0, floor(ofs)), max(0, floor(len)), false);
 }
 
 void p8_music_play(float n, float fade_ms, float mask)
 {
 	p8_audio_init();
 	int pat = floor(n);
-	p8_mus_mask = floor(mask) & 15;
-
 	if (pat < 0)
 	{
 		if (fade_ms > 0 && p8_mus_pat >= 0)
@@ -380,23 +502,15 @@ void p8_music_play(float n, float fade_ms, float mask)
 			p8_mus_fade_rate = -1000 / max(1, fade_ms);
 			p8_mus_fade_stop = 1;
 		}
-		else
-		{
-			for (int ch = 0; ch < 4; ++ch)
-				if (p8_ch_is_mus[ch]) p8_audio_stop_channel(ch);
-			p8_mus_pat = -1;
-			p8_mus_fade_rate = 0;
-			p8_mus_fade_stop = 0;
-			p8_mus_fade_vol = 1;
-		}
+		else p8_audio_stop_music();
 		return;
 	}
 	if (pat >= 64) return;
-	p8_mus_loop_start = pat;
+	p8_mus_mask = floor(mask) & 15;
 	p8_mus_pat_count = 0;
 	if (fade_ms > 0)
 	{
-		p8_mus_fade_vol = 0.01;
+		p8_mus_fade_vol = 0;
 		p8_mus_fade_rate = 1000 / max(1, fade_ms);
 		p8_mus_fade_stop = 0;
 	}
@@ -409,176 +523,255 @@ void p8_music_play(float n, float fade_ms, float mask)
 	p8_audio_start_pattern(pat);
 }
 
+float p8_audio_pitch_ratio(float key)
+{
+	return pow(2, (key - 24) / 12);
+}
+
+// Resolve one row to frequency relative to C2, volume, and instrument.
+vector p8_audio_voice(int voice, int sid, float packed)
+{
+	float offset = p8_voice_note[voice];
+	int row = floor(offset);
+	float frac = offset - row;
+	float ratio = p8_audio_pitch_ratio(packed & 63);
+	float vol = (floor(packed / 1024) & 7) / 7.0;
+	float wave = floor(packed / 64) & 15;
+	int fx = floor(packed / 8192);
+	float speed = p8_sfx_spd[sid];
+
+	if (fx == 1)
+	{
+		float prev = p8_voice_prev[voice];
+		float prev_ratio = p8_audio_pitch_ratio(prev & 63);
+		float prev_vol = (floor(prev / 1024) & 7) / 7.0;
+		ratio = prev_ratio + (ratio - prev_ratio) * frac;
+		if (prev_vol > 0) vol = prev_vol + (vol - prev_vol) * frac;
+	}
+	else if (fx == 2)
+	{
+		float phase = 7.5 * offset * speed / P8_AUDIO_TICKS_PER_SECOND;
+		ratio *= 1 + 0.059463094 * (fabs(phase - floor(phase) - 0.5) - 0.25);
+	}
+	else if (fx == 3 && wave < 8)
+		ratio *= 1 - frac;
+	else if (fx == 4)
+		vol *= frac;
+	else if (fx == 5)
+		vol *= 1 - frac;
+	else if (fx >= 6)
+	{
+		float arp_ticks = ((fx == 6) ? 4 : 8);
+		if (speed <= 8) arp_ticks *= 0.5;
+		int arp_row = (row & 28) + (floor(offset * speed / arp_ticks) & 3);
+		ratio = p8_audio_pitch_ratio(p8_sfx_note_at(sid, arp_row) & 63);
+	}
+	vector sample;
+	sample.x = ratio;
+	sample.y = vol;
+	sample.z = wave;
+	return sample;
+}
+
+void p8_audio_advance_instrument(int ch, float packed, float ticks, bool new_row)
+{
+	int voice = ch + 4;
+	float prev = p8_voice_prev[ch];
+	int instrument = (floor(packed / 64) & 15) - 8;
+	if (instrument < 0 || p8_audio_is_wavetable(instrument))
+	{
+		p8_ch_instrument[ch] = -1;
+		return;
+	}
+	float end = p8_audio_sfx_end(instrument);
+	bool loop = p8_audio_has_loop(instrument);
+	// A parent row starting exactly as the instrument ends stays silent.
+	bool finished = !loop && p8_voice_note[voice] > end + 0.0001;
+	bool changed = p8_ch_instrument[ch] != instrument || (prev & 63) != (packed & 63);
+	bool retrigger = changed || finished || p8_voice_note[ch] == 0;
+	if (new_row && floor(packed / 8192) == 3) retrigger = !retrigger;
+	if (p8_ch_instrument[ch] != instrument || (new_row && retrigger))
+	{
+		p8_ch_instrument[ch] = instrument;
+		p8_voice_note[voice] = 0;
+		p8_voice_prev[voice] = 24;
+	}
+	float note = p8_voice_note[voice];
+	float next = note + ticks / p8_sfx_spd[instrument];
+	if (loop && next >= p8_sfx_l1[instrument])
+	{
+		next = p8_audio_wrap_note(instrument, next);
+		int prev_row = ((floor(next) == p8_sfx_l0[instrument]) ? p8_sfx_l1[instrument] - 1 : floor(next) - 1);
+		p8_voice_prev[voice] = p8_sfx_note_at(instrument, prev_row);
+	}
+	else if (floor(next) > floor(note))
+		p8_voice_prev[voice] = p8_sfx_note_at(instrument, floor(next) - 1);
+	p8_voice_note[voice] = next;
+}
+
+void p8_audio_advance_channel(int ch, float ticks)
+{
+	int sid = p8_ch_sfx[ch];
+	if (sid < 0) return;
+	float speed = p8_sfx_spd[sid];
+	float notes = ticks / speed;
+	float note = p8_voice_note[ch];
+	bool loop = !p8_ch_released[ch] && p8_audio_has_loop(sid);
+	float end = ((p8_ch_is_mus[ch]) ? 1000000000 : p8_audio_sfx_end(sid));
+	float remaining = ((p8_ch_length[ch] > 0) ? p8_ch_length[ch] - p8_ch_elapsed[ch] : 1000000000);
+	float advance = min(notes, remaining);
+	if (loop && note >= p8_sfx_l1[sid])
+		note = p8_audio_wrap_note(sid, note);
+
+	// Walk row boundaries even when a render frame spans several tracker rows.
+	// A custom instrument must advance through each of its parent notes.
+	while (advance > 0 && note < min(end, 32))
+	{
+		int row = floor(note);
+		float next = row + 1;
+		float step = min(advance, next - note);
+		float packed = p8_sfx_note_at(sid, row);
+		p8_voice_note[ch] = note;
+		p8_audio_advance_instrument(ch, packed, step * speed, note == row);
+		advance -= step;
+		note += step;
+		if (note >= next)
+		{
+			p8_voice_prev[ch] = packed;
+			if (loop && next == p8_sfx_l1[sid]) note = p8_sfx_l0[sid];
+		}
+	}
+	p8_ch_elapsed[ch] += notes;
+	p8_voice_note[ch] = note + advance;
+	if (p8_voice_note[ch] >= end || notes >= remaining)
+	{
+		p8_audio_stop_channel(ch);
+		int resume = p8_mus_resume[ch];
+		p8_mus_resume[ch] = -1;
+		if (resume >= 0)
+		{
+			float pos = (p8_mus_ticks + ticks) / p8_sfx_spd[resume];
+			if (p8_audio_has_loop(resume) && pos >= p8_sfx_l1[resume])
+				pos = p8_audio_wrap_note(resume, pos);
+			p8_audio_launch(ch, resume, pos, 0, true);
+		}
+	}
+	else if (p8_voice_note[ch] < 32 && p8_voice_note[ch] == floor(p8_voice_note[ch]))
+	{
+		// Initialize the next instrument before rendering its first sample.
+		p8_audio_advance_instrument(ch, p8_sfx_note_at(sid, p8_voice_note[ch]), 0, true);
+	}
+}
+
+void p8_audio_render_channel(int ch, float master)
+{
+	int sid = p8_ch_sfx[ch];
+	if (sid < 0) return;
+	if (master <= 0)
+	{
+		p8_audio_stop_output(ch);
+		return;
+	}
+	float packed = p8_sfx_note_at(sid, floor(p8_voice_note[ch]));
+	int dampen = p8_audio_dampen(sid);
+	vector sample = '0 0 0';
+	if (packed & 7168) sample = p8_audio_voice(ch, sid, packed);
+	if (sample.z >= 8 && !p8_audio_is_wavetable(sample.z - 8))
+	{
+		int instrument = sample.z - 8;
+		int voice = ch + 4;
+		float inner = p8_sfx_note_at(instrument, floor(p8_voice_note[voice]));
+		if (p8_ch_instrument[ch] != instrument
+			|| p8_voice_note[voice] >= p8_audio_sfx_end(instrument) || !(inner & 7168))
+			sample.y = 0;
+		else
+		{
+			int inner_wave = floor(inner / 64) & 15;
+			// A sequenced instrument may select a waveform table. Education
+			// treats a further sequenced reference as its built-in wave index.
+			if (inner_wave >= 8 && !p8_audio_is_wavetable(inner_wave - 8)) inner -= 512;
+			vector custom = p8_audio_voice(voice, instrument, inner);
+			sample.x *= custom.x;
+			sample.y *= custom.y;
+			sample.z = custom.z;
+			dampen = max(dampen, p8_audio_dampen(instrument));
+		}
+	}
+	float vol = sample.y * 0.32 * master;
+	if (p8_ch_is_mus[ch]) vol *= p8_mus_fade_vol;
+
+	if (vol <= 0.001)
+	{
+		if (p8_ch_table[ch] >= 0 && p8_ch_last_vol[ch] > 0)
+			p8_wavetable_play(ch, p8_ch_table[ch], p8_ch_last_speed[ch], 0, p8_ch_table_dampen[ch]);
+		if (p8_ch_playing[ch] && p8_ch_last_vol[ch] > 0)
+		{
+			sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "", 0, ATTN_NONE, p8_ch_last_speed[ch], P8_SND_FORCELOOP);
+			p8_ch_last_vol[ch] = 0;
+		}
+		return;
+	}
+
+	int wave = sample.z;
+	if (wave >= 8)
+	{
+		if (p8_ch_playing[ch]) p8_audio_stop_output(ch);
+		p8_wavetable_play(ch, wave - 8, sample.x, vol, max(dampen, p8_audio_dampen(wave - 8)));
+		return;
+	}
+	if (p8_ch_table[ch] >= 0) p8_wavetable_stop(ch);
+	float speed = bound(1, sample.x * 100, 980);
+	if (wave == 6) // Noise is a prerecorded loop, with its own playback-rate curve.
+		speed = bound(20, 148 + 54 * log(sample.x) / log(2), 400);
+	wave += 8 * dampen;
+	bool restart = !p8_ch_playing[ch] || wave != p8_ch_last_wave[ch];
+	if (p8_snd_ent[ch] && (restart || fabs(speed - p8_ch_last_speed[ch]) > 0.1
+		|| fabs(vol - p8_ch_last_vol[ch]) > 0.001))
+	{
+		setorigin(p8_snd_ent[ch], view_origin);
+		sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, ((restart) ? P8_WAVE_SND[wave] : ""),
+			vol, ATTN_NONE, speed, P8_SND_FORCELOOP);
+		p8_ch_playing[ch] = 1;
+		p8_ch_last_wave[ch] = wave;
+		p8_ch_last_speed[ch] = speed;
+		p8_ch_last_vol[ch] = vol;
+	}
+}
+
 void p8_audio_tick(float dt, bool audible)
 {
-	if (!p8_audio_inited) return;
-	if (dt <= 0) return;
-	if (dt > 0.1) dt = 0.1;
-	p8_audio_clock += dt;
-
+	if (!p8_audio_inited || dt <= 0) return;
+	dt = min(dt, 0.1);
+	float ticks = dt * P8_AUDIO_TICKS_PER_SECOND;
 	float master = ((audible && !autocvar_cl_p8_muted) ? bound(0, autocvar_cl_p8_volume, 1) : 0);
 
-	// Update music fade envelope
 	if (p8_mus_fade_rate != 0)
 	{
 		p8_mus_fade_vol = bound(0, p8_mus_fade_vol + p8_mus_fade_rate * dt, 1);
-		if (p8_mus_fade_stop && p8_mus_fade_vol <= 0)
-		{
-			for (int ch = 0; ch < 4; ++ch)
-				if (p8_ch_is_mus[ch]) p8_audio_stop_channel(ch);
-			p8_mus_pat = -1;
-			p8_mus_fade_rate = 0;
-			p8_mus_fade_stop = 0;
-			p8_mus_fade_vol = 1;
-		}
-		else if (!p8_mus_fade_stop && p8_mus_fade_vol >= 1)
-			p8_mus_fade_rate = 0;
+		if (p8_mus_fade_stop && p8_mus_fade_vol <= 0) p8_audio_stop_music();
+		else if (!p8_mus_fade_stop && p8_mus_fade_vol >= 1) p8_mus_fade_rate = 0;
 	}
 
-	bool mus_advance = false;
-	// Pick primary music channel (first non-looping channel, else first active music channel) to drive pattern end
-	int mus_driver = -1;
-	if (p8_mus_pat >= 0)
+	while (p8_mus_pat >= 0 && ticks >= p8_mus_length - p8_mus_ticks)
 	{
+		float until_end = p8_mus_length - p8_mus_ticks;
 		for (int ch = 0; ch < 4; ++ch)
-		{
-			if (!p8_ch_is_mus[ch] || p8_ch_sfx[ch] < 0) continue;
-			int sid = p8_ch_sfx[ch];
-			if (p8_sfx_l1[sid] <= p8_sfx_l0[sid]) { mus_driver = ch; break; }
-			if (mus_driver < 0) mus_driver = ch;
-		}
+			p8_audio_advance_channel(ch, until_end);
+		ticks -= until_end;
+		int next = p8_mus_pat + 1;
+		int flags = p8_mus_fl[p8_mus_pat];
+		if (flags & 4) next = -1;
+		else if (flags & 2)
+			while (--next > 0 && !(p8_mus_fl[next] & 1)) {}
+		++p8_mus_pat_count;
+		p8_audio_start_pattern(next);
 	}
-
 	for (int ch = 0; ch < 4; ++ch)
 	{
-		int sid = p8_ch_sfx[ch];
-		if (sid < 0 || !p8_sfx_has[sid])
-		{
-			if (p8_ch_playing[ch]) p8_audio_stop_channel(ch);
-			continue;
-		}
-
-		float spd = max(1, p8_sfx_spd[sid]);
-		// PICO-8 note duration: speed * (183 / 22050) seconds (~speed / 120.49)
-		float note_dur = spd / 120.49;
-		float prev_idx = floor(p8_ch_note[ch]);
-		p8_ch_note[ch] += dt / note_dur;
-		if (ch == mus_driver) p8_mus_ticks += dt / note_dur;
-
-		float l0 = p8_sfx_l0[sid], l1 = p8_sfx_l1[sid];
-		if (l1 > l0 && p8_ch_note[ch] >= l1 && (!p8_ch_is_mus[ch] || ch != mus_driver))
-		{
-			p8_ch_note[ch] = l0 + (p8_ch_note[ch] - l1);
-		}
-		else if (p8_ch_note[ch] >= p8_ch_end[ch])
-		{
-			if (p8_ch_is_mus[ch] && ch == mus_driver)
-				mus_advance = true;
-			p8_audio_stop_channel(ch);
-			continue;
-		}
-
-		int idx = bound(0, floor(p8_ch_note[ch]), 31);
-		float frac = p8_ch_note[ch] - idx;
-		float packed = p8_sfx_note_at(sid, idx);
-		float pitch = packed & 63;
-		float wave = floor(packed / 64) & 15;
-		float vol = floor(packed / 1024) & 7;
-		float fx = floor(packed / 8192) & 7;
-
-		if (idx != prev_idx && idx > 0)
-		{
-			float pp = p8_sfx_note_at(sid, idx - 1);
-			p8_ch_prev_pitch[ch] = pp & 63;
-		}
-
-		// Apply PICO-8 note effects (headroom-scaled so 4 channels never clip)
-		float eff_pitch = pitch;
-		float eff_vol = (vol / 7.0) * 0.32 * master;
-		if (p8_ch_is_mus[ch]) eff_vol *= p8_mus_fade_vol;
-
-		if (fx == 1) // Slide from previous note
-			eff_pitch = p8_ch_prev_pitch[ch] + (pitch - p8_ch_prev_pitch[ch]) * frac;
-		else if (fx == 2) // Vibrato (~7.5 Hz, +-0.5 semitone)
-			eff_pitch = pitch + 0.5 * sin(p8_audio_clock * 47.12);
-		else if (fx == 3) // Drop
-			eff_pitch = pitch * (1 - frac);
-		else if (fx == 4) // Fade in
-			eff_vol *= frac;
-		else if (fx == 5) // Fade out
-			eff_vol *= (1 - frac);
-		else if (fx == 6 || fx == 7) // Fast / slow arpeggio across 4-note group
-		{
-			float grp = floor(idx / 4) * 4;
-			float step = floor(p8_audio_clock * ((fx == 6) ? 30 : 15)) & 3;
-			float ap = p8_sfx_note_at(sid, grp + step);
-			eff_pitch = ap & 63;
-		}
-
-		if (eff_vol <= 0.004)
-		{
-			if (p8_ch_playing[ch] && p8_ch_last_vol[ch] > 0)
-			{
-				// Mute smoothly in-place on CH_TRIGGER_SINGLE without restarting or spawning overlapping voices
-				sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "", 0, ATTN_NONE, max(20, p8_ch_last_speed[ch]), P8_SND_FORCELOOP);
-				p8_ch_last_vol[ch] = 0;
-			}
-			continue;
-		}
-
-		int wi = floor(wave) & 7;
-		// Base WAVs are tuned to pitch 24 (C2 = 261.6256 Hz)
-		float speed_pct = bound(18, 100 * pow(2, (eff_pitch - 24) / 12), 980);
-		if (wi == 6) // Noise scales more gently so drums stay punchy
-			speed_pct = bound(20, 40 + eff_pitch * 4.5, 400);
-
-		bool start_new_wave = (!p8_ch_playing[ch] || wi != p8_ch_last_wave[ch]);
-		bool modulate_live = (!start_new_wave && (
-			fabs(speed_pct - p8_ch_last_speed[ch]) > max(0.5, p8_ch_last_speed[ch] * 0.005)
-			|| fabs(eff_vol - p8_ch_last_vol[ch]) > 0.015));
-
-		if ((start_new_wave || modulate_live) && p8_snd_ent[ch])
-		{
-			setorigin(p8_snd_ent[ch], view_origin);
-			if (start_new_wave)
-			{
-				// Start looped waveform ONCE on dedicated single channel (CH_TRIGGER_SINGLE)
-				sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, P8_WAVE_SND[wi], eff_vol, ATTN_NONE, speed_pct, P8_SND_FORCELOOP);
-				p8_ch_playing[ch] = 1;
-				p8_ch_last_wave[ch] = wi;
-			}
-			else
-			{
-				// DarkPlaces changevolume_sfx (""): updates volume & pitch in-place with ZERO buffer restarts or clicks!
-				sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "", eff_vol, ATTN_NONE, speed_pct, P8_SND_FORCELOOP);
-			}
-			p8_ch_last_speed[ch] = speed_pct;
-			p8_ch_last_vol[ch] = eff_vol;
-		}
+		p8_audio_advance_channel(ch, ticks);
+		p8_audio_render_channel(ch, master);
 	}
-
-	if (mus_advance && p8_mus_pat >= 0)
-	{
-		int cur = floor(p8_mus_pat);
-		float fl = p8_mus_fl[cur];
-		p8_mus_pat_count += 1;
-		if (fl & 4) // Stop flag
-		{
-			p8_mus_pat = -1;
-		}
-		else if (fl & 2) // Loop back to loop start
-		{
-			p8_audio_start_pattern(floor(p8_mus_loop_start));
-		}
-		else if (cur + 1 < 64)
-		{
-			p8_audio_start_pattern(cur + 1);
-		}
-		else
-		{
-			p8_mus_pat = -1;
-		}
-	}
+	if (p8_mus_pat >= 0) p8_mus_ticks += ticks;
 }
 
 float p8_audio_stat(float s)
@@ -587,7 +780,7 @@ float p8_audio_stat(float s)
 	if (s >= 50 && s <= 53)
 	{
 		int ch = floor(s - 50);
-		return ((p8_ch_sfx[ch] >= 0) ? floor(p8_ch_note[ch]) : -1);
+		return ((p8_ch_sfx[ch] >= 0) ? floor(p8_voice_note[ch]) : -1);
 	}
 	if (s == 54) return p8_mus_pat;
 	if (s == 55) return p8_mus_pat_count;

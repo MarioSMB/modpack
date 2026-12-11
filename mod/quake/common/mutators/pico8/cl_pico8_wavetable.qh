@@ -1,0 +1,148 @@
+// DarkPlaces mixes the selected Fourier terms from fixed oscillator loops.
+// Twelve terms per PICO-8 voice leave room for game audio even in a 64-channel build.
+const int P8_WAVETABLE_TERMS = 12;
+const int P8_WAVETABLE_CHANNEL = 16;
+const string P8_BASIS_SND[18] = {
+	"p8/cos32.wav", "p8/negcos32.wav", "p8/sin32.wav", "p8/negsin32.wav",
+	"p8/cos16.wav", "p8/negcos16.wav", "p8/sin16.wav", "p8/negsin16.wav",
+	"p8/cos8.wav", "p8/negcos8.wav", "p8/sin8.wav", "p8/negsin8.wav",
+	"p8/cos4.wav", "p8/negcos4.wav", "p8/sin4.wav", "p8/negsin4.wav",
+	"p8/dc.wav", "p8/negdc.wav"
+};
+const float P8_BASIS_POINTS[4] = { 32, 16, 8, 4 };
+// Undo the attenuation of the fundamental from the mixer's linear interpolation.
+const float P8_BASIS_GAIN[4] = { 1.00322, 1.01295, 1.05303, 1.23370 };
+float p8_wavetable_dirty[8];
+// x is gain, y is harmonic number (zero for DC), z is the basis WAV index.
+vector p8_wavetable_terms[96];
+float p8_wavetable_cos[64];
+float p8_wavetable_filter[33];
+float p8_ch_table[4];
+float p8_ch_table_count[4];
+float p8_ch_table_ceiling[4];
+float p8_ch_table_rate[4];
+float p8_ch_table_dampen[4];
+
+void p8_wavetable_init()
+{
+	for (int i = 0; i < 18; ++i) precache_sound(P8_BASIS_SND[i]);
+	for (int i = 0; i < 64; ++i) p8_wavetable_cos[i] = cos(i * (2 * M_PI / 64));
+	// A linearly interpolated 64-point table has a sinc-squared frequency response.
+	p8_wavetable_filter[0] = 1;
+	for (int i = 1; i <= 32; ++i)
+	{
+		float angle = i * (M_PI / 64);
+		float sinc = sin(angle) / angle;
+		p8_wavetable_filter[i] = sinc * sinc * ((i == 32) ? 1 : 2);
+	}
+	for (int ch = 0; ch < 4; ++ch) p8_ch_table[ch] = -1;
+}
+
+void p8_wavetable_stop(int ch)
+{
+	for (int i = 0; i < p8_ch_table_count[ch]; ++i)
+		sound7(p8_snd_ent[ch], P8_WAVETABLE_CHANNEL + i, "misc/null.wav", 0, ATTN_NONE, 100, 0);
+	p8_ch_table[ch] = -1;
+	p8_ch_table_count[ch] = 0;
+}
+
+void p8_wavetable_insert(int base, float coefficient, int harmonic, int basis)
+{
+	float gain = fabs(coefficient);
+	int end = base + P8_WAVETABLE_TERMS - 1;
+	if (gain <= max(0.001, p8_wavetable_terms[end].x)) return;
+	int pos = end;
+	while (pos > base && gain > p8_wavetable_terms[pos - 1].x)
+	{
+		p8_wavetable_terms[pos] = p8_wavetable_terms[pos - 1];
+		--pos;
+	}
+	vector term;
+	term.x = gain;
+	term.y = harmonic;
+	term.z = basis + (coefficient < 0);
+	p8_wavetable_terms[pos] = term;
+}
+
+void p8_wavetable_build(int sid)
+{
+	int base = sid * P8_WAVETABLE_TERMS;
+	for (int i = 0; i < P8_WAVETABLE_TERMS; ++i) p8_wavetable_terms[base + i] = '0 0 0';
+	for (int h = 0; h <= 32; ++h)
+	{
+		float real = 0;
+		float imag = 0;
+		for (int i = 0; i < 64; ++i)
+		{
+			float word = p8_sfx_ram[sid * 34 + (i >> 1)];
+			float value = ((i & 1) ? floor(word / 256) : word & 255);
+			if (value >= 128) value -= 256;
+			int phase = (h * i) & 63;
+			real += value * p8_wavetable_cos[phase];
+			imag += value * p8_wavetable_cos[(phase + 48) & 63];
+		}
+		float scale = p8_wavetable_filter[h] / (64 * 128);
+		p8_wavetable_insert(base, real * scale, h, ((h == 0) ? 16 : 0));
+		if (h > 0 && h < 32) p8_wavetable_insert(base, imag * scale, h, 2);
+	}
+	p8_wavetable_dirty[sid] = 0;
+}
+
+void p8_wavetable_play(int ch, int sid, float ratio, float vol, int dampen)
+{
+	// A source step greater than one sample can skip the shipped mixer's
+	// loop boundary and strand the channel past the end of its sample.
+	float rate = bound(8000, cvar("snd_speed"), 48000);
+	bool restart = p8_ch_table[ch] != sid || p8_wavetable_dirty[sid]
+		|| ratio > p8_ch_table_ceiling[ch] || ratio * 2 < p8_ch_table_ceiling[ch]
+		|| rate != p8_ch_table_rate[ch];
+	if (p8_wavetable_dirty[sid])
+	{
+		// The cache is shared. Every voice using the old coefficients must restart.
+		for (int i = 0; i < 4; ++i)
+			if (p8_ch_table[i] == sid) p8_wavetable_stop(i);
+		p8_wavetable_build(sid);
+	}
+	if (restart)
+	{
+		p8_wavetable_stop(ch);
+		p8_ch_table_ceiling[ch] = ratio * 1.0625;
+		p8_ch_table_rate[ch] = rate;
+	}
+	if (!restart && ratio == p8_ch_last_speed[ch] && vol == p8_ch_last_vol[ch]
+		&& dampen == p8_ch_table_dampen[ch]) return;
+	// Education 0.2.7 plays speed-1 waveforms at half the note frequency.
+	float tuning = ((p8_sfx_spd[sid] == 1) ? 130.8128 : 261.6256);
+	float cutoff = ((dampen == 1) ? 2450 : 1020);
+	int base = sid * P8_WAVETABLE_TERMS;
+	for (int i = 0; i < P8_WAVETABLE_TERMS; ++i)
+	{
+		vector term = p8_wavetable_terms[base + i];
+		if (term.x == 0) break;
+		float hz = ratio * tuning * term.y;
+		float gain = vol * term.x;
+		int basis = term.z;
+		float sample_rate = rate * 0.5;
+		if (term.y > 0)
+		{
+			float ceiling_hz = p8_ch_table_ceiling[ch] * tuning * term.y;
+			int band = 0;
+			while (band < 3 && ceiling_hz * P8_BASIS_POINTS[band] > 0.99 * rate) ++band;
+			basis += band * 4;
+			sample_rate = hz * P8_BASIS_POINTS[band];
+			float edge = min(11025, 0.99 * rate / P8_BASIS_POINTS[band]);
+			gain *= P8_BASIS_GAIN[band] * bound(0, (edge - hz) / (0.05 * edge), 1);
+			if (dampen) gain /= sqrt(1 + (hz / cutoff) * (hz / cutoff));
+		}
+		// Distinct rates keep DarkPlaces from randomly shifting identical starts.
+		float speed = bound(0.01, sample_rate * (100.0 / 22050), rate * (99.0 / 22050));
+		speed *= 1 + ch * 0.000001;
+		sound7(p8_snd_ent[ch], P8_WAVETABLE_CHANNEL + i, ((restart) ? P8_BASIS_SND[basis] : ""),
+			gain, ATTN_NONE, speed, P8_SND_FORCELOOP);
+		p8_ch_table_count[ch] = i + 1;
+	}
+	p8_ch_table[ch] = sid;
+	p8_ch_table_dampen[ch] = dampen;
+	p8_ch_last_speed[ch] = ratio;
+	p8_ch_last_vol[ch] = vol;
+}

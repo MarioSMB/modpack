@@ -273,19 +273,21 @@ void p8p_append_lua_includes(string rawline, float depth)
 	p8p_nlua += 1;
 }
 
-float p8p_start(string cart)
+float p8p_open(string cart)
 {
-	p8p_cleanup();
+	float lines = buf_create();
+	if (lines < 0) return -1;
+	if (p8_buf_loadfile(strcat("data/p8/", cart, ".p8"), lines)) return lines;
+	if (p8_buf_loadfile(strcat("p8/", cart, ".p8"), lines)) return lines;
+	buf_del(lines);
+	return -1;
+}
+
+void p8p_start(float lines)
+{
 	p8p_err = 0;
 	p8p_utf8 = cvar("utf8_enable");
-	p8p_lines_buf = buf_create();
-	float ok = p8_buf_loadfile(strcat("data/p8/", cart, ".p8"), p8p_lines_buf);
-	if (!ok) ok = p8_buf_loadfile(strcat("p8/", cart, ".p8"), p8p_lines_buf);
-	if (!ok)
-	{
-		buf_del(p8p_lines_buf); p8p_lines_buf = -1;
-		return 0;
-	}
+	p8p_lines_buf = lines;
 	p8p_nlines = buf_getsize(p8p_lines_buf);
 	p8p_lua_buf = buf_create();
 	p8p_tk_buf = buf_create();
@@ -298,7 +300,6 @@ float p8p_start(string cart)
 	p8p_nlua = 0; p8p_lex_row = 0; p8p_lex_col = 0; p8p_ntoks = 0;
 	p8p_pos = 0; p8p_parse_depth = 0;
 	p8_loading = 10;
-	return 1;
 }
 
 void p8p_step_sections(float budget)
@@ -312,7 +313,14 @@ void p8p_step_sections(float budget)
 		if (strlen(line) >= 16380)
 			LOG_WARNF("p8: line %g reached DarkPlaces 16383-byte line limit and may be truncated", p8_lines);
 		string tr = p8p_trim(line);
-		if (substring(tr, 0, 2) == "__" && strlen(tr) >= 5 && substring(tr, strlen(tr) - 2, 2) == "__")
+		float len = strlen(tr);
+		float section = substring(line, 0, 2) == "__" && len >= 5 && substring(tr, len - 2, 2) == "__";
+		for (float j = 2; section && j < len - 2; ++j)
+		{
+			float ch = str2chr(tr, j);
+			if (ch >= 128 || !p8p_is_id_cont(ch)) { section = 0; break; }
+		}
+		if (section)
 		{
 			p8p_sec_any = 1;
 			if (tr == "__lua__") p8p_sec_kind = 1;
@@ -616,34 +624,33 @@ void p8p_lex_number(string s, float slen, float line)
 {
 	float p = p8p_lex_col;
 	float c0 = str2chr(s, p), c1 = ((p + 1 < slen) ? str2chr(s, p + 1) : 0);
-	float ip = 0, fp = 0;
+	float p0 = p;
 	if (c0 == 48 && (c1 == 120 || c1 == 88)) // 0x
 	{
 		p += 2;
-		while (p < slen && p8p_is_hex(str2chr(s, p))) { ip = ip * 16 + p8_digit(str2chr(s, p)); p += 1; }
+		while (p < slen && p8p_is_hex(str2chr(s, p))) p += 1;
 		if (p < slen && str2chr(s, p) == 46 && !(p + 1 < slen && str2chr(s, p + 1) == 46))
 		{
-			p += 1; float sc = 1 / 16;
-			while (p < slen && p8p_is_hex(str2chr(s, p))) { fp += p8_digit(str2chr(s, p)) * sc; sc /= 16; p += 1; }
+			p += 1;
+			while (p < slen && p8p_is_hex(str2chr(s, p))) p += 1;
 		}
 		p8p_lex_col = p;
-		p8p_push_tok(TK_NUM, line, sprintf("%.10g", ip + fp), 0);
+		p8p_push_tok(TK_NUM, line, substring(s, p0, p - p0), 0);
 		return;
 	}
 	if (c0 == 48 && (c1 == 98 || c1 == 66)) // 0b
 	{
 		p += 2;
-		while (p < slen && (str2chr(s, p) == 48 || str2chr(s, p) == 49)) { ip = ip * 2 + (str2chr(s, p) - 48); p += 1; }
+		while (p < slen && (str2chr(s, p) == 48 || str2chr(s, p) == 49)) p += 1;
 		if (p < slen && str2chr(s, p) == 46 && !(p + 1 < slen && str2chr(s, p + 1) == 46))
 		{
-			p += 1; float sc2 = 0.5;
-			while (p < slen && (str2chr(s, p) == 48 || str2chr(s, p) == 49)) { fp += (str2chr(s, p) - 48) * sc2; sc2 *= 0.5; p += 1; }
+			p += 1;
+			while (p < slen && (str2chr(s, p) == 48 || str2chr(s, p) == 49)) p += 1;
 		}
 		p8p_lex_col = p;
-		p8p_push_tok(TK_NUM, line, sprintf("%.10g", ip + fp), 0);
+		p8p_push_tok(TK_NUM, line, substring(s, p0, p - p0), 0);
 		return;
 	}
-	float p0 = p;
 	while (p < slen && p8p_is_digit(str2chr(s, p))) p += 1;
 	if (p < slen && str2chr(s, p) == 46 && !(p + 1 < slen && str2chr(s, p + 1) == 46))
 	{
@@ -868,16 +875,6 @@ float p8p_intern(string s, float blen)
 	bufstr_set(p8_strings_buf, id, ftos(etof(e)));
 	p8_nstrings += 1;
 	return id;
-}
-
-float p8p_literal(float v)
-{
-	if (v != v) return 0;
-	float ip = floor(v);
-	float fp = floor((v - ip) * 65536 + 0.5);
-	if (fp >= 65536) { fp -= 65536; ip += 1; }
-	ip = ip - 65536 * floor((ip + 32768) / 65536);
-	return ip + fp / 65536;
 }
 
 // ---- Phase 12: recursive-descent parser (exact grammar of pico-8.js)
@@ -1147,13 +1144,19 @@ entity p8p_suffixed()
 	return e;
 }
 
+entity p8p_number(string raw, float neg)
+{
+	entity n = p8p_mknode(O_NUM);
+	p8_number_node(n, raw, neg, 0);
+	return n;
+}
+
 entity p8p_simple()
 {
 	float t = p8p_cur();
 	if (t == TK_NUM)
 	{
-		entity n = p8p_mknode(O_NUM);
-		n.p8_num = p8p_literal(stof(p8p_tv(p8p_pos)));
+		entity n = p8p_number(p8p_tv(p8p_pos), 0);
 		p8p_pos += 1;
 		return n;
 	}
@@ -1187,12 +1190,12 @@ entity p8p_expr(float limit)
 		if (uop == 1 && p8p_cur() == TK_NUM)
 		{
 			// Exact match to pico-8.js: fold unary minus directly onto raw numeric literal
-			float rawv = stof(p8p_tv(p8p_pos));
+			string raw = p8p_tv(p8p_pos);
 			p8p_pos += 1;
 			// Handle exponentiation binding tighter than unary minus (-2^2 == -(2^2))
 			if (p8p_cur() == TK_POW)
 			{
-				entity base = p8p_mknode(O_NUM); base.p8_num = p8p_literal(rawv);
+				entity base = p8p_number(raw, 0);
 				p8p_pos += 1;
 				entity rhs = p8p_expr(13);
 				entity pw = p8p_mknode(O_BIN); pw.p8_num = 7; pw.p8_a = base; pw.p8_b = rhs;
@@ -1200,15 +1203,13 @@ entity p8p_expr(float limit)
 			}
 			else
 			{
-				e = p8p_mknode(O_NUM);
-				e.p8_num = p8p_literal(-rawv);
+				e = p8p_number(raw, 1);
 			}
 		}
 		else
 		{
 			entity a = p8p_expr(12);
-			if (uop == 1 && a && a.p8_op == O_NUM) { a.p8_num = p8p_literal(-a.p8_num); e = a; }
-			else { e = p8p_mknode(O_UN); e.p8_num = uop; e.p8_a = a; }
+			e = p8p_mknode(O_UN); e.p8_num = uop; e.p8_a = a;
 		}
 	}
 	else e = p8p_simple();
@@ -1684,9 +1685,10 @@ float p8p_alloc_slot(float d, entity sl)
 
 float p8p_upval_of(float d, entity decl)
 {
-	float base = d * 64, cnt = p8p_fn_upcnt[d];
+	float base = d * 255, cnt = p8p_fn_upcnt[d];
 	for (float u = 0; u < cnt; ++u)
 		if (ftoe(stof(bufstr_get(p8p_up_buf, base + u))) == decl) return u;
+	if (cnt >= 255) { p8p_fail("more than 255 upvalues in one function", 0); return 0; }
 	float outer = d - 1, idx, from_up;
 	if (decl.p8_ic == outer) { idx = decl.p8_num; from_up = 0; }
 	else { idx = p8p_upval_of(outer, decl); from_up = 1; }
@@ -1829,7 +1831,7 @@ void p8p_finalize_nodes(float from, float to)
 		else if (op == O_PROTO)
 		{
 			float k = 0;
-			for (entity u = e.p8_b; u; u = u.p8_nx) { p8_slotf(k); u.p8_pe = p8_gfe; k += 1; }
+			for (entity u = e.p8_b; u; u = u.p8_nx) { p8_slotf(k & 63); u.p8_pe = p8_gfe; k += 1; }
 		}
 	}
 }

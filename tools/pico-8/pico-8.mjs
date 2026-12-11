@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { compile, unescapeText, OP, GLYPH_GLOBALS } from './pico-8.js';
+import { compile, readFixed, unescapeText, OP, GLYPH_GLOBALS } from './pico-8.js';
 import { extractP8Png } from './p8png.mjs';
 import { FONT } from './pico-8-font.js';
 
@@ -17,7 +17,7 @@ export function fix(x) {
 	if (!(x >= -32768 && x < 32768)) { if (x !== x) return 0; x = x - 65536 * Math.floor((x + 32768) / 65536); }
 	return Math.floor(x * 65536) / 65536;
 }
-const FIXMAX = 32767;
+const FIXMAX = 32767 + 65535 / 65536;
 // Exact 16.16 split into 16-bit unsigned integer hi (0..65535) and 16-bit fractional lo (0..65535), matching QC
 function toHiLo(x) {
 	x = fix(x);
@@ -34,13 +34,31 @@ function fromHiLo(hi, lo) {
 function toU32(x) { const [hi, lo] = toHiLo(x); return ((hi << 16) | lo) >>> 0; }
 function fromU32(u) { u = u >>> 0; return fromHiLo((u >>> 16) & 0xffff, u & 0xffff); }
 
+function div(a, b) {
+	if (b === 1) return a;
+	if (b === 0) return a < 0 ? -FIXMAX : FIXMAX;
+	// The scaled numerator takes at most 48 bits, so rounding the IEEE double
+	// quotient cannot cross an integer before truncation.
+	const quotient = Math.trunc(a * 65536 / b) / 65536;
+	return Math.max(-FIXMAX, Math.min(FIXMAX, quotient));
+}
+
 export const num = {
-	add: (a, b) => fix(f(a + b)), sub: (a, b) => fix(f(a - b)), mul: (a, b) => fix(f(a * b)),
-	div: (a, b) => (b === 0 ? (a < 0 ? -FIXMAX : FIXMAX) : fix(f(a / b))),
-	idiv: (a, b) => (b === 0 ? (a < 0 ? -FIXMAX : FIXMAX) : fix(Math.floor(f(a / b)))),
-	mod: (a, b) => { if (b === 0) return 0; return fix(f(a - f(Math.floor(f(a / b)) * b))); },
+	add: (a, b) => fix(a + b), sub: (a, b) => fix(a - b),
+	mul: (a, b) => {
+		const x = a * 65536, y = b * 65536, product = x * y;
+		const bits = Number.isSafeInteger(product) ? Math.floor(product / 65536) : Number((BigInt(x) * BigInt(y)) >> 16n);
+		return (bits | 0) / 65536;
+	},
+	div,
+	idiv: (a, b) => Math.floor(div(a, b)),
+	mod: (a, b) => {
+		if (b === 0) return 0;
+		const remainder = a % Math.abs(b);
+		return remainder < 0 ? remainder + Math.abs(b) : remainder;
+	},
 	pow: (a, b) => fix(f(Math.pow(a, b))),
-	neg: (a) => fix(f(-a)),
+	neg: (a) => fix(-a),
 	band: (a, b) => { const [ah, al] = toHiLo(a), [bh, bl] = toHiLo(b); return fromHiLo(ah & bh, al & bl); },
 	bor: (a, b) => { const [ah, al] = toHiLo(a), [bh, bl] = toHiLo(b); return fromHiLo(ah | bh, al | bl); },
 	bxor: (a, b) => { const [ah, al] = toHiLo(a), [bh, bl] = toHiLo(b); return fromHiLo(ah ^ bh, al ^ bl); },
@@ -60,7 +78,8 @@ export function numText(x) {
 	const s = fr ? `${ip}.${fr}` : String(ip);
 	return neg && (ip || f4) ? '-' + s : s;
 }
-const RND_M = 65537;
+const RNG_BASE = 0x5f44;
+const RNG_BYTES = 8;
 
 // ---- values
 class Table { constructor() { this.m = new Map(); this.len = 0; this.meta = null; this.dead = false; } }
@@ -143,18 +162,23 @@ export function machine(prog, opt = {}) {
 	const st = { tomb: new Set() };
 	const out = [];
 	const sfxLog = [];
-	let dpal, palt, spal, camx = 0, camy = 0, clip, pen = 6, curx = 0, cury = 0, seed = 1, frame = 0, buttons = 0, held = new Array(6).fill(0), steps = 0;
+	let dpal, palt, spal, camx = 0, camy = 0, clip, pen = 6, curx = 0, cury = 0, frame = 0, buttons = 0, held = new Array(6).fill(0), steps = 0;
+	const rngRam = new DataView(new ArrayBuffer(RNG_BYTES));
 	let fillpMask = 0, fillpTrans = false, lineValid = false, lineX = 0, lineY = 0;
+	let fillpFlags = 0, colorFlags = 0, rpal;
+	const defaultRpal = [0, 1, 18, 19, 36, 21, 214, 103, 72, 73, 154, 59, 220, 93, 142, 239];
 	let gfxPage = 0x00, scrPage = 0x60, printAttr = 0, btnpDelay = 15, btnpInterval = 4;
-	let stopped = false, targetFps = 30;
+	let stopped = false, targetFps = 30, timeTicks = 2;
 	let musicPat = -1, chSfx = [-1, -1, -1, -1];
 	const STEP_LIMIT = opt.stepLimit || 4000000;
 	function resetDraw() {
 		dpal = Array.from({ length: 16 }, (_, k) => k); spal = Array.from({ length: 16 }, (_, k) => k);
 		palt = Array.from({ length: 16 }, (_, k) => k === 0); camx = camy = 0; clip = [0, 0, 128, 128]; pen = 6;
 		fillpMask = 0; fillpTrans = false; lineValid = false; gfxPage = 0x00; scrPage = 0x60;
+		fillpFlags = colorFlags = 0; rpal = defaultRpal.slice();
 	}
 	resetDraw();
+	seedRng(opt.seed === undefined ? Math.floor(Math.random() * 0x80000000) : toU32(opt.seed));
 	const G = new Table();
 
 	const flr = Math.floor;
@@ -164,6 +188,18 @@ export function machine(prog, opt = {}) {
 		const bx = sx & 3, by = sy & 3;
 		const bit = 15 - (by * 4 + bx);
 		return (fillpMask & (1 << bit)) !== 0;
+	}
+	function setFillPattern(mask, flags) {
+		fillpMask = mask;
+		fillpFlags = flags;
+		fillpTrans = (flags & 1) !== 0;
+	}
+	function setShapePen(color) {
+		const [hi, lo] = toHiLo(color);
+		pen = hi & 255;
+		if (!(hi & 0x1000)) return false;
+		if (colorFlags & 1) setFillPattern(lo, (hi >> 8) & 7);
+		return (colorFlags & 2) !== 0 && (hi & 0x800) !== 0;
 	}
 	function psetRaw(sx, sy, c) {
 		if (sx < clip[0] || sy < clip[1] || sx >= clip[2] || sy >= clip[3]) return;
@@ -203,6 +239,60 @@ export function machine(prog, opt = {}) {
 				if (fillBit(x, y)) { if (!fillpTrans) dst[y * 128 + x] = c1; }
 				else dst[y * 128 + x] = c0;
 			}
+		}
+	}
+	function roundRect(x, y, w, h, radius, fill, invert) {
+		const left = (flr(x) - camx) << 16 >> 16, top = (flr(y) - camy) << 16 >> 16;
+		const right = left + w - 1, bottom = top + h - 1;
+		const primary = dpal[pen & 15];
+		const colors = (fillpFlags & 4) ? rpal[primary] : primary | (dpal[(pen >> 4) & 15] << 4);
+		const dst = drawBuf();
+		const span = (lo, hi, row) => {
+			if (row < clip[1] || row >= clip[3]) return;
+			lo = Math.max(lo, clip[0]); hi = Math.min(hi, clip[2] - 1);
+			for (let col = lo; col <= hi; col++) {
+				if (fillpMask && fillBit(col, row)) {
+					if (!fillpTrans) dst[row * 128 + col] = colors >> 4;
+				} else dst[row * 128 + col] = colors & 15;
+			}
+		};
+		if (w <= 0 || h <= 0) {
+			if (invert) for (let row = clip[1]; row < clip[3]; row++) span(clip[0], clip[2] - 1, row);
+			return;
+		}
+		radius = Math.max(0, Math.min(radius, flr((Math.min(w, h) - 2) / 2)));
+		// Rounded corners use a circle of radius r+1, sampled along both axes.
+		const r = radius ? radius + 1 : 0;
+		const first = invert ? clip[1] : Math.max(top, clip[1]);
+		const last = invert ? clip[3] - 1 : Math.min(bottom, clip[3] - 1);
+		for (let row = first; row <= last; row++) {
+			if (row < top || row > bottom) {
+				span(clip[0], clip[2] - 1, row);
+				continue;
+			}
+			const d = Math.min(r, row - top, bottom - row);
+			const chord = d * (2 * r - d);
+			let extent = flr(Math.sqrt(chord) + 0.5);
+			if (fill) {
+				// Include the pixels contributed by the column pass.
+				extent = Math.max(extent, flr(Math.sqrt(Math.max(0, chord + r - d - 0.25))));
+				const lx = left + r - extent, rx = right - r + extent;
+				if (invert) {
+					span(clip[0], lx - 1, row);
+					span(rx + 1, clip[2] - 1, row);
+				} else span(lx, rx, row);
+			} else {
+				const lx = left + r - extent, rx = right - r + extent;
+				span(lx, lx, row);
+				span(rx, rx, row);
+			}
+		}
+		if (fill) return;
+		for (let col = Math.max(left, clip[0]); col <= Math.min(right, clip[2] - 1); col++) {
+			const d = Math.min(r, col - left, right - col);
+			const inset = r - flr(Math.sqrt(d * (2 * r - d)) + 0.5);
+			span(col, col, top + inset);
+			span(col, col, bottom - inset);
 		}
 	}
 	function line(x0, y0, x1, y1, c) {
@@ -375,7 +465,23 @@ export function machine(prog, opt = {}) {
 		}
 		return xx;
 	}
-	function rnd() { seed = (seed * 75 + 74) % RND_M; return f(seed / RND_M); }
+	function advanceRng() {
+		const a = rngRam.getUint32(0, true), b = rngRam.getUint32(4, true);
+		const next = (((a >>> 16) | (a << 16)) + b) >>> 0;
+		rngRam.setUint32(0, next, true);
+		rngRam.setUint32(4, b + next, true);
+		return next;
+	}
+	function seedRng(bits) {
+		const b = (bits & 0x7fffffff) || 0xdeadbeef;
+		rngRam.setUint32(0, b ^ 0xbead29ba, true);
+		rngRam.setUint32(4, b, true);
+		for (let i = 0; i < 32; i++) advanceRng();
+	}
+	function rnd(limit) {
+		const range = toU32(limit);
+		return range ? fromU32(advanceRng() % range) : 0;
+	}
 
 	function tostr(v, flags) {
 		if (v === undefined) return '[nil]';
@@ -399,18 +505,19 @@ export function machine(prog, opt = {}) {
 		if (typeof s === 'number') return s;
 		if (typeof s === 'boolean') return s ? 1 : 0;
 		if (typeof s !== 'string') return (fl & 4) ? 0 : undefined;
-		const t = s.trim(); let v;
+		const t = s.replace(/^[\t-\r ]+|[\t-\r ]+$/g, '');
 		if (fl & 1) {
 			const b = t.replace(/^-?0x/i, '');
 			if (!/^[0-9a-f]+$/i.test(b)) return (fl & 4) ? 0 : undefined;
 			const u = parseInt(b.slice(-8), 16) >>> 0;
 			return (fl & 2) ? fromU32(u) : fix(u);
 		}
-		if (/^-?0x[0-9a-f]+(\.[0-9a-f]*)?$/i.test(t)) { const neg = t[0] === '-', b = t.replace(/^-?0x/i, ''); const [ip, fp = ''] = b.split('.'); v = parseInt(ip || '0', 16); for (let k = 0; k < fp.length; k++) v += parseInt(fp[k], 16) / 16 ** (k + 1); if (neg) v = -v; }
-		else if (/^-?0b[01]+(\.[01]*)?$/i.test(t)) { const neg = t[0] === '-', b = t.replace(/^-?0b/i, ''); const [ip, fp = ''] = b.split('.'); v = parseInt(ip || '0', 2); for (let k = 0; k < fp.length; k++) v += +fp[k] / 2 ** (k + 1); if (neg) v = -v; }
-		else if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) v = parseFloat(t);
-		else return (fl & 4) ? 0 : undefined;
-		return (fl & 2) ? fromU32(v >>> 0) : fix(v);
+		if (fl & 2) {
+			if (!/^-?\d+$/.test(t)) return (fl & 4) ? 0 : undefined;
+			return fromU32(Number(BigInt.asUintN(32, BigInt(t))));
+		}
+		if (/^-?(?:\d+(?:\.\d*)?|\.\d+|0x(?:[0-9a-f]+(?:\.[0-9a-f]*)?|\.[0-9a-f]+)|0b(?:[01]+(?:\.[01]*)?|\.[01]+))$/i.test(t)) return readFixed(t);
+		return (fl & 4) ? 0 : undefined;
 	}
 	const arith = (v) => (typeof v === 'number' ? v : typeof v === 'string' ? tonum(v) : undefined);
 
@@ -502,11 +609,17 @@ export function machine(prog, opt = {}) {
 		if (a === 0x5f29) return (camx >> 8) & 255;
 		if (a === 0x5f2a) return camy & 255;
 		if (a === 0x5f2b) return (camy >> 8) & 255;
+		if (a === 0x5f31) return fillpMask & 255;
+		if (a === 0x5f32) return fillpMask >> 8;
+		if (a === 0x5f33) return fillpFlags;
+		if (a === 0x5f34) return colorFlags;
+		if (a >= RNG_BASE && a < RNG_BASE + RNG_BYTES) return rngRam.getUint8(a - RNG_BASE);
 		if (a === 0x5f54) return gfxPage;
 		if (a === 0x5f55) return scrPage;
 		if (a === 0x5f58) return printAttr;
 		if (a === 0x5f5c) return btnpDelay;
 		if (a === 0x5f5d) return btnpInterval;
+		if (a >= 0x5f60 && a < 0x5f70) return rpal[a - 0x5f60];
 		if (a >= 0x6000 && a < 0x8000) { const i = a - 0x6000; return scr[flr(i / 64) * 128 + (i % 64) * 2] + 16 * scr[flr(i / 64) * 128 + (i % 64) * 2 + 1]; }
 		if (a >= 0x8000) return extRam[a - 0x8000];
 		return 0;
@@ -529,11 +642,17 @@ export function machine(prog, opt = {}) {
 		else if (a === 0x5f29) { const lo = camx & 255; const u = (v << 8) | lo; camx = u >= 32768 ? u - 65536 : u; }
 		else if (a === 0x5f2a) { const hi = (camy >> 8) & 255; const u = (hi << 8) | v; camy = u >= 32768 ? u - 65536 : u; }
 		else if (a === 0x5f2b) { const lo = camy & 255; const u = (v << 8) | lo; camy = u >= 32768 ? u - 65536 : u; }
+		else if (a === 0x5f31) fillpMask = (fillpMask & 0xff00) | v;
+		else if (a === 0x5f32) fillpMask = (fillpMask & 255) | (v << 8);
+		else if (a === 0x5f33) setFillPattern(fillpMask, v);
+		else if (a === 0x5f34) colorFlags = v;
+		else if (a >= RNG_BASE && a < RNG_BASE + RNG_BYTES) rngRam.setUint8(a - RNG_BASE, v);
 		else if (a === 0x5f54) gfxPage = v;
 		else if (a === 0x5f55) scrPage = v;
 		else if (a === 0x5f58) printAttr = v;
 		else if (a === 0x5f5c) btnpDelay = v;
 		else if (a === 0x5f5d) btnpInterval = v;
+		else if (a >= 0x5f60 && a < 0x5f70) rpal[a - 0x5f60] = v;
 		else if (a >= 0x6000 && a < 0x8000) { const i = a - 0x6000; scr[flr(i / 64) * 128 + (i % 64) * 2] = v & 15; scr[flr(i / 64) * 128 + (i % 64) * 2 + 1] = v >> 4; }
 		else if (a >= 0x8000) extRam[a - 0x8000] = v;
 	}
@@ -679,7 +798,7 @@ export function machine(prog, opt = {}) {
 				for (let i = a; c > 0 ? i <= b : i >= b; i = num.add(i, c)) {
 					declare(fr, n.num, i);
 					const r = execBlock(n.d, fr); if (r) { if (r.brk) break; return r; }
-					if (i + c > 32767.99 && c > 0) break;
+					if (i + c >= FIXMAX && c > 0) break;
 					if (i + c < -32768 && c < 0) break;
 				}
 				return;
@@ -722,8 +841,11 @@ export function machine(prog, opt = {}) {
 		const x0 = N0(a[0]), y0 = N0(a[1]), x1 = N0(a[2]), y1 = N0(a[3]);
 		rectfill(x0, y0, x1, y0, pen); rectfill(x0, y1, x1, y1, pen); rectfill(x0, y0, x0, y1, pen); rectfill(x1, y0, x1, y1, pen); return [];
 	});
-	def('rrectfill', (a) => { if (a[5] !== undefined) pen = N0(a[5]); const x = N0(a[0]), y = N0(a[1]), w = N0(a[2]), h = N0(a[3]); rectfill(x, y, x + w - 1, y + h - 1, pen); return []; });
-	def('rrect', (a) => { if (a[5] !== undefined) pen = N0(a[5]); const x0 = N0(a[0]), y0 = N0(a[1]), x1 = x0 + N0(a[2]) - 1, y1 = y0 + N0(a[3]) - 1; rectfill(x0, y0, x1, y0, pen); rectfill(x0, y1, x1, y1, pen); rectfill(x0, y0, x0, y1, pen); rectfill(x1, y0, x1, y1, pen); return []; });
+	for (const [name, filled] of [['rrect', false], ['rrectfill', true]]) def(name, (a) => {
+		const invert = a[5] !== undefined && setShapePen(N0(a[5]));
+		roundRect(N0(a[0]), N0(a[1]), flr(N0(a[2])), flr(N0(a[3])), flr(N0(a[4])), filled, filled && invert);
+		return [];
+	});
 	def('line', (a) => {
 		if (a.length === 0) { lineValid = false; return []; }
 		if (a.length <= 3) {
@@ -757,7 +879,7 @@ export function machine(prog, opt = {}) {
 		if (a[1] !== undefined) pen = N0(a[1]);
 		const e = print(s, curx, cury, pen); cury += 6 * (1 + (s.match(/\n/g) || []).length); return one(e);
 	});
-	def('color', (a) => { const old = pen; pen = N0(A(a, 0, 6)); return one(old); });
+	def('color', (a) => { const old = pen; setShapePen(N0(A(a, 0, 6))); return one(old); });
 	def('cursor', (a) => { const ox = curx, oy = cury; curx = flr(N0(A(a, 0, 0))); cury = flr(N0(A(a, 1, 0))); if (a[2] !== undefined) pen = N0(a[2]); return [ox, oy]; });
 	def('camera', (a) => { const ox = camx, oy = camy; camx = flr(N0(A(a, 0, 0))); camy = flr(N0(A(a, 1, 0))); return [ox, oy]; });
 	def('clip', (a) => {
@@ -766,23 +888,26 @@ export function machine(prog, opt = {}) {
 		return [];
 	});
 	def('pal', (a) => {
-		if (a[0] === undefined) { dpal = Array.from({ length: 16 }, (_, k) => k); spal = Array.from({ length: 16 }, (_, k) => k); palt = Array.from({ length: 16 }, (_, k) => k === 0); return []; }
+		if (a[0] === undefined) { dpal = Array.from({ length: 16 }, (_, k) => k); spal = Array.from({ length: 16 }, (_, k) => k); palt = Array.from({ length: 16 }, (_, k) => k === 0); rpal = defaultRpal.slice(); return []; }
 		if (a[0] instanceof Table) {
-			const isScr = N0(A(a, 1, 0)) === 1;
+			const palette = N0(A(a, 1, 0));
 			for (const [k, v] of a[0].m) if (typeof k === 'number' && v !== undefined) {
 				const val = flr(N0(v));
-				if (isScr) spal[flr(k) & 15] = (val & 128) ? (16 + (val & 15)) : (val & 15);
+				if (palette === 1) spal[flr(k) & 15] = (val & 128) ? (16 + (val & 15)) : (val & 15);
+				else if (palette === 2) rpal[flr(k) & 15] = val & 255;
 				else dpal[flr(k) & 15] = val & 15;
 			}
 			return [];
 		}
 		if (a[1] === undefined) {
 			if (N0(a[0]) === 1) spal = Array.from({ length: 16 }, (_, k) => k);
+			else if (N0(a[0]) === 2) rpal = defaultRpal.slice();
 			else { dpal = Array.from({ length: 16 }, (_, k) => k); palt = Array.from({ length: 16 }, (_, k) => k === 0); }
 			return [];
 		}
 		const c0 = flr(N0(a[0])) & 15, val = flr(N0(a[1]));
 		if (N0(A(a, 2, 0)) === 1) spal[c0] = (val & 128) ? (16 + (val & 15)) : (val & 15);
+		else if (N0(A(a, 2, 0)) === 2) rpal[c0] = val & 255;
 		else dpal[c0] = val & 15;
 		return [];
 	});
@@ -794,8 +919,7 @@ export function machine(prog, opt = {}) {
 	def('fillp', (a) => {
 		const p = N0(A(a, 0, 0));
 		const [hi, lo] = toHiLo(p);
-		fillpMask = hi & 0xffff;
-		fillpTrans = (lo & 0x8000) !== 0;
+		setFillPattern(hi, ((lo & 0x8000) ? 1 : 0) | ((lo & 0x4000) ? 2 : 0) | ((lo & 0x2000) ? 4 : 0));
 		return [];
 	});
 	def('btn', (a) => { if (a[0] === undefined) return one(buttons); const i = flr(N0(a[0])); return one(i >= 0 && i < 6 && N0(A(a, 1, 0)) === 0 ? (buttons & (1 << i)) !== 0 : false); });
@@ -805,21 +929,44 @@ export function machine(prog, opt = {}) {
 		const i = flr(N0(a[0])); return one(i >= 0 && i < 6 && N0(A(a, 1, 0)) === 0 ? press(i) : false);
 	});
 	def('rnd', (a) => {
-		if (a[0] instanceof Table) { const t = a[0]; if (!t.len) return one(undefined); return one(tget(t, 1 + flr(f(rnd() * t.len)))); }
-		return one(fix(f(rnd() * N0(A(a, 0, 1)))));
+		const value = a[0];
+		if (value instanceof Table) {
+			return one(value.len ? tget(value, 1 + (advanceRng() >>> 8) % value.len) : undefined);
+		}
+		return one(rnd(a.length ? arith(value) ?? 0 : 1));
 	});
-	def('srand', (a) => { const x = N0(a[0]), i = flr(x); seed = ((((i % RND_M) + RND_M) % RND_M) * 31 + flr((x - i) * 65536)) % RND_M; return []; });
-	def('flr', (a) => one(fix(flr(N0(a[0])))));
-	def('ceil', (a) => one(fix(Math.ceil(N0(a[0])))));
-	def('abs', (a) => one(fix(Math.abs(N0(a[0])))));
+	def('srand', (a) => { seedRng(toU32(arith(a[0]) ?? 0)); return []; });
+	const mathArg = (v) => arith(v) ?? 0;
+	def('flr', (a) => one(flr(mathArg(a[0]))));
+	def('ceil', (a) => one(fix(Math.ceil(mathArg(a[0])))));
+	def('abs', (a) => one(Math.min(Math.abs(mathArg(a[0])), FIXMAX)));
 	def('sgn', (a) => one(N0(a[0]) < 0 ? -1 : 1));
-	def('sqrt', (a) => { const x = N0(a[0]); return one(x <= 0 ? 0 : fix(f(Math.sqrt(x)))); });
-	def('sin', (a) => one(fix(f(-Math.sin(f(N0(a[0]) * f(Math.PI * 2)))))));
-	def('cos', (a) => one(fix(f(Math.cos(f(N0(a[0]) * f(Math.PI * 2)))))));
-	def('atan2', (a) => { const dx = N0(a[0]), dy = N0(a[1]); if (dx === 0 && dy === 0) return one(0.25); let v = f(f(Math.atan2(-dy, dx)) / f(Math.PI * 2)); if (v < 0) v = f(v + 1); return one(fix(v)); });
-	def('min', (a) => { const x = N0(A(a, 0, 0)), y = N0(A(a, 1, 0)); return one(x < y ? x : y); });
-	def('max', (a) => { const x = N0(A(a, 0, 0)), y = N0(A(a, 1, 0)); return one(x > y ? x : y); });
-	def('mid', (a) => { const x = N0(A(a, 0, 0)), y = N0(A(a, 1, 0)), z = N0(A(a, 2, 0)); return one(x > y ? (y > z ? y : x < z ? x : z) : (x > z ? x : y < z ? y : z)); });
+	def('sqrt', (a) => one(fix(Math.sqrt(Math.max(0, mathArg(a[0]))))));
+	const trig = (angle, shift) => {
+		const sample = (Math.floor((Math.floor(angle * 65536) + 2) / 4) + shift) & 16383;
+		return Math.round(-65536 * Math.sin(sample * Math.PI / 8192)) / 65536;
+	};
+	def('sin', (a) => one(trig(N0(a[0]), 0)));
+	def('cos', (a) => one(trig(N0(a[0]), -4096)));
+	def('atan2', (a) => {
+		const dx = mathArg(a[0]), dy = mathArg(a[1]);
+		if (dx === 0) return one(dy > 0 ? 0.75 : 0.25);
+		const x = Math.abs(dx), y = Math.min(Math.abs(dy), FIXMAX);
+		const steep = x < y;
+		// The steep octant quantizes y/x before taking its reciprocal.
+		const index = steep ? Math.floor(134217728 / Math.floor(65536 * y / x)) : Math.floor(2048 * y / x);
+		let angle = Math.round(Math.atan(index / 2048) * 65536 / (2 * Math.PI));
+		if (steep) angle = 16384 - angle;
+		if (dx < 0) angle = 32768 - angle;
+		if (dy > 0) angle = (-angle) & 65535;
+		return one(angle / 65536);
+	});
+	def('min', (a) => one(Math.min(mathArg(a[0]), mathArg(a[1]))));
+	def('max', (a) => one(Math.max(mathArg(a[0]), mathArg(a[1]))));
+	def('mid', (a) => {
+		const x = mathArg(a[0]), y = mathArg(a[1]), z = mathArg(a[2]);
+		return one(Math.max(Math.min(x, y), Math.min(Math.max(x, y), z)));
+	});
 	def('band', (a) => one(num.band(N0(a[0]), N0(a[1]))));
 	def('bor', (a) => one(num.bor(N0(a[0]), N0(a[1]))));
 	def('bxor', (a) => one(num.bxor(N0(a[0]), N0(a[1]))));
@@ -844,6 +991,7 @@ export function machine(prog, opt = {}) {
 		return one(i > j ? '' : s.slice(i - 1, j));
 	});
 	def('split', (a) => {
+		if (a[0] === undefined) return one(undefined);
 		const s = tostr(a[0]), sep = a[1] === undefined ? ',' : a[1], conv = a[2] === undefined ? true : truthy(a[2]), t = new Table();
 		let parts;
 		if (typeof sep === 'number') { parts = []; for (let k = 0; k < s.length; k += Math.max(1, flr(sep))) parts.push(s.slice(k, k + Math.max(1, flr(sep)))); }
@@ -877,7 +1025,7 @@ export function machine(prog, opt = {}) {
 	const ipairsIt = new Builtin('ipairs', (a) => { const i = a[1] + 1, v = index(a[0], i); return v === undefined ? [undefined] : [i, v]; });
 	def('ipairs', (a) => [ipairsIt, a[0], 0]);
 	def('type', (a) => one(typeOf(a[0])));
-	def('time', () => one(fix(frame / targetFps)));
+	def('time', () => one(fix(timeTicks / 60)));
 	tset(G, 't', tget(G, 'time'), st);
 	def('stat', (a) => {
 		const s = flr(N0(a[0]));
@@ -954,6 +1102,7 @@ export function machine(prog, opt = {}) {
 		if (error || stopped) return;
 		const up60 = tget(G, '_update60');
 		targetFps = up60 !== undefined ? 60 : 30;
+		timeTicks = (timeTicks + 60 / targetFps) % 3932160;
 		const up = up60 ?? tget(G, '_update'), dr = tget(G, '_draw');
 		guarded(() => { if (up !== undefined) call(up, []); if (!error && !stopped && dr !== undefined) call(dr, []); });
 		frame++;
@@ -974,7 +1123,10 @@ export const PALETTE = [
 export const BENCH_FRAMES = 120;
 export function keysOf(s) { return (s || '0').trim().split(/\s+/).map((h) => parseInt(h, 16) || 0); }
 export function bench(progText, n = BENCH_FRAMES, keys = '0') {
-	const pc = machine(load(progText)), ks = keysOf(keys);
+	return replay(progText, n, keys, { seed: 1 });
+}
+function replay(progText, n, keys, opt) {
+	const pc = machine(load(progText), opt), ks = keysOf(keys);
 	for (let k = 0; k < n; k++) pc.frame(ks[Math.min(k, ks.length - 1)]);
 	let sum = 0; for (let k = 0; k < 16384; k++) sum = (sum * 31 + pc.scr[k]) % 65521;
 	let o = 0; for (const line of pc.out) for (let k = 0; k < line.length; k++) o = (o * 31 + line.charCodeAt(k)) % 65521;
@@ -1018,7 +1170,8 @@ if (isMain) {
 		fs.writeFileSync(a, r.text);
 		console.log(`${a}: ${r.nodes} nodes, ${r.strings} strings, ${r.sfx} sfx, ${r.music} music, ${r.text.length} bytes`);
 	} else if (cmd === 'run' || cmd === 'bench') {
-		const t0 = Date.now(), r = bench(progOf(file), +(a || BENCH_FRAMES), b);
+		const t0 = Date.now(), replayCart = cmd === 'bench' ? bench : replay;
+		const r = replayCart(progOf(file), +(a || BENCH_FRAMES), b);
 		if (cmd === 'run') { for (const l of r.pc.out) console.log(l); console.log(`-- ${r.pc.frameNo} frames in ${Date.now() - t0} ms${r.pc.error ? ' ERROR: ' + r.pc.error : ''}`); }
 		else console.log(r.line);
 		if (process.env.SHOT) { fs.writeFileSync(process.env.SHOT, png(r.pc.picture(), 4)); console.log('-- the picture: ' + process.env.SHOT); }

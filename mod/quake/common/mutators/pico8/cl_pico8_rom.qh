@@ -1,0 +1,388 @@
+// Readable cartridge ROM. Each string buffer row holds 64 bytes in hex so it
+// can hold zero bytes and fit easily in the engine's line and temp strings.
+const float P8_ROM_SIZE = 0x4300, P8_ROM_ROWS = 268, P8_CSTORE_LIMIT = 64, P8_ROM_CACHE_SLOTS = 4;
+const string P8_ROM_HEX = "0123456789abcdef";
+string p8p_trim(string s);
+string p8p_pad_zero(string s, float want);
+float p8p_is_space(float c);
+float p8p_hex2(string s, float pos);
+
+string p8_rom_cached_names[4];
+float p8_rom_cached_images[4];
+float p8_rom_cached_generations[4];
+float p8_rom_cache_next, p8_rom_selected;
+bool p8_rom_isolated;
+string p8_rom_written[64];
+string p8_rom_bench_names[64];
+float p8_rom_bench_images[64];
+float p8_rom_written_count, p8_rom_bench_count;
+
+bool p8_rom_safe_name(string name)
+{
+	float len = strlen(name);
+	if (len < 1 || len > 64 || strstrofs(name, "..", 0) >= 0) return false;
+	float first = str2chr(name, 0), last = str2chr(name, len - 1);
+	if (first == 32 || first == 46 || last == 32 || last == 46) return false;
+	for (float i = 0; i < len; ++i)
+	{
+		float ch = str2chr(name, i);
+		if ((ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57)) continue;
+		if (ch != 32 && ch != 45 && ch != 46 && ch != 95) return false;
+	}
+	return true;
+}
+
+string p8_rom_name(string name)
+{
+	name = strtolower(name);
+	float len = strlen(name);
+	if (len > 4 && substring(name, len - 4, 4) == ".txt") name = substring(name, 0, len - 4);
+	else if (len > 3 && substring(name, len - 3, 3) == ".p8") name = substring(name, 0, len - 3);
+	return p8_rom_safe_name(name) ? name : "";
+}
+
+string p8_rom_hex_byte(float value)
+{
+	return strcat(substring(P8_ROM_HEX, floor(value / 16), 1), substring(P8_ROM_HEX, value & 15, 1));
+}
+
+void p8_rom_put_hex(float image, float addr, string hex)
+{
+	float left = min(strlen(hex) / 2, P8_ROM_SIZE - addr);
+	for (float pos = 0; pos < left; )
+	{
+		float row = floor(addr / 64), col = addr & 63;
+		float count = min(left - pos, 64 - col);
+		string old = p8p_pad_zero(bufstr_get(image, row), 128);
+		bufstr_set(image, row, strcat(substring(old, 0, col * 2), substring(hex, pos * 2, count * 2), substring(old, (col + count) * 2, -1)));
+		pos += count;
+		addr += count;
+	}
+}
+
+void p8_rom_read_gfx(float image, float row, string line)
+{
+	if (row < 0 || row >= 128) return;
+	string hex = "";
+	for (float i = 0; i < min(strlen(line), 128); i += 2)
+	{
+		float lo = max(0, p8_hexd(line, i)), hi = max(0, p8_hexd(line, i + 1));
+		hex = strcat(hex, p8_rom_hex_byte(lo + hi * 16));
+	}
+	p8_rom_put_hex(image, row * 64, hex);
+}
+
+void p8_rom_read_sfx(float image, float row, string line)
+{
+	if (row < 0 || row >= 64) return;
+	line = p8p_pad_zero(line, 168);
+	string hex = "";
+	for (float i = 0; i < 32; ++i)
+	{
+		float word = p8_audio_sfx_word(line, i);
+		hex = strcat(hex, p8_rom_hex_byte(word & 255), p8_rom_hex_byte(floor(word / 256)));
+	}
+	p8_rom_put_hex(image, 0x3200 + row * 68, strcat(hex, substring(line, 0, 8)));
+}
+
+void p8_rom_read_music(float image, float row, float flags, float c0, float c1, float c2, float c3)
+{
+	if (row < 0 || row >= 64 || min(flags, c0, c1, c2, c3) < 0) return;
+	string hex = strcat(p8_rom_hex_byte((c0 & 127) + ((flags & 1) ? 128 : 0)),
+		p8_rom_hex_byte((c1 & 127) + ((flags & 2) ? 128 : 0)),
+		p8_rom_hex_byte((c2 & 127) + ((flags & 4) ? 128 : 0)),
+		p8_rom_hex_byte((c3 & 127) + ((flags & 8) ? 128 : 0)));
+	p8_rom_put_hex(image, 0x3100 + row * 4, hex);
+}
+
+// Read another cart's assets without running its Lua parser or changing the active cart.
+bool p8_rom_read_cart(float image, string cart)
+{
+	float lines = p8p_open(cart);
+	if (lines >= 0)
+	{
+		float gfx = 0, maprow = 0, sfx = 0, musicrow = 0;
+		string section = string_null;
+		string gff = "";
+		for (float i = 0, count = buf_getsize(lines); i < count; ++i)
+		{
+			string line = p8p_trim(bufstr_get(lines, i));
+			if (substring(line, 0, 2) == "__" && substring(line, -2, 2) == "__")
+			{
+				// Keep this value out of the engine's temporary string ring.
+				strcpy(section, line);
+				continue;
+			}
+			if (line == "") continue;
+			if (section == "__gfx__") p8_rom_read_gfx(image, gfx++, line);
+			else if (section == "__map__" && maprow < 32)
+				p8_rom_put_hex(image, 0x2000 + maprow++ * 128, p8p_pad_zero(line, 256));
+			else if (section == "__gff__" && strlen(gff) < 512)
+				gff = strcat(gff, substring(line, 0, 512 - strlen(gff)));
+			else if (section == "__sfx__") p8_rom_read_sfx(image, sfx++, line);
+			else if (section == "__music__")
+			{
+				float p = 2, len = strlen(line);
+				while (p < len && p8p_is_space(str2chr(line, p))) ++p;
+				if (len >= 11 && p + 8 <= len)
+					p8_rom_read_music(image, musicrow, p8p_hex2(line, 0), p8p_hex2(line, p), p8p_hex2(line, p + 2), p8p_hex2(line, p + 4), p8p_hex2(line, p + 6));
+				++musicrow;
+			}
+		}
+		if (gff != "") p8_rom_put_hex(image, 0x3000, p8p_pad_zero(gff, 512));
+		strfree(section);
+		buf_del(lines);
+		return true;
+	}
+
+	float file = fopen(strcat("p8/", cart, ".txt"), FILE_READ);
+	if (file < 0) return false;
+	string head = fgets(file);
+	if (head != "p8prog 1" && head != "p8prog 2") { fclose(file); return false; }
+	for (string line = fgets(file); line; line = fgets(file))
+	{
+		float n = tokenize_console(line);
+		if (n < 2) continue;
+		string tag = argv(0);
+		float row = floor(stof(argv(1)));
+		if (tag == "gfx" && n == 3) p8_rom_read_gfx(image, row, argv(2));
+		else if (tag == "map" && n == 3 && row >= 0 && row < 32)
+			p8_rom_put_hex(image, 0x2000 + row * 128, p8p_pad_zero(argv(2), 256));
+		else if (tag == "gff") p8_rom_put_hex(image, 0x3000, p8p_pad_zero(argv(1), 512));
+		else if (tag == "sfx" && n == 3) p8_rom_read_sfx(image, row, argv(2));
+		else if (tag == "music" && n == 7)
+			p8_rom_read_music(image, row, stof(argv(2)), stof(argv(3)), stof(argv(4)), stof(argv(5)), stof(argv(6)));
+	}
+	fclose(file);
+	return true;
+}
+
+string p8_rom_overlay_path(string name, float slot)
+{
+	return strcat("p8_cstore/cart_", name, slot ? ".1" : ".0");
+}
+
+// Alternate snapshots so a failed or interrupted write leaves a complete copy.
+float p8_rom_read_overlay(float image, string name, float slot)
+{
+	float file = fopen(p8_rom_overlay_path(name, slot), FILE_READ);
+	if (file < 0) return 0;
+	string header = fgets(file);
+	float generation = floor(stof(substring(header, 8, -1)));
+	if (generation < 1 || generation >= 0x1000000 || header != sprintf("p8rom 1 %.0f", generation))
+	{
+		fclose(file);
+		return 0;
+	}
+	for (float row = 0; row < P8_ROM_ROWS; ++row)
+	{
+		string hex = fgets(file);
+		if (strlen(hex) != 128) { fclose(file); return 0; }
+		bufstr_set(image, row, hex);
+	}
+	bool complete = fgets(file) == "end";
+	fclose(file);
+	return complete ? generation : 0;
+}
+
+void p8_rom_clear_cache()
+{
+	for (float slot = 0; slot < P8_ROM_CACHE_SLOTS; ++slot)
+	{
+		if (p8_rom_cached_names[slot] && p8_rom_cached_images[slot] >= 0)
+			buf_del(p8_rom_cached_images[slot]);
+		strfree(p8_rom_cached_names[slot]);
+	}
+	p8_rom_cache_next = 0;
+}
+
+void p8_rom_clear_bench()
+{
+	for (float i = 0; i < p8_rom_bench_count; ++i)
+	{
+		strfree(p8_rom_bench_names[i]);
+		buf_del(p8_rom_bench_images[i]);
+	}
+	p8_rom_bench_count = 0;
+}
+
+// -1 means no saved image for the active cart. -2 means no such source.
+float p8_rom_image(string name, bool current)
+{
+	if (!p8_rom_safe_name(name)) return current ? -1 : -2;
+	if (p8_rom_isolated)
+	{
+		for (float i = 0; i < p8_rom_bench_count; ++i)
+			if (p8_rom_bench_names[i] == name) return p8_rom_bench_images[i];
+	}
+	for (float slot = 0; slot < P8_ROM_CACHE_SLOTS; ++slot)
+	{
+		if (p8_rom_cached_names[slot] != name) continue;
+		p8_rom_selected = slot;
+		return p8_rom_cached_images[slot];
+	}
+	float slot = p8_rom_cache_next;
+	p8_rom_selected = slot;
+	p8_rom_cache_next = (slot + 1) % P8_ROM_CACHE_SLOTS;
+	if (p8_rom_cached_names[slot] && p8_rom_cached_images[slot] >= 0)
+		buf_del(p8_rom_cached_images[slot]);
+	strcpy(p8_rom_cached_names[slot], name);
+	p8_rom_cached_images[slot] = current ? -1 : -2;
+	p8_rom_cached_generations[slot] = 0;
+	if (!p8_rom_isolated)
+	{
+		float even = buf_create(), odd = buf_create();
+		float a = even >= 0 ? p8_rom_read_overlay(even, name, 0) : 0;
+		float b = odd >= 0 ? p8_rom_read_overlay(odd, name, 1) : 0;
+		// Successful generations are consecutive, including across wraparound.
+		bool use_odd = b && (!a || (b > a && !(a == 2 && b == 0xffffff)));
+		if (use_odd) { p8_rom_cached_images[slot] = odd; p8_rom_cached_generations[slot] = b; odd = -1; }
+		else if (a) { p8_rom_cached_images[slot] = even; p8_rom_cached_generations[slot] = a; even = -1; }
+		if (even >= 0) buf_del(even);
+		if (odd >= 0) buf_del(odd);
+		if (p8_rom_cached_images[slot] >= 0) return p8_rom_cached_images[slot];
+	}
+	if (current) return -1;
+	string cart = gb_find_cart(name);
+	float image = cart != "" ? buf_create() : -1;
+	if (image >= 0 && p8_rom_read_cart(image, cart)) return (p8_rom_cached_images[slot] = image);
+	if (image >= 0) buf_del(image);
+	return -2;
+}
+
+void p8_rom_copy_to_ram(float image, float dest, float src, float len)
+{
+	float row = -1;
+	string hex = "";
+	for (float i = 0; i < len; ++i)
+	{
+		float addr = (src + i) & 65535;
+		float value = 0;
+		if (addr < P8_ROM_SIZE)
+		{
+			if (image < 0) value = p8_rom_peek(addr);
+			else
+			{
+				float nextrow = floor(addr / 64);
+				if (row != nextrow) { row = nextrow; hex = bufstr_get(image, row); }
+				value = p8_hex2(hex, (addr & 63) * 2);
+			}
+		}
+		p8_poke(dest + i, value);
+	}
+}
+
+void p8_rom_reset_ram()
+{
+	// The host can resume drawing and stepping this same VM after a benchmark.
+	// Keep its ROM writes temporary until a normal cartridge starts.
+	p8_rom_isolated = p8_benching != 0;
+	if (!p8_rom_isolated) p8_rom_clear_bench();
+	p8_rom_clear_cache();
+	float image = p8_rom_image(strtolower(p8_cart), true);
+	if (image < 0) p8_reload();
+	else p8_rom_copy_to_ram(image, 0, 0, P8_ROM_SIZE);
+}
+
+void p8_rom_copy_from_ram(float image, float dest, float src, float len)
+{
+	for (float pos = 0; pos < len; )
+	{
+		float count = min(len - pos, 64 - ((dest + pos) & 63));
+		string hex = "";
+		for (float i = 0; i < count; ++i)
+			hex = strcat(hex, p8_rom_hex_byte(p8_peek(src + pos + i)));
+		p8_rom_put_hex(image, dest + pos, hex);
+		pos += count;
+	}
+}
+
+bool p8_rom_save_overlay(float image, string name)
+{
+	float cached = p8_rom_selected;
+	float generation = p8_rom_cached_generations[cached] + 1;
+	if (generation >= 0x1000000) generation = 2; // keep the new slot opposite the previous one
+	float slot = generation & 1;
+	float file = fopen(p8_rom_overlay_path(name, slot), FILE_WRITE);
+	if (file < 0) return false;
+	fputs(file, sprintf("p8rom 1 %.0f\n", generation));
+	for (float row = 0; row < P8_ROM_ROWS; ++row)
+		fputs(file, strcat(p8p_pad_zero(bufstr_get(image, row), 128), "\n"));
+	fputs(file, "end\n");
+	fclose(file);
+	// DarkPlaces fputs has no result. Check the completed snapshot before publishing it.
+	float verify = buf_create();
+	if (verify < 0) return false;
+	bool saved = p8_rom_read_overlay(verify, name, slot) == generation;
+	buf_del(verify);
+	if (!saved) return false;
+	if (p8_rom_cached_images[cached] >= 0) buf_del(p8_rom_cached_images[cached]);
+	p8_rom_cached_images[cached] = image;
+	p8_rom_cached_generations[cached] = generation;
+	return true;
+}
+
+float p8_rom_cstore(string name, bool current, float dest, float src, float len)
+{
+	float count = max(0, min(len, P8_ROM_SIZE - dest));
+	float wrap = max(0, len + dest - 65536);
+	if (!count && !wrap) return len;
+	float index = 0, limit = p8_rom_isolated ? p8_rom_bench_count : p8_rom_written_count;
+	for (; index < limit; ++index)
+		if ((p8_rom_isolated ? p8_rom_bench_names[index] : p8_rom_written[index]) == name) break;
+	if (index >= P8_CSTORE_LIMIT) return 0;
+	float base = p8_rom_image(name, current), image = buf_create();
+	if (image < 0) return 0;
+	for (float row = 0; row < P8_ROM_ROWS; ++row)
+	{
+		if (base >= 0) bufstr_set(image, row, bufstr_get(base, row));
+		else if (current)
+		{
+			string hex = "";
+			for (float i = 0; i < 64; ++i)
+				hex = strcat(hex, p8_rom_hex_byte(p8_rom_peek(row * 64 + i)));
+			bufstr_set(image, row, hex);
+		}
+	}
+	p8_rom_copy_from_ram(image, dest, src, count);
+	p8_rom_copy_from_ram(image, 0, src + 65536 - dest, min(wrap, P8_ROM_SIZE));
+	if (p8_rom_isolated)
+	{
+		if (index == limit) { strcpy(p8_rom_bench_names[index], name); ++p8_rom_bench_count; }
+		else buf_del(p8_rom_bench_images[index]);
+		p8_rom_bench_images[index] = image;
+	}
+	else
+	{
+		if (!p8_rom_save_overlay(image, name)) { buf_del(image); return 0; }
+		if (index == limit) { strcpy(p8_rom_written[index], name); ++p8_rom_written_count; }
+	}
+	return len;
+}
+
+void p8_rom_builtin(float id, entity args, float argc)
+{
+	float dest = floor(p8_N(args.p8_s0t, args.p8_s0n, args.p8_s0e)) & 65535;
+	float src = argc < 2 ? dest : floor(p8_N(args.p8_s1t, args.p8_s1n, args.p8_s1e)) & 65535;
+	float len = argc < 3 ? P8_ROM_SIZE : floor(p8_N(args.p8_s2t, args.p8_s2n, args.p8_s2e));
+	if (len <= 0) { p8_retn(len); return; }
+	string active = strtolower(p8_cart);
+	string name = active;
+	if (args.p8_s3t != P8_NIL)
+	{
+		if (args.p8_s3t != P8_STR || args.p8_s3e.p8_bin) { p8_retn(0); return; }
+		name = p8_rom_name(args.p8_s3e.p8_str);
+		if (name == "") { p8_retn(0); return; }
+	}
+	bool current = name == active;
+	if (id == B_CSTORE)
+	{
+		p8_retn(p8_rom_safe_name(name) ? p8_rom_cstore(name, current, dest, src, len) : 0);
+		return;
+	}
+	float image = p8_rom_image(name, current);
+	if (image == -2) { p8_retn(0); return; }
+	if (image == -1 && dest == 0 && src == 0 && len == P8_ROM_SIZE) p8_reload();
+	else p8_rom_copy_to_ram(image, dest, src, len);
+	p8_retn(len);
+}

@@ -20,8 +20,10 @@ float gb_raise;            // 0 = hip (lowered), 1 = face (raised)
 float gb_pip_blend;        // 0 = centered 3D, 1 = compact bottom-right Picture-in-Picture corner (spectator)
 float gb_was_active;
 float gb_menu_open;
-float gb_menu_sel;         // 0..n_actions-1 actions, n_actions.. cartridges
+float gb_menu_sel;         // device actions, then cart options, then cartridges
 float gb_menu_scroll;
+float gb_menu_cart_indices[P8_MENU_ITEMS];
+float gb_menu_cart_items;
 
 STATIC_INIT(pico8_gameboy_alias)
 {
@@ -38,9 +40,22 @@ float gb_menu_action_count()
 	return ((gb_is_spectator()) ? 5 : 4);
 }
 
+void gb_menu_collect_cart_items()
+{
+	gb_menu_cart_items = 0;
+	for (float index = 1; index <= P8_MENU_ITEMS; ++index)
+		if (p8_menu_label(index) != "")
+		{
+			gb_menu_cart_indices[gb_menu_cart_items] = index;
+			gb_menu_cart_items += 1;
+		}
+}
+
 // Key capture state from CSQC_InputEvent
 float gb_key_mask;         // bits 0..5 (L,R,U,D,O,X) from direct arrow/Z/X keys
 float gb_key_enter;
+bool gb_key_menu;
+float gb_key_lr_edge;
 float gb_key_up_edge;
 float gb_key_down_edge;
 float gb_key_ok_edge;
@@ -49,9 +64,54 @@ float gb_prev_atck2;
 float gb_prev_jump;
 float gb_prev_up;
 float gb_prev_down;
+float gb_prev_lr;
 float gb_wait_fire_release;
+float gb_wait_pico_release;
 float gb_wait_atck2_release;
 float gb_menu_rep_t;
+bool gb_lower_pending;
+float gb_devkit_mode, gb_devkit_epoch;
+bool gb_devkit_cursor, gb_devkit_has_position, gb_devkit_restore_view;
+vector gb_devkit_position, gb_devkit_view_angles;
+
+void gb_sync_devkit(bool controls)
+{
+	float mode = 0;
+	if (controls && !gb_menu_open && p8_running && !p8_haserr && !p8_stopped && !p8_benching
+		&& (p8_devkit_flags & P8_DEVKIT_ENABLE))
+		mode = p8_devkit_flags & (P8_DEVKIT_ENABLE | P8_DEVKIT_LOCK);
+
+	bool cursor = mode == P8_DEVKIT_ENABLE;
+	if (gb_devkit_cursor != cursor)
+	{
+		gb_devkit_cursor = cursor;
+		setcursormode(cursor || cursor_active);
+	}
+	if (mode != gb_devkit_mode || gb_devkit_epoch != p8_devkit_epoch)
+	{
+		gb_devkit_has_position = false;
+		if (!mode || gb_devkit_epoch != p8_devkit_epoch) p8_devkit_clear();
+		gb_devkit_mode = mode;
+		gb_devkit_epoch = p8_devkit_epoch;
+	}
+}
+
+void gb_set_menu(bool opened)
+{
+	gb_menu_open = opened;
+	if (opened) gb_sync_devkit(false);
+}
+
+MUTATOR_HOOKFUNCTION(pico8_gameboy, BeforeViewCamera)
+{
+	if (!gb_devkit_restore_view) return false;
+	gb_devkit_restore_view = false;
+	// DarkPlaces applies mouse look after sending the relative input event.
+	vector turn = getpropertyvec(VF_CL_VIEWANGLES) - gb_devkit_view_angles;
+	setproperty(VF_CL_VIEWANGLES, gb_devkit_view_angles);
+	setproperty(VF_ANGLES, getpropertyvec(VF_ANGLES) - turn);
+	return false;
+}
 
 // Frame pacing & perf stats
 float gb_acc;
@@ -63,6 +123,22 @@ float gb_last_quads;
 // Cached 3D screen quad basis for the current frame
 vector gb_scr_tl, gb_scr_dx, gb_scr_dy, gb_scr_out;
 float gb_scr_zlayer;
+
+void gb_project_devkit_mouse()
+{
+	if (!gb_devkit_mode) return;
+	vector ray = view_forward;
+	if (gb_devkit_cursor && gb_devkit_has_position)
+		ray = cs_unproject(vec3(gb_devkit_position.x, gb_devkit_position.y, 1)) - view_origin;
+
+	float facing = ray * gb_scr_out;
+	if (fabs(facing) < 0.000001) return;
+	float dist = ((gb_scr_tl - view_origin) * gb_scr_out) / facing;
+	if (dist <= 0) return;
+	vector offset = view_origin + ray * dist - gb_scr_tl;
+	p8_devkit_mouse.x = floor((offset * gb_scr_dx) / (gb_scr_dx * gb_scr_dx) + 0.0001);
+	p8_devkit_mouse.y = floor((offset * gb_scr_dy) / (gb_scr_dy * gb_scr_dy) + 0.0001);
+}
 
 void gb_play_ui_snd(string snd, float vol)
 {
@@ -79,36 +155,39 @@ void gb_add_cart_unique(string name)
 	gb_cart_count += 1;
 }
 
+void gb_scan_cart_files(string folder, string extension)
+{
+	float search = search_begin(strcat(folder, "*", extension), true, true);
+	if (search < 0) return;
+	float n = search_getsize(search);
+	float prefix = strlen(folder), suffix = strlen(extension);
+	for (float i = 0; i < n && gb_cart_count < GB_MAX_CARTS; ++i)
+	{
+		string path = search_getfilename(search, i);
+		float length = strlen(path) - prefix - suffix;
+		if (length > 0) gb_add_cart_unique(substring(path, prefix, length));
+	}
+	search_end(search);
+}
+
 void gb_scan_carts()
 {
-	float i, n, h;
-	for (i = 0; i < gb_cart_count; ++i) strcpy(gb_carts[i], "");
+	for (float i = 0; i < gb_cart_count; ++i) strfree(gb_carts[i]);
 	gb_cart_count = 0;
 
-	// Scan native plain-text .p8 cartridges first
-	h = search_begin("data/p8/*.p8", true, true);
-	if (h >= 0)
-	{
-		n = search_getsize(h);
-		for (i = 0; i < n && gb_cart_count < GB_MAX_CARTS; ++i)
-		{
-			string f = search_getfilename(h, i);
-			if (strlen(f) > 11) gb_add_cart_unique(substring(f, 8, strlen(f) - 11)); // strip "data/p8/" and ".p8"
-		}
-		search_end(h);
-	}
-	// Also discover legacy precompiled .txt cartridges as fallback
-	h = search_begin("data/p8/*.txt", true, true);
-	if (h >= 0)
-	{
-		n = search_getsize(h);
-		for (i = 0; i < n && gb_cart_count < GB_MAX_CARTS; ++i)
-		{
-			string f2 = search_getfilename(h, i);
-			if (strlen(f2) > 12) gb_add_cart_unique(substring(f2, 8, strlen(f2) - 12)); // strip "data/p8/" and ".txt"
-		}
-		search_end(h);
-	}
+	// The loader checks both the packaged and loose Game Boy cart paths.
+	gb_scan_cart_files("data/p8/", ".p8");
+	gb_scan_cart_files("p8/", ".p8");
+	gb_scan_cart_files("data/p8/", ".txt");
+	gb_scan_cart_files("p8/", ".txt");
+}
+
+string gb_find_cart(string filename)
+{
+	gb_scan_carts();
+	for (float i = 0; i < gb_cart_count; ++i)
+		if (strcasecmp(filename, gb_carts[i]) == 0) return gb_carts[i];
+	return "";
 }
 
 void gb_load_default_cart()
@@ -151,7 +230,9 @@ void gb_ensure_init()
 
 void gb_request_lower()
 {
-	gb_menu_open = 0;
+	gb_set_menu(false);
+	gb_lower_pending = true;
+	gb_sync_devkit(false);
 	int channel = MSG_C2S;
 	WriteHeader(channel, gameboy_lower);
 }
@@ -185,7 +266,9 @@ void gb_scr_text(float x0, float y0, string s, vector col)
 		float ch = str2chr(s, i);
 		// In PICO-8's font (P8_FONT), standard uppercase Latin glyphs live at lowercase ASCII 97..122
 		if (ch >= 65 && ch <= 90) ch += 32;
-		if (ch >= 32 && ch < 128)
+		float width = ((ch >= 128) ? 8 : 4);
+		if (cx + width > 126) break;
+		if (ch >= 32 && ch < 256)
 		{
 			float base = ch * 5;
 			for (float r = 0; r < 5; ++r)
@@ -194,25 +277,24 @@ void gb_scr_text(float x0, float y0, string s, vector col)
 				if (!bits) continue;
 				// Coalesce horizontal pixel runs within this glyph row
 				float c = 0;
-				while (c < 4)
+				while (c < width)
 				{
-					while (c < 4 && !(bits & pow(2, c))) ++c;
-					if (c >= 4) break;
+					while (c < width && !(bits & pow(2, c))) ++c;
+					if (c >= width) break;
 					float c0 = c;
-					while (c < 4 && (bits & pow(2, c))) ++c;
+					while (c < width && (bits & pow(2, c))) ++c;
 					gb_scr_rect(cx + c0, y0 + r, c - c0, 1, col);
 				}
 			}
 		}
-		cx += 4;
-		if (cx >= 126) break;
+		cx += width;
 	}
 }
 
-void gb_draw_pico_3d(bool skip_prep)
+void gb_draw_pico_3d()
 {
 	float tp0 = ((gb_prof_on) ? gettime(GETTIME_HIRES) : 0);
-	if (!skip_prep) p8_prepare_rects();
+	p8_prepare_rects();
 	float tp1 = ((gb_prof_on) ? gettime(GETTIME_HIRES) : 0);
 	p8_draw_rects_3d(gb_scr_tl, gb_scr_dx, gb_scr_dy, gb_scr_out);
 	float quads = p8_rcount + 1;
@@ -253,6 +335,9 @@ void gb_draw_menu_3d()
 {
 	bool is_spec = gb_is_spectator();
 	float n_act = gb_menu_action_count();
+	gb_menu_collect_cart_items();
+	float list_items = gb_menu_cart_items + gb_cart_count;
+	gb_menu_sel = bound(0, gb_menu_sel, n_act + list_items - 1);
 
 	// Crisp retro Game Boy PICO-8 menu rendered directly on the 128x128 3D LCD
 	gb_scr_zlayer = 0; gb_scr_rect(0, 0, 128, 128, P8_RGB[1]);
@@ -283,12 +368,14 @@ void gb_draw_menu_3d()
 		gb_scr_zlayer = 3; gb_scr_text(6, ry, ((sel) ? strcat("> ", lbl) : strcat("  ", lbl)), tc);
 	}
 
-	// Cartridge list header
+	// Keep device actions above the scrolling cart options and catalog.
 	float div_y = 25 + n_act * row_h + 1;
 	gb_scr_zlayer = 2; gb_scr_rect(4, div_y, 120, 1, P8_RGB[5]);
-	gb_scr_zlayer = 3; gb_scr_text(5, div_y + 3, sprintf("CARTRIDGES (%d):", gb_cart_count), P8_RGB[11]);
+	string heading = ((gb_menu_cart_items) ? sprintf("CART MENU / CARTRIDGES (%d)", gb_cart_count)
+		: sprintf("CARTRIDGES (%d):", gb_cart_count));
+	gb_scr_zlayer = 3; gb_scr_text(5, div_y + 3, heading, P8_RGB[11]);
 
-	// Visible cartridges (5 for players, 4 for spectators so all rows fit cleanly above footer)
+	// Visible scrolling rows (5 for players, 4 for spectators).
 	float vis = ((is_spec) ? 4 : 5);
 	float list_y = div_y + 11;
 	if (gb_menu_sel >= n_act)
@@ -297,10 +384,10 @@ void gb_draw_menu_3d()
 		if (ci < gb_menu_scroll) gb_menu_scroll = ci;
 		if (ci >= gb_menu_scroll + vis) gb_menu_scroll = ci - vis + 1;
 	}
-	float max_scroll = max(0, gb_cart_count - vis);
+	float max_scroll = max(0, list_items - vis);
 	gb_menu_scroll = bound(0, gb_menu_scroll, max_scroll);
 
-	if (gb_cart_count <= 0)
+	if (list_items <= 0)
 	{
 		gb_scr_zlayer = 3; gb_scr_text(8, list_y + 2, "(NO CARTS IN DATA/P8)", P8_RGB[8]);
 	}
@@ -309,15 +396,23 @@ void gb_draw_menu_3d()
 		for (float row = 0; row < vis; ++row)
 		{
 			float idx = gb_menu_scroll + row;
-			if (idx >= gb_cart_count) break;
+			if (idx >= list_items) break;
 			float ry = list_y + row * 9;
 			bool sel = (gb_menu_sel == n_act + idx);
 			if (sel) { gb_scr_zlayer = 2; gb_scr_rect(4, ry - 1, 120, 8, P8_RGB[12]); }
-			string cname = gb_carts[idx];
+			if (idx < gb_menu_cart_items)
+			{
+				string label = substring(p8_menu_label(gb_menu_cart_indices[idx]), 0, 16);
+				gb_scr_zlayer = 3;
+				gb_scr_text(6, ry, strcat(((sel) ? "> " : "  "), label), ((sel) ? P8_RGB[0] : P8_RGB[11]));
+				continue;
+			}
+			string cname = gb_carts[idx - gb_menu_cart_items];
+			bool loaded = cname == p8_cart;
 			if (strlen(cname) > 22) cname = substring(cname, 0, 22);
-			string prefix = ((cname == p8_cart) ? "* " : "  ");
+			string prefix = ((loaded) ? "* " : "  ");
 			if (sel) prefix = "> ";
-			vector tc = ((sel) ? P8_RGB[0] : ((cname == p8_cart) ? P8_RGB[10] : P8_RGB[6]));
+			vector tc = ((sel) ? P8_RGB[0] : ((loaded) ? P8_RGB[10] : P8_RGB[6]));
 			gb_scr_zlayer = 3; gb_scr_text(6, ry, strcat(prefix, cname), tc);
 		}
 		gb_scr_zlayer = 3;
@@ -331,13 +426,32 @@ void gb_draw_menu_3d()
 	gb_scr_zlayer = 0;
 }
 
-void gb_activate_menu_item()
+void gb_activate_menu_item(float buttons)
 {
 	float n_act = gb_menu_action_count();
+	float row = gb_menu_sel - n_act;
+	if (row >= 0 && row < gb_menu_cart_items)
+	{
+		float index = gb_menu_cart_indices[row];
+		if (!p8_menu_activate(index, buttons))
+		{
+			gb_set_menu(false);
+			gb_wait_pico_release = 48; // Keep the menu's O/X press out of the resumed game.
+		}
+		else
+		{
+			gb_menu_collect_cart_items();
+			for (float i = 0; i < gb_menu_cart_items; ++i)
+				if (gb_menu_cart_indices[i] == index) { gb_menu_sel = n_act + i; break; }
+		}
+		if (buttons & P8_MENU_CONFIRM) gb_play_ui_snd("weapons/gameboy_blip.wav", 0.75);
+		return;
+	}
+	if (!(buttons & P8_MENU_CONFIRM)) return;
 	gb_play_ui_snd("weapons/gameboy_blip.wav", 0.75);
 	if (gb_menu_sel == 0)
 	{
-		gb_menu_open = 0;
+		gb_set_menu(false);
 	}
 	else if (gb_menu_sel == 1)
 	{
@@ -346,7 +460,7 @@ void gb_activate_menu_item()
 	else if (gb_menu_sel == 2)
 	{
 		if (p8_loaded) p8_newmachine();
-		gb_menu_open = 0;
+		gb_set_menu(false);
 	}
 	else if (gb_menu_sel == 3)
 	{
@@ -361,11 +475,11 @@ void gb_activate_menu_item()
 	}
 	else
 	{
-		float ci = gb_menu_sel - n_act;
+		float ci = row - gb_menu_cart_items;
 		if (ci >= 0 && ci < gb_cart_count)
 		{
 			p8_startload(gb_carts[ci]);
-			gb_menu_open = 0;
+			gb_set_menu(false);
 		}
 	}
 }
@@ -411,7 +525,21 @@ float gb_sample_pico_buttons()
 	{
 		m |= 32;
 	}
-	return m & 63;
+	gb_wait_pico_release &= m;
+	return (m - gb_wait_pico_release) & 63;
+}
+
+void gb_toggle_menu()
+{
+	gb_set_menu(!gb_menu_open);
+	gb_play_ui_snd("weapons/gameboy_blip.wav", 0.65);
+	if (gb_menu_open)
+	{
+		gb_scan_carts();
+		gb_menu_rep_t = time + 0.3;
+	}
+	else
+		gb_wait_fire_release = 1;
 }
 
 void gb_handle_raised_controls()
@@ -422,6 +550,10 @@ void gb_handle_raised_controls()
 	bool atck2 = ((input_buttons & BIT(2)) != 0);
 	bool mv_up = (input_movevalues.x > 40) || ((gb_key_mask & 4) != 0);
 	bool mv_dn = (input_movevalues.x < -40) || ((gb_key_mask & 8) != 0);
+	float lr = gb_key_mask & 3;
+	if (input_movevalues.y < -40) lr |= 1;
+	if (input_movevalues.y > 40) lr |= 2;
+	float lr_edge = (lr - (lr & gb_prev_lr)) | gb_key_lr_edge;
 
 	if (gb_wait_atck2_release)
 	{
@@ -439,6 +571,8 @@ void gb_handle_raised_controls()
 	gb_prev_atck2 = atck2;
 	gb_prev_up    = mv_up;
 	gb_prev_down  = mv_dn;
+	gb_prev_lr    = lr;
+	gb_key_lr_edge = 0;
 	gb_key_up_edge = 0;
 	gb_key_down_edge = 0;
 	gb_key_ok_edge = 0;
@@ -446,23 +580,14 @@ void gb_handle_raised_controls()
 	// Toggle menu via Secondary Fire (never block ESC so player can always open the normal Quake menu)
 	if (atck2_edge)
 	{
-		gb_menu_open = !gb_menu_open;
-		gb_play_ui_snd("weapons/gameboy_blip.wav", 0.65);
-		if (gb_menu_open)
-		{
-			gb_scan_carts();
-			gb_menu_rep_t = time + 0.3;
-		}
-		else
-		{
-			gb_wait_fire_release = 1;
-		}
+		gb_toggle_menu();
 		return;
 	}
 
 	if (!gb_menu_open) return;
 
-	float total_items = gb_menu_action_count() + gb_cart_count;
+	gb_menu_collect_cart_items();
+	float total_items = gb_menu_action_count() + gb_menu_cart_items + gb_cart_count;
 	if (gb_menu_sel >= total_items) gb_menu_sel = 0;
 	if (mv_up || mv_dn)
 	{
@@ -486,9 +611,9 @@ void gb_handle_raised_controls()
 		gb_menu_sel = (gb_menu_sel + 1) % total_items;
 		gb_play_ui_snd("weapons/gameboy_blip.wav", 0.5);
 	}
-	else if (ok_edge)
+	else if (ok_edge || lr_edge)
 	{
-		gb_activate_menu_item();
+		gb_activate_menu_item(lr_edge | ((ok_edge) ? P8_MENU_CONFIRM : 0));
 	}
 }
 
@@ -510,11 +635,17 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawViewModel)
 
 MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 {
+	p8_flush_cartdata();
 	// Always step active benchmark or loading even if Game Boy isn't currently equipped
 	if (p8_benching)
 	{
 		if (p8_loading) p8_load_some(0.025);
 		else if (p8_loaded) p8_bench_step();
+		if (p8_benching && !p8_loading && !p8_loaded)
+		{
+			LOG_INFOF("p8: benchmark stopped during cartridge load: %s", p8_why);
+			p8_benching = 0;
+		}
 	}
 
 	bool is_spec = gb_is_spectator();
@@ -525,17 +656,32 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	if (active && !gb_was_active)
 	{
 		gb_ensure_init();
-		gb_menu_open = 0;
+		gb_set_menu(false);
 		gb_wait_fire_release = 0;
+		gb_wait_pico_release = 0;
 		gb_wait_atck2_release = 1;
 		gb_play_ui_snd("weapons/gameboy_poweron.wav", 0.85);
 	}
 	else if (!active && gb_was_active)
 	{
-		gb_menu_open = 0;
-		gb_key_mask = 0;
+		gb_set_menu(false);
 	}
 	gb_was_active = active;
+	if (!active) gb_lower_pending = false;
+	bool controls = active && !gb_lower_pending && !cursor_active;
+	if (controls)
+	{
+		getinputstate(clientcommandframe - 1);
+		// DarkPlaces sets button 10 when the menu, console, chat, or focus owns input.
+		controls = !(input_buttons & BIT(9));
+	}
+	if (!controls)
+	{
+		gb_key_mask = gb_key_enter = 0;
+		gb_key_menu = false;
+		gb_key_lr_edge = gb_key_up_edge = gb_key_down_edge = gb_key_ok_edge = 0;
+	}
+	gb_sync_devkit(controls);
 
 	// Smooth raise / lower transition (cubic ease over ~0.28s) and spectator PiP glide
 	float dt = bound(0.0001, drawframetime, 0.1);
@@ -548,7 +694,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 
 	if (!equipped && gb_raise <= 0.001)
 	{
-		if (gb_inited) p8_audio_tick(dt, false);
+		if (gb_inited && !p8_benching) p8_audio_tick(dt, false);
 		if (gb_prof_on)
 		{
 			gb_prof_frames += 1; gb_prof_t += drawframetime;
@@ -564,52 +710,8 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	gb_ensure_init();
 
 	// Handle raised menu & input capture
-	if (active)
+	if (controls)
 		gb_handle_raised_controls();
-
-	// Advance cartridge loader / emulator
-	bool heavy_step = false;
-	if (!p8_benching)
-	{
-		if (p8_loading)
-		{
-			p8_load_some(0.02);
-		}
-		else if (p8_gc_pending)
-		{
-			p8_gc();
-		}
-		else if (p8_running && !gb_menu_open)
-		{
-			float t0 = gettime(GETTIME_HIRES);
-			float rate = p8_get_target_fps();
-			// Throttle idle hip-preview to 10 Hz so running around with the Game Boy lowered keeps full FPS
-			if (!active && gb_raise < 0.05) rate = min(rate, 10);
-			gb_acc = min(gb_acc + dt, 0.1);
-			float mask = ((active) ? gb_sample_pico_buttons() : 0);
-			float ran = 0;
-			while (gb_acc >= 1 / rate && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
-			{
-				p8_step(mask);
-				gb_acc -= 1 / rate;
-				ran += 1;
-				if (p8_steps > 100000) { heavy_step = true; gb_acc = 0; break; }
-			}
-			if (gb_acc > 2 / rate) gb_acc = 2 / rate;
-			gb_fps_n += ran;
-			gb_fps_t += dt;
-			if (ran)
-			{
-				float dt_step = gettime(GETTIME_HIRES) - t0;
-				gb_ms = dt_step * 1000 / ran;
-				if (gb_prof_on) gb_prof_step += dt_step;
-			}
-			if (gb_fps_t >= 1) { gb_fps = gb_fps_n / gb_fps_t; gb_fps_n = 0; gb_fps_t = 0; }
-		}
-		float ta0 = ((gb_prof_on) ? gettime(GETTIME_HIRES) : 0);
-		p8_audio_tick(dt, (equipped || spec_active) && !gb_menu_open && !p8_loading);
-		if (gb_prof_on) gb_prof_audio += gettime(GETTIME_HIRES) - ta0;
-	}
 
 	// Compute 3D Game Boy pose & smooth raise-to-face + spectator PiP corner animation
 	float s = gb_raise * gb_raise * (3 - 2 * gb_raise);
@@ -696,6 +798,54 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	gb_scr_out = -m_fwd * (0.0025 * sc);
 	gb_scr_zlayer = 0;
 
+	gb_sync_devkit(controls);
+	gb_project_devkit_mouse();
+
+	// Advance cartridge loader / emulator
+	if (!p8_benching)
+	{
+		if (p8_loading)
+		{
+			p8_load_some(0.02);
+		}
+		else if (p8_gc_pending)
+		{
+			p8_gc();
+		}
+		else if (p8_running && !gb_menu_open)
+		{
+			float t0 = gettime(GETTIME_HIRES);
+			float rate = p8_get_target_fps();
+			// Throttle idle hip-preview to 10 Hz so running around with the Game Boy lowered keeps full FPS
+			if (!active && gb_raise < 0.05) rate = min(rate, 10);
+			gb_acc = min(gb_acc + dt, 0.1);
+			float mask = ((controls) ? gb_sample_pico_buttons() : 0);
+			float ran = 0;
+			while (gb_acc >= 1 / rate && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
+			{
+				p8_step(mask);
+				gb_acc -= 1 / rate;
+				ran += 1;
+				if (p8_apply_cart_request()) break;
+			}
+			if (gb_acc > 2 / rate) gb_acc = 2 / rate;
+			gb_fps_n += ran;
+			gb_fps_t += dt;
+			if (ran)
+			{
+				float dt_step = gettime(GETTIME_HIRES) - t0;
+				gb_ms = dt_step * 1000 / ran;
+				if (gb_prof_on) gb_prof_step += dt_step;
+			}
+			if (gb_fps_t >= 1) { gb_fps = gb_fps_n / gb_fps_t; gb_fps_n = 0; gb_fps_t = 0; }
+		}
+		float ta0 = ((gb_prof_on) ? gettime(GETTIME_HIRES) : 0);
+		p8_audio_tick(dt, (equipped || spec_active) && !gb_menu_open && !p8_loading);
+		if (gb_prof_on) gb_prof_audio += gettime(GETTIME_HIRES) - ta0;
+	}
+
+	gb_sync_devkit(controls);
+
 	// Render live screen content directly in 3D world space!
 	if (gb_menu_open)
 	{
@@ -716,7 +866,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	}
 	else if (p8_loaded)
 	{
-		gb_draw_pico_3d(heavy_step);
+		gb_draw_pico_3d();
 	}
 	else
 	{
@@ -777,14 +927,17 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawHUD)
 
 	string hint;
 	if (gb_menu_open)
-		hint = "GAME BOY MENU:  W/S or Arrows: Navigate  |  Fire/Space/Enter: Select  |  Alt-Fire: Resume";
+		hint = ((gb_menu_cart_items) ? "W/S: Move  |  A/D: Adjust  |  Fire/Space/Enter: Select  |  Alt-Fire: Resume"
+			: "GAME BOY MENU:  W/S or Arrows: Navigate  |  Fire/Space/Enter: Select  |  Alt-Fire: Resume");
+	else if (gb_devkit_mode)
+		hint = "PICO-8: Mouse and keyboard  |  Ctrl+Tab: Cart Menu";
 	else if (is_spec)
 		hint = ((autocvar_cl_p8_spectator_pip)
 			? "SPEC PIP:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  P: Center  |  C: Next  |  Alt-Fire: Menu  |  F7: Close"
 			: "SPEC PICO-8:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  P: Corner PiP  |  C: Next  |  Alt-Fire: Menu  |  F7: Close");
 	else
 		hint = "PICO-8:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  Alt-Fire: Cart Menu & Lower";
-	vector sz = ((is_spec && !gb_menu_open) ? '8 8 0' : '9 9 0');
+	vector sz = ((is_spec || gb_menu_open) ? '8 8 0' : '9 9 0');
 	float tw = stringwidth(hint, false, sz);
 	vector pos = vec2((vid_conwidth - tw) * 0.5, vid_conheight - 24);
 	vector bg_pos = vec2(pos.x - 10, pos.y - 4);
@@ -794,13 +947,61 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawHUD)
 	return false;
 }
 
+bool gb_devkit_text_event(float key, float ch)
+{
+	if (key == K_BACKSPACE || key == K_DEL) ch = 8;
+	else if (key == K_TAB) ch = 9;
+	else if (key == K_ENTER || key == K_KP_ENTER) ch = 13;
+	else if (ch < 32 || ch == 127) return false;
+
+	if (ch >= 'A' && ch <= 'Z') ch += 128 - 'A';
+	else if (ch > 127)
+	{
+		float glyph = p8p_glyph_code(ch);
+		if (glyph <= 0 || glyph == '?' || glyph == ch) return true;
+		ch = glyph;
+	}
+	p8_devkit_queue(ch);
+	return true;
+}
+
 MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 {
 	int bInputType = M_ARGV(0, int);
 	float nPrimary = M_ARGV(1, float);
-	if (bInputType != 0 && bInputType != 1)
-		return false;
+	float nSecondary = M_ARGV(2, float);
+	bool raised = STAT(GAMEBOY_ACTIVE) && !gb_lower_pending && !intermission
+		&& (gb_is_spectator() || (STAT(HEALTH) > 0 && !autocvar_chase_active));
+	bool devkit = raised && gb_devkit_mode && p8_running && !gb_menu_open
+		&& !p8_loading && !p8_benching && !cursor_active;
+	if (bInputType == 2 || bInputType == 3)
+	{
+		if (!devkit) return false;
+		if (bInputType == 3 && gb_devkit_cursor)
+		{
+			gb_devkit_position = vec2(nPrimary, nSecondary);
+			gb_devkit_has_position = true;
+		}
+		else if (bInputType == 2 && !gb_devkit_cursor)
+		{
+			if (!gb_devkit_restore_view)
+			{
+				gb_devkit_view_angles = getpropertyvec(VF_CL_VIEWANGLES);
+				gb_devkit_restore_view = true;
+			}
+			p8_devkit_pending_delta += vec2(nPrimary, nSecondary);
+		}
+		return true;
+	}
+	if (bInputType != 0 && bInputType != 1) return false;
 	bool down = (bInputType == 0);
+
+	// Always let the engine see releases, including an attack pressed before capture.
+	float mouse_button = 0;
+	if (nPrimary == K_MOUSE1) mouse_button = 1;
+	else if (nPrimary == K_MOUSE2) mouse_button = 2;
+	else if (nPrimary == K_MOUSE3) mouse_button = 4;
+	if (!down && mouse_button) BITCLR_ASSIGN(p8_devkit_mouse_buttons, mouse_button);
 
 	// F7 toggles spectator Game Boy cleanly anytime while spectating
 	if (gb_is_spectator() && nPrimary == K_F7)
@@ -809,11 +1010,34 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 		return true;
 	}
 
-	if (!STAT(GAMEBOY_ACTIVE))
-		return false;
+	if (!raised) return false;
+
+	if (nPrimary == K_TAB && (ctrl_held || gb_key_menu))
+	{
+		if (down && !gb_key_menu) gb_toggle_menu();
+		gb_key_menu = down;
+		return down;
+	}
+
+	bool capture_text = false;
+	if (devkit && down)
+	{
+		if (mouse_button)
+		{
+			p8_devkit_mouse_buttons |= mouse_button;
+			return true;
+		}
+		if (nPrimary == K_MWHEELUP || nPrimary == K_MWHEELDOWN)
+		{
+			p8_devkit_pending_wheel += ((nPrimary == K_MWHEELUP) ? 1 : -1);
+			return true;
+		}
+		if (!ctrl_held && !alt_held && getkeybind(nPrimary) != "toggleconsole")
+			capture_text = (gb_devkit_text_event(nPrimary, nSecondary) || (nPrimary >= 32 && nPrimary < 127));
+	}
 
 	// Spectator-only quick shortcuts while Game Boy is open
-	if (gb_is_spectator())
+	if (gb_is_spectator() && !devkit)
 	{
 		if (nPrimary == 'p' || nPrimary == 'P')
 		{
@@ -832,19 +1056,31 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 		}
 	}
 
-	if (nPrimary == K_LEFTARROW)  { if (down) gb_key_mask |= 1;  else BITCLR_ASSIGN(gb_key_mask, 1);  return true; }
-	if (nPrimary == K_RIGHTARROW) { if (down) gb_key_mask |= 2;  else BITCLR_ASSIGN(gb_key_mask, 2);  return true; }
-	if (nPrimary == K_UPARROW)    { if (down) { gb_key_mask |= 4;  gb_key_up_edge = 1; } else BITCLR_ASSIGN(gb_key_mask, 4); return true; }
-	if (nPrimary == K_DOWNARROW)  { if (down) { gb_key_mask |= 8;  gb_key_down_edge = 1; } else BITCLR_ASSIGN(gb_key_mask, 8); return true; }
-	if (nPrimary == 'z' || nPrimary == 'Z') { if (down) { gb_key_mask |= 16; gb_key_ok_edge = 1; } else BITCLR_ASSIGN(gb_key_mask, 16); return true; }
-	if (nPrimary == 'x' || nPrimary == 'X') { if (down) { gb_key_mask |= 32; gb_key_ok_edge = 1; } else BITCLR_ASSIGN(gb_key_mask, 32); return true; }
+	if (nPrimary == K_LEFTARROW || nPrimary == K_RIGHTARROW)
+	{
+		float bit = ((nPrimary == K_LEFTARROW) ? 1 : 2);
+		if (down)
+		{
+			if (!(gb_key_mask & bit)) gb_key_lr_edge |= bit;
+			gb_key_mask |= bit;
+		}
+		else BITCLR_ASSIGN(gb_key_mask, bit);
+		return down;
+	}
+	if (nPrimary == K_UPARROW)    { if (down) { gb_key_mask |= 4;  gb_key_up_edge = 1; } else BITCLR_ASSIGN(gb_key_mask, 4); return down; }
+	if (nPrimary == K_DOWNARROW)  { if (down) { gb_key_mask |= 8;  gb_key_down_edge = 1; } else BITCLR_ASSIGN(gb_key_mask, 8); return down; }
+	if (nPrimary == 'z' || nPrimary == 'Z') { if (down) { gb_key_mask |= 16; gb_key_ok_edge = 1; } else BITCLR_ASSIGN(gb_key_mask, 16); return down; }
+	if (nPrimary == 'x' || nPrimary == 'X') { if (down) { gb_key_mask |= 32; gb_key_ok_edge = 1; } else BITCLR_ASSIGN(gb_key_mask, 32); return down; }
 	if (nPrimary == K_ENTER || nPrimary == K_KP_ENTER)
 	{
 		gb_key_enter = down;
 		if (down) gb_key_ok_edge = 1;
-		return true;
+		return down;
 	}
-	return false;
+	if (!capture_text) return false;
+	// Movement and jump still feed the Game Boy D-pad and O through the usercmd.
+	string bind = getkeybind(nPrimary);
+	return bind != "+forward" && bind != "+back" && bind != "+moveleft" && bind != "+moveright" && bind != "+jump";
 }
 
 MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
@@ -877,8 +1113,10 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 	}
 	if (cmd == "p8_screen")
 	{
+		bool lcd = argc > 1 && argv(1) == "lcd";
+		bool front = argc > 1 && argv(1) == "front";
 		gb_ensure_init();
-		p8_print_screen();
+		p8_print_screen(lcd, front);
 		return true;
 	}
 	if (cmd == "p8_list")
@@ -901,7 +1139,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 	if (cmd == "p8_menu")
 	{
 		gb_ensure_init();
-		gb_menu_open = !gb_menu_open;
+		gb_set_menu(!gb_menu_open);
 		if (gb_menu_open) gb_scan_carts();
 		return true;
 	}
@@ -924,6 +1162,8 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 
 MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_Shutdown)
 {
+	gb_sync_devkit(false);
+	p8_flush_cartdata();
 	p8_audio_stop_all();
 	return false;
 }
