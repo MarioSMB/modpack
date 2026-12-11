@@ -99,6 +99,14 @@ local function test_draw()
   cls(0)
   tline(4, 4, 11, 4, 0, 0, 0.125, 0)
   chk("tline", pget(4, 4) == 11 and pget(11, 4) == 11 and pget(3, 4) == 0)
+
+  -- extended map RAM (0x5f56=0x80, 0x5f57=0 -> width 256 at 0x8000)
+  poke(0x5f56, 0x80, 0)
+  mset(200, 10, 42)
+  local emv = mget(200, 10)
+  local emp = peek(0x8000 + 10 * 256 + 200)
+  poke(0x5f56, 0x20, 128)
+  chk("ext_map", emv == 42 and emp == 42)
 end
 
 local function test_str()
@@ -170,6 +178,31 @@ local function test_lang()
   dset(0, 123.5)
   dset(7, -42.25)
   chk("env_dm", env_probe == 42 and dget(0) == 123.5 and dget(7) == -42.25)
+
+  -- lexical local _ENV (Lua 5.2 / PICO-8)
+  local box = setmetatable({val=10}, {__index=_ENV})
+  do
+    local _ENV = box
+    val += 7
+    out_v = max(val, 5)
+  end
+  chk("lex_env", box.val == 17 and box.out_v == 17 and out_v == nil)
+
+  -- >64 locals per function (overflow frame slots + upvalue capture past slot 63)
+  local function many_locals()
+    local a01,a02,a03,a04,a05,a06,a07,a08,a09,a10=1,1,1,1,1,1,1,1,1,1
+    local a11,a12,a13,a14,a15,a16,a17,a18,a19,a20=1,1,1,1,1,1,1,1,1,1
+    local a21,a22,a23,a24,a25,a26,a27,a28,a29,a30=1,1,1,1,1,1,1,1,1,1
+    local a31,a32,a33,a34,a35,a36,a37,a38,a39,a40=1,1,1,1,1,1,1,1,1,1
+    local a41,a42,a43,a44,a45,a46,a47,a48,a49,a50=1,1,1,1,1,1,1,1,1,1
+    local a51,a52,a53,a54,a55,a56,a57,a58,a59,a60=1,1,1,1,1,1,1,1,1,1
+    local a61,a62,a63,a64,a65,a66,a67,a68,a69,a70=1,1,1,1,1,1,1,1,1,1
+    local a71,a72,a73,a74,a75=2,3,4,5,6
+    local function bump72(d) a72 += d return a72 end
+    a75 += 10
+    return a01 + a64 + a65 + a71 + bump72(7) + a75
+  end
+  chk("loc_200", many_locals() == 31)
 end
 
 local function test_co()
