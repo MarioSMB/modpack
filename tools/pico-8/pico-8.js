@@ -560,7 +560,49 @@ export function compile(cart, opt = {}) {
 			default: throw new CartError('unknown statement ' + s.k, s.line || 0);
 		}
 	}
-	const main = emitFn(ast, null);
+	let main = emitFn(ast, null);
+
+	// Deduplicate immutable unpinned AST nodes (not part of any linked list or p8_resolve_lists position chain)
+	// so large carts like smb.p8 stay well within DarkPlaces' 32,768 CSQC edict limit.
+	let curNodes = nodes;
+	for (let pass = 0; pass < 4; pass++) {
+		const pinned = new Uint8Array(curNodes.length);
+		const pinChain = (idx) => {
+			while (idx >= 0) { pinned[idx] = 1; idx = curNodes[idx].next; }
+		};
+		for (let i = 0; i < curNodes.length; i++) {
+			const n = curNodes[i];
+			if (n.next >= 0) pinned[i] = 1;
+			if (n.op === OP.CALL || n.op === OP.METHOD || n.op === OP.LOCALS || n.op === OP.ASSIGN || n.op === OP.GENFOR || n.op === OP.PROTO) pinChain(n.b);
+			else if (n.op === OP.RETURN) pinChain(n.a);
+		}
+		const remap = new Int32Array(curNodes.length);
+		const seen = new Map();
+		const nextNodes = [];
+		for (let i = 0; i < curNodes.length; i++) {
+			const n = curNodes[i];
+			if (!pinned[i]) {
+				const key = `${n.op}|${Object.is(n.num, -0) ? 0 : n.num}|${n.s}|${n.x}|${n.a}|${n.b}|${n.c}|${n.d}`;
+				if (seen.has(key)) { remap[i] = seen.get(key); continue; }
+				const id = nextNodes.length;
+				seen.set(key, id);
+				remap[i] = id;
+				nextNodes.push({ ...n });
+			} else {
+				remap[i] = nextNodes.length;
+				nextNodes.push({ ...n });
+			}
+		}
+		const mapIdx = (idx) => (idx >= 0 ? remap[idx] : -1);
+		for (const n of nextNodes) {
+			n.a = mapIdx(n.a); n.b = mapIdx(n.b); n.c = mapIdx(n.c); n.d = mapIdx(n.d); n.next = mapIdx(n.next);
+			if (n.op === OP.NUMFOR) n.num = mapIdx(n.num);
+		}
+		main = mapIdx(main);
+		const shrunk = nextNodes.length < curNodes.length;
+		curNodes = nextNodes;
+		if (!shrunk) break;
+	}
 
 	// emit program + cart asset sections
 	const out = ['p8prog 2'];
@@ -593,9 +635,9 @@ export function compile(cart, opt = {}) {
 	}
 
 	for (const s of strings) out.push('s ' + escapeText(s));
-	for (const n of nodes) out.push(`n ${n.op} ${numText(n.num)} ${n.s} ${n.x} ${n.a} ${n.b} ${n.c} ${n.d} ${n.next}`);
+	for (const n of curNodes) out.push(`n ${n.op} ${numText(n.num)} ${n.s} ${n.x} ${n.a} ${n.b} ${n.c} ${n.d} ${n.next}`);
 	out.push(`main ${main}`, 'end');
-	return { text: out.join('\n') + '\n', nodes: nodes.length, strings: strings.length, sfx: sfxLines.length, music: musLines.length };
+	return { text: out.join('\n') + '\n', nodes: curNodes.length, strings: strings.length, sfx: sfxLines.length, music: musLines.length };
 }
 
 export function escapeText(s) {

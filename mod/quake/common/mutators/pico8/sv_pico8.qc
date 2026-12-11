@@ -108,7 +108,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, SV_ParseClientCommand)
 				player.gb_raise_cooldown = time + 0.35;
 				player.gb_btn2_held = true;
 				player.flags &= ~FL_SPAWNING;
-				sprint(player, "Game Boy opened (spectator mode). Press P for Corner PiP, Alt-Fire/ESC for Menu, F7/gameboy to close.\n");
+				sprint(player, "Game Boy opened (spectator mode). Press P for Corner PiP, Alt-Fire for Menu, F7/gameboy to close.\n");
 			}
 			return true;
 		}

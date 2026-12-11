@@ -41,7 +41,6 @@ float gb_menu_action_count()
 // Key capture state from CSQC_InputEvent
 float gb_key_mask;         // bits 0..5 (L,R,U,D,O,X) from direct arrow/Z/X keys
 float gb_key_enter;
-float gb_key_esc_edge;
 float gb_key_up_edge;
 float gb_key_down_edge;
 float gb_key_ok_edge;
@@ -188,9 +187,9 @@ void gb_scr_text(float x0, float y0, string s, vector col)
 	}
 }
 
-void gb_draw_pico_3d()
+void gb_draw_pico_3d(bool skip_prep)
 {
-	p8_prepare_rowruns();
+	if (!skip_prep) p8_prepare_rowruns();
 	// Solid backing quad seals any sub-pixel gap; monotonic Z-layers + tiny vertical overlap eliminate T-junction cracks on mouse movement
 	gb_scr_zlayer = 0;
 	gb_scr_rect(0, 0, 128, 128, P8_RGB[0]);
@@ -435,10 +434,9 @@ void gb_handle_raised_controls()
 	gb_key_down_edge = 0;
 	gb_key_ok_edge = 0;
 
-	// Toggle menu via Secondary Fire or Escape
-	if (atck2_edge || gb_key_esc_edge)
+	// Toggle menu via Secondary Fire (never block ESC so player can always open the normal Quake menu)
+	if (atck2_edge)
 	{
-		gb_key_esc_edge = 0;
 		gb_menu_open = !gb_menu_open;
 		gb_play_ui_snd("weapons/gameboy_blip.wav", 0.65);
 		if (gb_menu_open)
@@ -552,11 +550,16 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 		gb_handle_raised_controls();
 
 	// Advance cartridge loader / emulator
+	bool heavy_step = false;
 	if (!p8_benching)
 	{
 		if (p8_loading)
 		{
 			p8_load_some(0.02);
+		}
+		else if (p8_gc_pending)
+		{
+			p8_gc();
 		}
 		else if (p8_running && !gb_menu_open)
 		{
@@ -570,6 +573,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 				p8_step(mask);
 				gb_acc -= 1 / rate;
 				ran += 1;
+				if (p8_steps > 20000) { heavy_step = true; gb_acc = 0; break; }
 			}
 			if (gb_acc > 2 / rate) gb_acc = 2 / rate;
 			gb_fps_n += ran;
@@ -685,7 +689,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	}
 	else if (p8_loaded)
 	{
-		gb_draw_pico_3d();
+		gb_draw_pico_3d(heavy_step);
 	}
 	else
 	{
@@ -722,13 +726,13 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawHUD)
 
 	string hint;
 	if (gb_menu_open)
-		hint = "GAME BOY MENU:  W/S or Arrows: Navigate  |  Fire/Space/Enter: Select  |  Alt-Fire/ESC: Resume";
+		hint = "GAME BOY MENU:  W/S or Arrows: Navigate  |  Fire/Space/Enter: Select  |  Alt-Fire: Resume";
 	else if (is_spec)
 		hint = ((autocvar_cl_p8_spectator_pip)
-			? "SPEC PIP:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  P: Center  |  C: Next  |  Alt-Fire/ESC: Menu  |  F7: Close"
-			: "SPEC PICO-8:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  P: Corner PiP  |  C: Next  |  Alt-Fire/ESC: Menu  |  F7: Close");
+			? "SPEC PIP:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  P: Center  |  C: Next  |  Alt-Fire: Menu  |  F7: Close"
+			: "SPEC PICO-8:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  P: Corner PiP  |  C: Next  |  Alt-Fire: Menu  |  F7: Close");
 	else
-		hint = "PICO-8:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  Alt-Fire/ESC: Cart Menu & Lower";
+		hint = "PICO-8:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  Alt-Fire: Cart Menu & Lower";
 	vector sz = ((is_spec && !gb_menu_open) ? '8 8 0' : '9 9 0');
 	float tw = stringwidth(hint, false, sz);
 	vector pos = vec2((vid_conwidth - tw) * 0.5, vid_conheight - 24);
@@ -785,11 +789,6 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 	{
 		gb_key_enter = down;
 		if (down) gb_key_ok_edge = 1;
-		return true;
-	}
-	if (nPrimary == K_ESCAPE)
-	{
-		if (down) gb_key_esc_edge = 1;
 		return true;
 	}
 	return false;
