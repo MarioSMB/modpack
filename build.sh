@@ -128,7 +128,11 @@ else
   echo "=> Version tag is: ${WATERMARK}"
 fi
 export QCCFLAGS_WATERMARK="${WATERMARK}"
-export PROGS_OUT=${PROGS_OUT:-"$(pwd)/build/${CURRENT_BRANCH}"}
+BUILD_OUT="$(pwd)/build/${CURRENT_BRANCH}"
+if [[ -z "${PROGS_OUT:-}" ]]; then
+  PROGS_OUT="$(realpath --relative-to=xonotic/qcsrc "${BUILD_OUT}")"
+fi
+export PROGS_OUT
 
 if ! TMP_MOD="$(realpath --relative-to=xonotic/qcsrc "$(pwd)")"; then
   echo "-> Error: could not calculate BUILD_MOD... aborting"
@@ -142,22 +146,58 @@ fi
 
 export BUILD_MOD="${TMP_MOD}"
 
+MAKE_ARGS=()
+# Avoid xonotic/qcsrc/Makefile:21 (tab-indented $(warning) when zip/7z/7za are absent from PATH).
+if [[ -z "${ZIP:-}" ]]; then
+  if command -v zip >/dev/null 2>&1; then
+    ZIP="zip -9mD"
+  else
+    if ! command -v 7z >/dev/null 2>&1 && [[ -x "/c/Program Files/7-Zip/7z.exe" ]]; then
+      export PATH="/c/Program Files/7-Zip:${PATH}"
+    fi
+    if command -v 7z >/dev/null 2>&1; then
+      ZIP="7z a -tzip -mx=9 -sdel"
+    elif command -v 7za >/dev/null 2>&1; then
+      ZIP="7za a -tzip -mx=9 -sdel"
+    elif command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1; then
+      PY_ZIP="$(command -v python3 || command -v python)"
+      ZIP="${PY_ZIP} -c \"import os,sys,zipfile; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED,compresslevel=9); [z.write(f) for f in sys.argv[2:]]; z.close(); [os.remove(f) for f in sys.argv[2:]]\""
+    fi
+  fi
+fi
+if [[ -n "${ZIP:-}" ]]; then
+  export ZIP
+  MAKE_ARGS+=("ZIP=${ZIP}")
+fi
+
+# On Windows Git Bash without cc on PATH, fall back to LLVM clang (or gcc) for QC preprocessing.
+if [[ -z "${CPP:-}" ]] && ! command -v cc >/dev/null 2>&1; then
+  if ! command -v clang >/dev/null 2>&1 && [[ -x "/c/Program Files/LLVM/bin/clang.exe" ]]; then
+    export PATH="/c/Program Files/LLVM/bin:${PATH}"
+  fi
+  if command -v clang >/dev/null 2>&1; then
+    MAKE_ARGS+=("CPP=clang --target=x86_64-linux-gnu -std=c23 -xc -E")
+  elif command -v gcc >/dev/null 2>&1; then
+    MAKE_ARGS+=("CPP=gcc -xc -E")
+  fi
+fi
+
 if ((CLEAN_BUILD == 1)); then
   echo "=> Cleaning old build artifacts in build/${CURRENT_BRANCH}"
-  make -C xonotic clean
-  rm -f "${PROGS_OUT}/"csprogs-*.pk3
+  make -C xonotic "${MAKE_ARGS[@]}" clean
+  rm -f "${BUILD_OUT}/"csprogs-*.pk3
 fi
 
 echo "=> Starting Compilation..."
-if ! make -C xonotic "${MAKE_TARGETS[@]}"; then
+if ! make -C xonotic "${MAKE_ARGS[@]}" "${MAKE_TARGETS[@]}"; then
   echo " -> Modpack compilation failed... aborting"
   exit 1
 else
   if ((TARGET_ALL == 1)); then
-    cp xonotic/qcsrc/csprogs-*.pk3 "${PROGS_OUT}" 2>/dev/null || true
+    cp xonotic/qcsrc/csprogs-*.pk3 "${BUILD_OUT}" 2>/dev/null || true
     if [[ -d "assets/gameboy" ]]; then
       echo "=> Packaging companion Gameboy PICO-8 pk3..."
-      GAMEBOY_PK3="${PROGS_OUT}/zzz-gameboy-pico8.pk3"
+      GAMEBOY_PK3="${BUILD_OUT}/zzz-gameboy-pico8.pk3"
       rm -f "${GAMEBOY_PK3}"
       if command -v zip >/dev/null 2>&1; then
         (cd assets/gameboy && zip -9r "${GAMEBOY_PK3}" .)

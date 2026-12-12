@@ -230,5 +230,48 @@ end
 churn() flip() churn()
 ok("abandoned_co", true)
 
-printh("expr-suspend passed=" .. passed .. " failed=" .. failed)
-printh("p8d done")
+-- 9. Heavy (>50k step) loops must slice cleanly across host ticks without error or spurious clock/input drift
+local function step_fn(v) return v + 1 end
+local ht0, hsum = t(), 0
+for i = 1, 260 do
+ for j = 1, 260 do
+  hsum = (hsum + step_fn(j)) % 1000
+ end
+end
+ok("heavy_top_slice", hsum == 400)
+
+local cb_u, cb_d, cb_done = 0, 0, false
+function _update()
+ if cb_done then return end
+ cb_u += 1
+ local s = 0
+ for i = 1, 260 do
+  for j = 1, 260 do
+   s = (s + step_fn(j)) % 1000
+  end
+ end
+ ok("heavy_update_slice", s == 400 and cb_u == 1)
+end
+
+function _draw()
+ if cb_done then return end
+ cb_d += 1
+ local s = 0
+ for x = 0, 127 do
+  for y = 0, 127 do
+   if y < 2 then pset(x, y, (x + y) % 16) s += pget(x, y) end
+  end
+ end
+ -- Verify >50k steps inside _draw() via second nested loop
+ local n = 0
+ for i = 1, 250 do
+  for j = 1, 250 do
+   if j == 250 then n += 1 end
+  end
+ end
+ ok("heavy_draw_slice", s == 1920 and n == 250 and cb_d == 1)
+ cb_done = true
+ printh("expr-suspend passed=" .. passed .. " failed=" .. failed)
+ printh("p8d done")
+ stop()
+end

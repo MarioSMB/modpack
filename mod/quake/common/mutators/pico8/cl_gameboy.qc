@@ -821,12 +821,13 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 			gb_acc = min(gb_acc + dt, 0.1);
 			float mask = ((controls) ? gb_sample_pico_buttons() : 0);
 			float ran = 0;
-			while (gb_acc >= 1 / rate && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
+			while ((p8_slicing || gb_acc >= 1 / rate) && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
 			{
 				p8_step(mask);
-				gb_acc -= 1 / rate;
 				ran += 1;
 				if (p8_apply_cart_request()) break;
+				if (p8_slicing) break;
+				gb_acc -= 1 / rate;
 			}
 			if (gb_acc > 2 / rate) gb_acc = 2 / rate;
 			gb_fps_n += ran;

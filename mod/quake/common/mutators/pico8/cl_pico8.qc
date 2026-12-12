@@ -41,7 +41,9 @@ float p8_trig(float x, entity exact, bool cosine);
 const float P8_NIL = 0, P8_BOOL = 1, P8_NUM = 2, P8_STR = 3, P8_TAB = 4, P8_FUN = 5, P8_BUI = 6, P8_CELL = 7, P8_THR = 8;
 const float P8_STEP_LIMIT = 50000;
 const float P8_INIT_YIELD = 8000;
+const float P8_FRAME_YIELD = 20000;
 const float P8_INIT_TOTAL_LIMIT = 8000000;
+const float P8_FRAME_TOTAL_LIMIT = 4000000;
 const string P8_FONT = "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007070707070007070700000705070000050205000005000500000505050004060706040103070301070101010000040404070507020702000002000000000001020000000303050500000002050200000000000000020202000205050000000507050705070306070205040201050303060507020100000002010101020204040402050207020500020702000000000201000007000000000000020402020201070505050703020202070704070107070406040705050704040701070407010107050707040404040705070507070507040400020002000002000201040201020400070007000102040201070406000202050501060006050705000303050700060101060003050503000703010600070301010006010507000505070500070202070007020203000503050500010101060007070505000305050500060505030006050701000205030600030503050006010403000702020200050505060005050702000505070700050202050005070403000704010703010101030102020204060404040602050000000000000007020400000007050705050705030507060101010603050505070701030107070103010106010105070505070505070202020707020202030505030505010101010707070505050305050505060505050307050701010205050306070503050506010704030702020202050505050605050507020505050707050502050505050704070704020107060203020602020202020302060203000407010000020502007f7f7f7f7f552a552a55417f5d5d3e3e6363773e1144114411043c1c1e101c2e3e3e1c363e3e1c081c3677361c1c1c3e1c141c3e7f2a3a3e6763673e7f5d7f417f3808080e0e3e636b633e081c3e1c0800005500003e7363733e081c7f3e223e1c081c3e3e7763633e000552200000112a44003e6b776b3e7f007f007f55555555550e041e2d2611212125020c1e20201c081e08241a4e043e4526225f12120a1e083c1106100c020c10227a2222121e2000023c083c10020c020202221c083e080c08123f12021c3c107e043802073202320f020e101c3e404020183e10080810083804023c32071278187a42020a72093e4b6d661a272273323c4a494946123a123a1a236222221c0c00082a4d000c1221407d79113d5d3e3c081e2e06247e2610244e04463c0a3c5a46301e041e4438143e2408083a56523008041c041e0608023e201c22222620183e1824723004362c26643e182442301a272223120e641c28780402062b1900000e1008000a1f120400040f150d00040c060e3e2014040230080e0808083e2220183e0808083e107e181412043e242232083e083e083c24221008047c1210083e2020203e247e242010062026100c3e20101826043e240438222420100c3e222d300c1c083e08042a2a20100c1c003e080404041c2404083e080804001c00003e3e2028102c083e305e08202020100e1024244442021e02021c3e2020100c0c12214000083e082a2a3e201408103c003e001e080424427e40281068061e041e043c043e2404041c1010103e1e101e101e3e003e201824242420101414145432020222120e3e2222223e3e2220100c3e203c2018062020100e001510080600041e140400000c081e001c18101c08046310080810630408";
 
 // the node ops (pico-8.js OP)
@@ -489,9 +491,9 @@ void p8_devkit_queue(float ch)
 	p8_devkit_count += 1;
 }
 float p8_outn, p8_outh;               // printh and error lines: how many, a sum of their characters
-float p8_started, p8_init_total;
-// Split heavy _init code across engine ticks using the same continuation stack as flip().
-#define P8_INIT_SLICE_DUE (p8_started == 1 && p8_steps >= P8_INIT_YIELD && p8_depth <= 12 && p8_safe_gc && p8_can_flip && !p8_cur_co)
+float p8_started, p8_init_total, p8_frame_total;
+// Split heavy _init, _update, or _draw work across engine ticks using the same continuation stack as flip().
+#define P8_SLICE_DUE (p8_steps >= ((p8_started == 1) ? P8_INIT_YIELD : P8_FRAME_YIELD) && p8_can_flip)
 entity p8_main;                       // the top level's function
 float p8_strings_buf = -1, p8_nodes_buf = -1;   // while loading: string constants' entities, nodes' entities, by index
 
@@ -2844,7 +2846,7 @@ void p8_execblock_from(entity start, entity first, entity fr)
 	for (entity s = start; s; )
 	{
 		if (p8_started == 1 && p8_stopped) return;
-		if (P8_INIT_SLICE_DUE)
+		if (P8_SLICE_DUE)
 		{
 			p8_yield_host = true; p8_flow = 6;
 			p8_co_push(2, fr, s, first, NULL, 0, 0, 0, 0);
@@ -2937,7 +2939,7 @@ void p8_numfor_run(entity n, entity fr, vector index, vector limit, vector step)
 	{
 		float cmp = ((index.x == limit.x) ? index.y - limit.y : index.x - limit.x);
 		if ((up && cmp > 0) || (!up && cmp < 0)) return;
-		if (P8_INIT_SLICE_DUE)
+		if (P8_SLICE_DUE)
 		{
 			p8_numfor_suspend(n, fr, index, limit, step, 0);
 			p8_yield_host = true; p8_flow = 6; return;
@@ -3096,7 +3098,7 @@ void p8_genfor_run(entity n, entity fr, entity tmp, bool from_iter)
 	{
 		if (!from_iter)
 		{
-			if (P8_INIT_SLICE_DUE) { p8_yield_host = true; p8_flow = 6; suspend_stage = 0; break; }
+			if (P8_SLICE_DUE) { p8_yield_host = true; p8_flow = 6; suspend_stage = 0; break; }
 			if ((p8_steps += 1) > P8_STEP_LIMIT) { p8_err("the frame ran too long"); break; }
 			entity args = p8_frame();
 			args.p8_s0t = tmp.p8_s1t; args.p8_s0n = tmp.p8_s1n; args.p8_s0e = tmp.p8_s1e;
@@ -3348,13 +3350,18 @@ void p8_exec(entity n, entity fr)
 		if (!oka || !okb || !okc) { p8_err("'for' values must be numbers"); return; }
 		if (!step.x && !step.y) { p8_err("'for' step is zero"); return; }
 		entity fsl = n.p8_sl;
-		if (!fsl.p8_x && step.x == 1 && !step.y && !from.y && to.x < 32767 && !(p8_started == 1 && p8_depth <= 12))
+		if (!fsl.p8_x && step.x == 1 && !step.y && !from.y && to.x < 32767)
 		{
 			.float sft = fsl.p8_ft, sfn = fsl.p8_fn;
 			.entity sfe = fsl.p8_fe;
 			entity body = n.p8_d;
 			for (float i = from.x; i <= to.x; i += 1)
 			{
+				if (P8_SLICE_DUE)
+				{
+					p8_numfor_suspend(n, fr, vec3(i, 0, 0), to, step, 0);
+					p8_yield_host = true; p8_flow = 6; return;
+				}
 				if ((p8_steps += 1) > P8_STEP_LIMIT) { p8_err("the frame ran too long"); return; }
 				fr.(sft) = P8_NUM; fr.(sfn) = i; fr.(sfe) = NULL;
 				p8_execblock(body, fr);
@@ -3378,7 +3385,7 @@ void p8_exec(entity n, entity fr)
 	{
 		for (;;)
 		{
-			if (P8_INIT_SLICE_DUE)
+			if (P8_SLICE_DUE)
 			{
 				p8_yield_host = true; p8_flow = 6;
 				p8_co_push(4, fr, n, NULL, NULL, 0, 0, 0, 0);
@@ -3417,7 +3424,7 @@ void p8_exec(entity n, entity fr)
 	{
 		for (;;)
 		{
-			if (P8_INIT_SLICE_DUE)
+			if (P8_SLICE_DUE)
 			{
 				p8_yield_host = true; p8_flow = 6;
 				p8_co_push(5, fr, n, NULL, NULL, 0, 0, 0, 0);
@@ -6190,8 +6197,10 @@ void p8_draw_builtins(float id, entity a, float argc)
 			p8_metaget(P8_TAB, se0, p8_names_tostring);
 			if (p8_t)
 			{
+				bool was_can_flip = p8_can_flip; p8_can_flip = false;
 				entity mt_args = p8_frame(); mt_args.p8_s0t = P8_TAB; mt_args.p8_s0n = 0; mt_args.p8_s0e = se0;
 				p8_call(p8_t, p8_n, p8_e, mt_args, 1);
+				p8_can_flip = was_can_flip;
 				if (p8_flow) return;
 				st0 = p8_t; sn0 = p8_n; se0 = p8_e;
 			}
@@ -7066,7 +7075,9 @@ void p8_data_builtins(float id, entity st, entity a, float argc)
 			p8_metaget(P8_TAB, pe0, p8_names_tostring);
 			if (p8_t)
 			{
+				bool was_can_flip = p8_can_flip; p8_can_flip = false;
 				p8_call_simple(p8_t, p8_n, p8_e, P8_TAB, 0, pe0, 1);
+				p8_can_flip = was_can_flip;
 				if (p8_flow) return;
 				pt0 = p8_t; pn0 = p8_n; pe0 = p8_e;
 			}
@@ -7321,7 +7332,9 @@ void p8_data_builtins(float id, entity st, entity a, float argc)
 				p8_metaget(P8_TAB, se0, p8_names_tostring);
 				if (p8_t)
 				{
+					bool was_can_flip = p8_can_flip; p8_can_flip = false;
 					p8_call_simple(p8_t, p8_n, p8_e, P8_TAB, 0, se0, 1);
+					p8_can_flip = was_can_flip;
 					if (p8_flow) return;
 					st0 = p8_t; sn0 = p8_n; se0 = p8_e;
 				}
@@ -7336,7 +7349,7 @@ void p8_data_builtins(float id, entity st, entity a, float argc)
 	{
 		float si = floor(x);
 		if (si == 0) { p8_retn(p8_fix(floor(p8_gcount * 0.25))); return; }
-		if (si == 1 || si == 2) { p8_retn(p8_fix(p8_steps / 200000)); return; }
+		if (si == 1 || si == 2) { p8_retn(p8_fix((p8_frame_total + p8_steps) / 200000)); return; }
 		if (si == 3) { p8_retn(p8_mapped_display); return; }
 		if (si == 4) { p8_retstr(""); p8_rc = 1; return; }
 		if (si == 5) { p8_retn(43); return; }
@@ -7772,25 +7785,30 @@ void p8_end_frame(bool advance_clock)
 void p8_step(float mask)
 {
 	if (p8_haserr || p8_stopped || (p8_flipped && framecount == p8_flip_drawframe)) return;
-	p8_devkit_delta = p8_devkit_pending_delta;
-	p8_devkit_pending_delta = '0 0 0';
-	p8_devkit_wheel = p8_devkit_pending_wheel;
-	p8_devkit_pending_wheel = 0;
-	mask &= 63;
-	if ((p8_devkit_flags & (P8_DEVKIT_ENABLE | P8_DEVKIT_BUTTONS)) == (P8_DEVKIT_ENABLE | P8_DEVKIT_BUTTONS))
+	bool was_slicing = p8_slicing;
+	p8_slicing = false;
+	if (!was_slicing)
 	{
-		// Left click is X, right click is O, and middle click is button 6.
-		if (p8_devkit_mouse_buttons & 1) mask |= 32;
-		if (p8_devkit_mouse_buttons & 2) mask |= 16;
-		if (p8_devkit_mouse_buttons & 4) mask |= 64;
+		p8_devkit_delta = p8_devkit_pending_delta;
+		p8_devkit_pending_delta = '0 0 0';
+		p8_devkit_wheel = p8_devkit_pending_wheel;
+		p8_devkit_pending_wheel = 0;
+		mask &= 63;
+		if ((p8_devkit_flags & (P8_DEVKIT_ENABLE | P8_DEVKIT_BUTTONS)) == (P8_DEVKIT_ENABLE | P8_DEVKIT_BUTTONS))
+		{
+			// Left click is X, right click is O, and middle click is button 6.
+			if (p8_devkit_mouse_buttons & 1) mask |= 32;
+			if (p8_devkit_mouse_buttons & 2) mask |= 16;
+			if (p8_devkit_mouse_buttons & 4) mask |= 64;
+		}
+		if (p8_print_waiting && p8_started == 2)
+		{
+			// The update keeps both input snapshots. A draw can refresh btn() while waiting.
+			if (!p8_draw_pending) p8_buttons = mask;
+		}
+		else if (p8_started != 1 || p8_flipped) p8_sample_buttons(mask);
+		p8_print_waiting = false;
 	}
-	if (p8_print_waiting && p8_started == 2)
-	{
-		// The update keeps both input snapshots. A draw can refresh btn() while waiting.
-		if (!p8_draw_pending) p8_buttons = mask;
-	}
-	else if (p8_started != 1 || p8_flipped) p8_sample_buttons(mask);
-	p8_print_waiting = false;
 	p8_flipped = false; p8_yield_host = false;
 	p8_steps = 0; p8_flow = 0; p8_safe_gc = 1; p8_can_flip = true;
 
@@ -7829,24 +7847,36 @@ void p8_step(float mask)
 		p8_init_total += p8_steps;
 		if (p8_init_total > P8_INIT_TOTAL_LIMIT) { p8_flipped = false; p8_err("_init ran too long"); }
 	}
+	else if (p8_flow == 6 && !p8_flipped)
+	{
+		p8_frame_total += p8_steps;
+		if (p8_frame_total > P8_FRAME_TOTAL_LIMIT) { p8_err("the frame ran too long"); }
+	}
 	p8_can_flip = false;
 	bool paused = (p8_flow == 6);
 	p8_guard_end();
 	if (p8_flipped && paused)
 	{
+		p8_frame_total = 0;
 		p8_flip_drawframe = framecount;
 		// Print waits in a running callback present without advancing its clock.
 		p8_end_frame(!p8_print_waiting || p8_started < 2);
 		return;
 	}
 	p8_flipped = false;
+	if (paused)
+	{
+		p8_slicing = true;
+		if (p8_galloc > 2000) p8_gc_pending = 1;
+		return;
+	}
+	p8_frame_total = 0;
 	if (p8_started < 2)
 	{
 		if (p8_galloc > 2000) p8_gc_pending = 1;
-		if (paused) return;
 		if (p8_started == 0 && !p8_haserr && !p8_stopped && !p8_cart_request)
 		{
-			if (!suspended) p8_sample_buttons(0);
+			if (!suspended || was_slicing) p8_sample_buttons(0);
 			p8_rawget(p8_G, P8_STR, 0, p8_name_init);
 			p8_started = ((p8_t != P8_NIL) ? 1 : 2);
 		}
@@ -8035,10 +8065,10 @@ void p8_newmachine()   // the cart's world: globals, the API, the screen cleared
 	p8_frameno = 0;
 	p8_cur_co = NULL; p8_co_stack = NULL;
 	p8_stopped = 0; p8_target_fps = 30; p8_time_ticks = 2; p8_ex = 0; p8_root_frames = NULL; p8_safe_gc = 0;
-	p8_flipped = false; p8_draw_pending = false; p8_print_waiting = false;
+	p8_flipped = false; p8_draw_pending = false; p8_print_waiting = false; p8_slicing = false;
 	p8_devkit_clear();
 	p8_buttons = p8_held0 = p8_held1 = p8_held2 = p8_held3 = p8_held4 = p8_held5 = p8_held6 = 0;
-	p8_outn = p8_outh = 0; p8_started = 0; p8_init_total = 0; p8_haserr = 0; p8_depth = 0; p8_flow = 0;
+	p8_outn = p8_outh = 0; p8_started = 0; p8_init_total = 0; p8_frame_total = 0; p8_haserr = 0; p8_depth = 0; p8_flow = 0;
 	p8_flush_cartdata();
 	for (k = 0; k < 128; ++k) p8_dmem[k] = 0;
 	p8_save_dirty = false;

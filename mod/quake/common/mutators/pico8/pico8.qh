@@ -96,6 +96,7 @@ void p8_draw_rects_3d(vector tl, vector dx, vector dy, vector out);
 
 // Shared state between cl_pico8.qc and cl_gameboy.qc
 float p8_ready, p8_loading, p8_loaded, p8_running, p8_haserr, p8_stopped, p8_benching;
+bool p8_slicing;
 float p8_lines, p8_frameno;
 string p8_cart, p8_why, p8_errline;
 vector P8_RGB[32];

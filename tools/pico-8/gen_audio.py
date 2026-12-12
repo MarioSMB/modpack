@@ -48,13 +48,83 @@ def p8_triangle(t):
     return 1.0 - abs(4.0 * ts - 2.0)
 
 
-def p8_tilted_saw(t):
+def p8_tilted_saw(t, a=0.875):
     # PICO-8 tilted saw phase-shifted to start at 0.0 zero-crossing
-    a = 0.875
     ts = (t + a * 0.5) % 1.0
     if ts < a:
         return (2.0 * ts / a) - 1.0
     return 1.0 - 2.0 * (ts - a) / (1.0 - a)
+
+
+def p8_piecewise(t, pts):
+    for i in range(len(pts) - 1):
+        t0, v0 = pts[i]
+        t1, v1 = pts[i + 1]
+        if t <= t1:
+            return v0 + (v1 - v0) * ((t - t0) / max(t1 - t0, 1e-9))
+    return pts[-1][1]
+
+
+def p8_triangle_buzz(t):
+    # Piecewise-linear shape matching Education 0.2.7 triangle + buzz (w0_b)
+    pts = ((0.0, 0.0), (0.21, 0.77), (0.56, -0.05), (0.74, -0.94), (1.0, 0.0))
+    return p8_piecewise(t, pts) - 0.035
+
+
+def p8_organ_buzz(t):
+    # Double-crest organ buzz matching Education 0.2.7 w5_b (h2 dominant)
+    pts = ((0.0, 0.0), (0.09, 0.38), (0.375, -0.85), (0.59, 0.56), (0.81, -0.85), (1.0, 0.0))
+    return p8_piecewise(t, pts) + 0.165
+
+
+def p8_noise_filtered(smooth=0.45, amp=0.40, seed=0x5A3C19):
+    # PICO-8 brown/filtered LFSR noise, seamless 1-second loop
+    n = SR
+    state = seed
+    prev = 0.0
+    out = []
+    for i in range(n):
+        if i % 4 == 0:
+            bit = ((state >> 0) ^ (state >> 2) ^ (state >> 3) ^ (state >> 5)) & 1
+            state = (state >> 1) | (bit << 22)
+            raw = ((state & 0xFF) / 127.5) - 1.0
+            prev = prev * smooth + raw * (1.0 - smooth)
+        out.append(prev * amp)
+    fade = 256
+    for i in range(fade):
+        a = i / fade
+        out[n - fade + i] = out[n - fade + i] * (1.0 - a) + out[i] * a
+    return out
+
+
+def p8_noise_metallic():
+    # PICO-8 noiz filter on instrument 6: pitched sample-and-hold white noise
+    # (1 random value held per half-period of BASE_FREQ, scaled linearly with pitch)
+    steps = 262
+    n = round(SR * steps / (2.0 * BASE_FREQ))
+    state = 0x3C9A51
+    vals = []
+    for _ in range(steps):
+        bit = ((state >> 0) ^ (state >> 2) ^ (state >> 3) ^ (state >> 5)) & 1
+        state = (state >> 1) | (bit << 22)
+        vals.append(((state & 0xFF) / 127.5) - 1.0)
+    mean = sum(vals) / len(vals)
+    vals = [v - mean for v in vals]
+    rms = math.sqrt(sum(v * v for v in vals) / len(vals))
+    target_rms = 0.125  # matches Education 0.2.7 w6_noiz / w6_c RMS ratio (~0.684)
+    scale = target_rms / max(rms, 1e-9)
+    return [vals[min(steps - 1, int(i * steps / n))] * scale for i in range(n)]
+
+
+def p8_phaser_wave(wave_fn, amp=0.40):
+    periods = 128
+    n = round(SR * periods / BASE_FREQ)
+    out = []
+    for i in range(n):
+        t1 = (i * periods / n) % 1.0
+        t2 = (i * (periods - 1) / n) % 1.0
+        out.append((wave_fn(t1) * 0.6 + wave_fn(t2) * 0.4) * amp)
+    return out
 
 
 def p8_square(t):
@@ -84,37 +154,12 @@ def p8_pulse(t):
 
 
 def p8_noise():
-    # PICO-8 brown/filtered LFSR noise, seamless 1-second loop
-    n = SR
-    state = 0x5A3C19
-    prev = 0.0
-    out = []
-    for i in range(n):
-        # Update LFSR every 4 samples for chunky retro grit at base pitch
-        if i % 4 == 0:
-            bit = ((state >> 0) ^ (state >> 2) ^ (state >> 3) ^ (state >> 5)) & 1
-            state = (state >> 1) | (bit << 22)
-            raw = ((state & 0xFF) / 127.5) - 1.0
-            prev = prev * 0.45 + raw * 0.55
-        out.append(prev * 0.40)
-    # Crossfade ends slightly for click-free loop
-    fade = 256
-    for i in range(fade):
-        a = i / fade
-        out[n - fade + i] = out[n - fade + i] * (1.0 - a) + out[i] * a
-    return out
+    return p8_noise_filtered(smooth=0.45, amp=0.40, seed=0x5A3C19)
 
 
 def p8_phaser():
     # PICO-8 phaser: two slightly detuned zero-crossing triangles (exact seamless loop)
-    periods = 128
-    n = round(SR * periods / BASE_FREQ)
-    out = []
-    for i in range(n):
-        t1 = (i * periods / n) % 1.0
-        t2 = (i * (periods - 1) / n) % 1.0
-        out.append((p8_triangle(t1) * 0.6 + p8_triangle(t2) * 0.4) * 0.40)
-    return out
+    return p8_phaser_wave(p8_triangle, amp=0.40)
 
 
 def tracker_organ(t):
@@ -237,15 +282,38 @@ def gen_cart_hit():
     return out
 
 
+def tracker_buzz_waves():
+    # Buzz variants measured in Education 0.2.7: tilted triangle, steeper tilted saw (15/16),
+    # 0.815x saw, 40% square, 21.875% pulse, octave-buzz organ, grittier noise, buzz phaser.
+    return (
+        gen_periodic(p8_triangle_buzz, amp=0.40 * 1.12),
+        gen_periodic(lambda t: p8_tilted_saw(t, 0.9375), amp=0.40),
+        gen_periodic(lambda t: 2 * ((t + 0.5) % 1) - 1, amp=0.40 * 2 / 3 * 0.815),
+        gen_periodic(lambda t: 1 if t < 0.40 else -1, amp=0.20),
+        gen_periodic(lambda t: 1 if t < 0.21875 else -1, amp=0.20),
+        gen_periodic(p8_organ_buzz, amp=0.40 * 2 / 3 * 0.68),
+        p8_noise_filtered(smooth=0.30, amp=0.38, seed=0x6B4D27),
+        p8_phaser_wave(p8_triangle_buzz, amp=0.40 * 1.12),
+    )
+
+
 def main():
     root = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'gameboy', 'sound')
     p8_dir = os.path.join(root, 'p8')
     wep_dir = os.path.join(root, 'weapons')
 
     tracker = tracker_waves()
+    buzz = tracker_buzz_waves()
+    noiz = p8_noise_metallic()
     waves = [(f'w{i}.wav', data, SR) for i, data in enumerate(tracker)]
     for level, cutoff in enumerate((2450, 1020), 1):
         waves.extend((f'w{i}d{level}.wav', dampen_loop(data, cutoff), SR) for i, data in enumerate(tracker))
+    waves.extend((f'w{i}b.wav', data, SR) for i, data in enumerate(buzz))
+    for level, cutoff in enumerate((2450, 1020), 1):
+        waves.extend((f'w{i}bd{level}.wav', dampen_loop(data, cutoff), SR) for i, data in enumerate(buzz))
+    waves.append(('w6n.wav', noiz, SR))
+    for level, cutoff in enumerate((2450, 1020), 1):
+        waves.append((f'w6nd{level}.wav', dampen_loop(noiz, cutoff), SR))
     waves += [(f'{name}.wav', data, 22050) for name, data in wavetable_basis()]
     for name, data, rate in waves:
         p = os.path.join(p8_dir, name)
