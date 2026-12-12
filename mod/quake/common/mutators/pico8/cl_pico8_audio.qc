@@ -13,6 +13,7 @@ const string P8_WAVE_SND[24] = {
 	"p8/w4d2.wav", "p8/w5d2.wav", "p8/w6d2.wav", "p8/w7d2.wav"
 };
 const float P8_SND_FORCELOOP = 2; // DarkPlaces CHANNELFLAG_FORCELOOP (1 << 1)
+const int P8_DETUNE_CHANNEL = 15;
 const float P8_AUDIO_TICKS_PER_SECOND = 22050.0 / 183.0;
 
 // 64 SFX slots: speed, loop start, loop end, and raw PICO-8 RAM (0x3200..0x42ff, 4352 bytes packed 2 bytes/float)
@@ -42,6 +43,7 @@ float p8_voice_prev[8];    // packed previous row, used by slide and retrigger
 float p8_ch_last_wave[4];
 float p8_ch_last_speed[4];
 float p8_ch_last_vol[4];
+float p8_ch_last_detune[4];
 float p8_ch_playing[4];
 
 #include "cl_pico8_wavetable.qh"
@@ -93,11 +95,14 @@ void p8_audio_init()
 void p8_audio_stop_output(int ch)
 {
 	p8_wavetable_stop(ch);
+	if (p8_snd_ent[ch] && p8_ch_last_detune[ch])
+		sound7(p8_snd_ent[ch], P8_DETUNE_CHANNEL, "misc/null.wav", 0, ATTN_NONE, 100, 0);
 	if (p8_snd_ent[ch] && p8_ch_playing[ch])
 		sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "misc/null.wav", 0, ATTN_NONE, 100, 0);
 	p8_ch_last_wave[ch] = -1;
 	p8_ch_last_speed[ch] = 0;
 	p8_ch_last_vol[ch] = 0;
+	p8_ch_last_detune[ch] = 0;
 	p8_ch_playing[ch] = 0;
 }
 
@@ -337,6 +342,11 @@ int p8_audio_dampen(int sid)
 	return floor((p8_sfx_ram[sid * 34 + 32] & 255) / 72) % 3;
 }
 
+int p8_audio_detune(int sid)
+{
+	return floor((p8_sfx_ram[sid * 34 + 32] & 255) / 8) % 3;
+}
+
 float p8_audio_note_limit(int sid)
 {
 	if (p8_sfx_l1[sid] == 0 && p8_sfx_l0[sid] > 0)
@@ -431,20 +441,51 @@ float p8_audio_inline_slot()
 	return 63;
 }
 
+bool p8_audio_channel_masked(int ch)
+{
+	return p8_mus_pat >= 0 && (p8_mus_mask & BIT(ch));
+}
+
+float p8_audio_remaining_ticks(int ch)
+{
+	int sid = p8_ch_sfx[ch];
+	if (sid < 0) return -1;
+	if (!p8_ch_released[ch] && p8_audio_has_loop(sid) && p8_ch_length[ch] <= 0)
+		return 1000000000;
+	float rem_notes = max(0, p8_audio_sfx_end(sid) - p8_voice_note[ch]);
+	if (p8_ch_length[ch] > 0)
+		rem_notes = min(rem_notes, max(0, p8_ch_length[ch] - p8_ch_elapsed[ch]));
+	return rem_notes * p8_sfx_spd[sid];
+}
+
 int p8_audio_sfx_channel(bool low_first)
 {
-	for (int slot = 0; slot < 4; ++slot)
+	// 1. Lowest unmasked idle channel (0..3)
+	for (int ch = 0; ch < 4; ++ch)
 	{
-		int ch = low_first ? slot : 3 - slot;
-		if (p8_mus_pat >= 0 && (p8_mus_mask & BIT(ch))) continue;
+		if (p8_audio_channel_masked(ch)) continue;
 		if (p8_ch_sfx[ch] < 0) return ch;
 	}
+	// 2. Lowest unmasked music channel (0..3)
+	if (!low_first)
+	{
+		for (int ch = 0; ch < 4; ++ch)
+		{
+			if (p8_audio_channel_masked(ch)) continue;
+			if (p8_ch_is_mus[ch]) return ch;
+		}
+	}
+	// 3. Unmasked channel with shortest remaining duration (ties break to highest channel)
+	int best = -1;
+	float best_rem = 2000000000;
 	for (int ch = 3; ch >= 0; --ch)
 	{
-		if (p8_mus_pat >= 0 && (p8_mus_mask & BIT(ch))) continue;
-		if (!p8_ch_is_mus[ch]) return ch;
+		if (p8_audio_channel_masked(ch)) continue;
+		if (low_first && p8_ch_is_mus[ch]) continue;
+		float rem = p8_audio_remaining_ticks(ch);
+		if (rem < best_rem) { best_rem = rem; best = ch; }
 	}
-	return -1;
+	return best;
 }
 
 void p8_audio_play_inline(float sid)
@@ -480,13 +521,29 @@ void p8_sfx_play(float n, float ch, float ofs, float len)
 		return;
 	}
 
+	if (ofs >= 32) return;
+
 	if (c < 0 || c >= 4)
 	{
+		// PICO-8 plays each SFX ID on at most one channel at a time.
+		// If it is already playing on a masked music channel, keep it there.
+		for (int i = 0; i < 4; ++i)
+		{
+			if (p8_ch_sfx[i] == sid)
+			{
+				if (p8_audio_channel_masked(i)) return;
+				p8_audio_stop_channel(i);
+			}
+		}
 		c = p8_audio_sfx_channel(false);
 		if (c < 0) return;
 	}
+	else
+	{
+		for (int i = 0; i < 4; ++i)
+			if (i != c && p8_ch_sfx[i] == sid) p8_audio_stop_channel(i);
+	}
 
-	if (ofs >= 32) return;
 	if (p8_ch_is_mus[c]) p8_mus_resume[c] = p8_ch_sfx[c];
 	p8_audio_launch(c, sid, max(0, floor(ofs)), max(0, floor(len)), false);
 }
@@ -674,6 +731,7 @@ void p8_audio_render_channel(int ch, float master)
 	}
 	float packed = p8_sfx_note_at(sid, floor(p8_voice_note[ch]));
 	int dampen = p8_audio_dampen(sid);
+	int detune = p8_audio_detune(sid);
 	vector sample = '0 0 0';
 	if (packed & 7168) sample = p8_audio_voice(ch, sid, packed);
 	if (sample.z >= 8 && !p8_audio_is_wavetable(sample.z - 8))
@@ -695,6 +753,7 @@ void p8_audio_render_channel(int ch, float master)
 			sample.y *= custom.y;
 			sample.z = custom.z;
 			dampen = max(dampen, p8_audio_dampen(instrument));
+			detune = max(detune, p8_audio_detune(instrument));
 		}
 	}
 	float vol = sample.y * 0.32 * master;
@@ -707,6 +766,8 @@ void p8_audio_render_channel(int ch, float master)
 		if (p8_ch_playing[ch] && p8_ch_last_vol[ch] > 0)
 		{
 			sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "", 0, ATTN_NONE, p8_ch_last_speed[ch], P8_SND_FORCELOOP);
+			if (p8_ch_last_detune[ch])
+				sound7(p8_snd_ent[ch], P8_DETUNE_CHANNEL, "", 0, ATTN_NONE, p8_ch_last_speed[ch], P8_SND_FORCELOOP);
 			p8_ch_last_vol[ch] = 0;
 		}
 		return;
@@ -725,16 +786,32 @@ void p8_audio_render_channel(int ch, float master)
 		speed = bound(20, 148 + 54 * log(sample.x) / log(2), 400);
 	wave += 8 * dampen;
 	bool restart = !p8_ch_playing[ch] || wave != p8_ch_last_wave[ch];
-	if (p8_snd_ent[ch] && (restart || fabs(speed - p8_ch_last_speed[ch]) > 0.1
+	bool detune_changed = (detune != p8_ch_last_detune[ch]);
+	if (p8_snd_ent[ch] && (restart || detune_changed || fabs(speed - p8_ch_last_speed[ch]) > 0.1
 		|| fabs(vol - p8_ch_last_vol[ch]) > 0.001))
 	{
 		setorigin(p8_snd_ent[ch], view_origin);
+		float main_vol = ((detune > 0) ? vol * 0.8 : vol);
 		sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, ((restart) ? P8_WAVE_SND[wave] : ""),
-			vol, ATTN_NONE, speed, P8_SND_FORCELOOP);
+			main_vol, ATTN_NONE, speed, P8_SND_FORCELOOP);
+		if (detune > 0)
+		{
+			// Measured on Education 0.2.7: triangle detune1/2 adds 0.75x / 1.5x fifth/fourth;
+			// other waveforms add a slightly detuned copy (~1/256 or ~1/128 shift).
+			float base_wave = wave & 7;
+			float dratio = ((base_wave == 0) ? ((detune == 1) ? 0.75 : 1.5) : ((detune == 1) ? 0.99609375 : 0.9921875));
+			float dspeed = bound(1, speed * dratio, 980);
+			bool drestart = restart || !p8_ch_last_detune[ch];
+			sound7(p8_snd_ent[ch], P8_DETUNE_CHANNEL, ((drestart) ? P8_WAVE_SND[wave] : ""),
+				vol * 0.4, ATTN_NONE, dspeed, P8_SND_FORCELOOP);
+		}
+		else if (p8_ch_last_detune[ch])
+			sound7(p8_snd_ent[ch], P8_DETUNE_CHANNEL, "misc/null.wav", 0, ATTN_NONE, 100, 0);
 		p8_ch_playing[ch] = 1;
 		p8_ch_last_wave[ch] = wave;
 		p8_ch_last_speed[ch] = speed;
 		p8_ch_last_vol[ch] = vol;
+		p8_ch_last_detune[ch] = detune;
 	}
 }
 

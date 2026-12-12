@@ -118,7 +118,7 @@ float p8p_err, p8p_utf8;
 float p8p_nlines, p8p_sec_idx, p8p_sec_kind, p8p_sec_any, p8p_gfx_r, p8p_map_r, p8p_sfx_r, p8p_mus_r;
 string p8p_gff_acc;
 float p8p_nlua, p8p_lex_row, p8p_lex_col, p8p_ntoks;
-float p8p_pos, p8p_parse_depth;
+float p8p_pos, p8p_parse_depth, p8p_short_line;
 entity p8p_main_proto, p8p_main_head, p8p_main_tail;
 entity p8p_sh[256]; // string constant interning hash buckets (uses p8_hnx while compiling)
 
@@ -298,7 +298,7 @@ void p8p_start(float lines)
 	p8p_gfx_r = 0; p8p_map_r = 0; p8p_sfx_r = 0; p8p_mus_r = 0;
 	strcpy(p8p_gff_acc, "");
 	p8p_nlua = 0; p8p_lex_row = 0; p8p_lex_col = 0; p8p_ntoks = 0;
-	p8p_pos = 0; p8p_parse_depth = 0;
+	p8p_pos = 0; p8p_parse_depth = 0; p8p_short_line = 0;
 	p8_loading = 10;
 }
 
@@ -1134,7 +1134,7 @@ entity p8p_suffixed()
 		}
 		else if (t == TK_LPAREN || t == TK_STR || t == TK_LBRACE)
 		{
-			if (t == TK_LPAREN && p8p_pos > 0 && p8p_tl(p8p_pos) != p8p_tl(p8p_pos - 1)) break;
+			if (t == TK_LPAREN && p8p_short_line > 0 && p8p_tl(p8p_pos) != p8p_short_line) break;
 			entity args2 = p8p_call_args();
 			entity cl = p8p_mknode(O_CALL); cl.p8_a = e; cl.p8_b = args2;
 			e = cl;
@@ -1492,6 +1492,8 @@ entity p8p_statement(float stop_line)
 
 entity p8p_block(float stop_line)
 {
+	float prev_short = p8p_short_line;
+	p8p_short_line = stop_line;
 	entity head = NULL, tail = NULL;
 	while (!p8p_err && !p8p_block_end())
 	{
@@ -1509,9 +1511,10 @@ entity p8p_block(float stop_line)
 			break;
 		}
 		entity st = p8p_statement(stop_line);
-		if (p8p_err) return head;
+		if (p8p_err) { p8p_short_line = prev_short; return head; }
 		if (st) { if (tail) tail.p8_nx = st; else head = st; tail = st; }
 	}
+	p8p_short_line = prev_short;
 	return head;
 }
 

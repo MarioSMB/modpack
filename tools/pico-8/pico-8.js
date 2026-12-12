@@ -200,17 +200,24 @@ export function parse(src) {
 	const name = () => expect('name').v;
 	const blockEnd = () => ['end', 'else', 'elseif', 'until', 'eof'].includes(toks[p].t);
 
+	let shortLine = 0;
 	function block(stopLine = 0) {
+		const prevShort = shortLine;
+		shortLine = stopLine;
 		const body = [];
-		while (!blockEnd()) {
-			if (stopLine && toks[p].line !== stopLine) break;
-			if (accept(';')) continue;
-			if (check('return')) {
-				const line = next().line; const exprs = [];
-				if (!blockEnd() && !check(';') && !(stopLine && toks[p].line !== stopLine)) exprs.push(...exprList());
-				accept(';'); body.push({ k: 'return', exprs, line }); break;
+		try {
+			while (!blockEnd()) {
+				if (stopLine && toks[p].line !== stopLine) break;
+				if (accept(';')) continue;
+				if (check('return')) {
+					const line = next().line; const exprs = [];
+					if (!blockEnd() && !check(';') && !(stopLine && toks[p].line !== stopLine)) exprs.push(...exprList());
+					accept(';'); body.push({ k: 'return', exprs, line }); break;
+				}
+				body.push(statement(stopLine));
 			}
-			body.push(statement(stopLine));
+		} finally {
+			shortLine = prevShort;
 		}
 		return body;
 	}
@@ -324,7 +331,7 @@ export function parse(src) {
 			else if (t.t === '[') { next(); const key = expr(); expect(']'); e = { k: 'index', obj: e, key, line: t.line }; }
 			else if (t.t === ':') { next(); const m = name(); e = { k: 'method', obj: e, name: m, args: callArgs(), line: t.line }; }
 			else if (t.t === '(' || t.t === 'str' || t.t === '{') {
-				if (t.t === '(' && t.line !== toks[p - 1].line) break;
+				if (t.t === '(' && shortLine && t.line !== shortLine) break;
 				e = { k: 'call', fn: e, args: callArgs(), line: t.line };
 			} else break;
 		}

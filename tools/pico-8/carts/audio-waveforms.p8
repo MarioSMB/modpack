@@ -72,9 +72,9 @@ function _update60()
    play("wavetable-rom",8)
   elseif segment==18 then
    wave(0,shaped)
-   note(8,24,8,0)
+   for c=0,3 do note(8+c,24,8,0) end
    play("four-voices",8)
-   for c=1,3 do sfx(8,c) end
+   for c=1,3 do sfx(8+c,c) end
   else
    printh("p8d done")
   end
