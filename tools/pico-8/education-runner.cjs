@@ -62,6 +62,7 @@ canvas.getContext = (type) => type === '2d' ? context2d : null;
 const state = {};
 const buttons = new Uint8Array(8);
 const captures = [];
+const skippedDraws = [];
 let tick = 0;
 let running = false;
 let finished = false;
@@ -152,18 +153,23 @@ if (replay && !countPresents) Object.defineProperty(state, 'frame_number', {
 			return;
 		}
 		if (!stride && (advance === 3 || advance === 4)) stride = advance - 2;
-		else if (stride === 1 && advance === 2 && tick - frameStartTick >= 2) {
-			// After a stall, Education can execute two 60 Hz updates and
-			// present only the second. Both consumed the pending input mask.
-			if (replay.checkpoints.has(frame)) {
-				stopReplay(`Education skipped the canvas draw for replay frame ${frame}`);
-				return;
+		else if (stride && advance > stride && advance % stride === 0 && tick - frameStartTick >= advance) {
+			// After a CPU stall at either 60 Hz (stride 1) or 30 Hz (stride 2),
+			// Education can run multiple updates and present only the final one.
+			// Every combined update consumed the pending input mask.
+			const skipped = advance / stride - 1;
+			for (let k = 0; k < skipped; k++) {
+				if (replay.checkpoints.has(frame + k)) {
+					stopReplay(`Education skipped the canvas draw for replay frame ${frame + k}`);
+					return;
+				}
+				if (replayKey(frame + k + 1) !== buttons[0]) {
+					stopReplay(`Education combined updates across an input change at replay frame ${frame + k + 1}`);
+					return;
+				}
+				skippedDraws.push(frame + k);
 			}
-			if (replayKey(frame + 1) !== buttons[0]) {
-				stopReplay(`Education combined updates across an input change at replay frame ${frame + 1}`);
-				return;
-			}
-			frame++;
+			frame += skipped;
 		}
 		else if (advance !== stride) {
 			stopReplay(`Unexpected Education frame ${next} after replay frame ${frame}`);
@@ -178,7 +184,7 @@ if (replay && !countPresents) Object.defineProperty(state, 'frame_number', {
 		}
 		if (frame === replay.frames) {
 			finished = true;
-			const result = { width: 128, height: 128, fps: 60 / stride, format: 'rgb24-base64', captures };
+			const result = { width: 128, height: 128, fps: 60 / stride, format: 'rgb24-base64', captures, skippedDraws };
 			process.stdout.write(JSON.stringify(result) + '\n', () => process.exit(0));
 			return;
 		}

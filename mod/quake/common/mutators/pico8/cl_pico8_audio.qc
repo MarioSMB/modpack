@@ -20,7 +20,9 @@ const string P8_WAVE_SND[51] = {
 	"p8/w6n.wav", "p8/w6nd1.wav", "p8/w6nd2.wav"
 };
 const float P8_SND_FORCELOOP = 2; // DarkPlaces CHANNELFLAG_FORCELOOP (1 << 1)
-const int P8_REVERB_CHANNEL = 14;
+const int P8_REVERB_CHANNEL = 10; // 4 polyphonic reverb echo slots per voice (channels 10..13)
+const int P8_REVERB_VOICES = 4;
+const int P8_REVERB_SLOTS = 16;
 const int P8_DETUNE_CHANNEL = 15;
 const float P8_AUDIO_TICKS_PER_SECOND = 22050.0 / 183.0;
 
@@ -53,19 +55,19 @@ float p8_ch_last_speed[4];
 float p8_ch_last_vol[4];
 float p8_ch_last_detune[4];
 float p8_ch_playing[4];
-// 1-tap feedback reverb state per voice (reverb1 = 16.6 ms / 2 ticks, reverb2 = 33.2 ms / 4 ticks)
-float p8_rev_level[4];
-float p8_rev_wave[4];
-float p8_rev_speed[4];
-float p8_rev_vol[4];
-float p8_rev_playing[4];
-float p8_rev_last_wave[4];
-float p8_rev_last_speed[4];
-float p8_rev_last_vol[4];
-float p8_rev_pend_time[4];
-float p8_rev_pend_wave[4];
-float p8_rev_pend_speed[4];
-float p8_rev_pend_vol[4];
+// 4-voice polyphonic feedback reverb ring buffer per PICO-8 channel (reverb1 = 16.6 ms, reverb2 = 33.2 ms)
+float p8_rev_feed[4];
+float p8_rev_s_active[16];
+float p8_rev_s_wave[16];
+float p8_rev_s_speed[16];
+float p8_rev_s_vol[16];
+float p8_rev_s_delay[16];
+float p8_rev_s_age[16];
+float p8_rev_s_dur[16];
+float p8_rev_s_playing[16];
+float p8_rev_s_last_wave[16];
+float p8_rev_s_last_speed[16];
+float p8_rev_s_last_vol[16];
 
 #include "cl_pico8_wavetable.qh"
 
@@ -106,9 +108,15 @@ void p8_audio_init()
 		p8_mus_resume[ch] = -1;
 		p8_ch_last_wave[ch] = -1;
 		p8_ch_playing[ch] = 0;
-		p8_rev_wave[ch] = -1;
-		p8_rev_last_wave[ch] = -1;
-		p8_rev_pend_wave[ch] = -1;
+		p8_rev_feed[ch] = -1;
+		for (int v = 0; v < P8_REVERB_VOICES; ++v)
+		{
+			int s = ch * P8_REVERB_VOICES + v;
+			p8_rev_s_active[s] = 0;
+			p8_rev_s_wave[s] = -999;
+			p8_rev_s_last_wave[s] = -999;
+			p8_rev_s_playing[s] = 0;
+		}
 	}
 	p8_mus_pat = -1;
 	p8_mus_pat_count = -1;
@@ -116,22 +124,40 @@ void p8_audio_init()
 	p8_mus_fade_vol = 1;
 }
 
+string p8_audio_rev_snd(int w)
+{
+	return ((w >= 0) ? P8_WAVE_SND[w] : P8_BASIS_SND[-(w + 1)]);
+}
+
+bool p8_audio_reverb_active(int ch)
+{
+	int base = ch * P8_REVERB_VOICES;
+	for (int v = 0; v < P8_REVERB_VOICES; ++v)
+		if (p8_rev_s_active[base + v] || p8_rev_s_playing[base + v]) return true;
+	return false;
+}
+
 void p8_audio_stop_reverb(int ch)
 {
-	if (p8_snd_ent[ch] && p8_rev_playing[ch])
-		sound7(p8_snd_ent[ch], P8_REVERB_CHANNEL, "misc/null.wav", 0, ATTN_NONE, 100, 0);
-	p8_rev_level[ch] = 0;
-	p8_rev_wave[ch] = -1;
-	p8_rev_speed[ch] = 0;
-	p8_rev_vol[ch] = 0;
-	p8_rev_playing[ch] = 0;
-	p8_rev_last_wave[ch] = -1;
-	p8_rev_last_speed[ch] = 0;
-	p8_rev_last_vol[ch] = 0;
-	p8_rev_pend_time[ch] = 0;
-	p8_rev_pend_wave[ch] = -1;
-	p8_rev_pend_speed[ch] = 0;
-	p8_rev_pend_vol[ch] = 0;
+	int base = ch * P8_REVERB_VOICES;
+	p8_rev_feed[ch] = -1;
+	for (int v = 0; v < P8_REVERB_VOICES; ++v)
+	{
+		int s = base + v;
+		if (p8_snd_ent[ch] && p8_rev_s_playing[s])
+			sound7(p8_snd_ent[ch], P8_REVERB_CHANNEL + v, "misc/null.wav", 0, ATTN_NONE, 100, 0);
+		p8_rev_s_active[s] = 0;
+		p8_rev_s_wave[s] = -999;
+		p8_rev_s_speed[s] = 0;
+		p8_rev_s_vol[s] = 0;
+		p8_rev_s_delay[s] = 0;
+		p8_rev_s_age[s] = 0;
+		p8_rev_s_dur[s] = 0;
+		p8_rev_s_playing[s] = 0;
+		p8_rev_s_last_wave[s] = -999;
+		p8_rev_s_last_speed[s] = 0;
+		p8_rev_s_last_vol[s] = 0;
+	}
 }
 
 void p8_audio_stop_output(int ch)
@@ -783,81 +809,119 @@ void p8_audio_advance_channel(int ch, float ticks)
 void p8_audio_tick_reverb(int ch, float dt, float master, int reverb, int dry_wave, float dry_speed, float dry_vol)
 {
 	if (master <= 0) { p8_audio_stop_reverb(ch); return; }
+	int base = ch * P8_REVERB_VOICES;
+	for (int v = 0; v < P8_REVERB_VOICES; ++v)
+		if (p8_rev_s_active[base + v]) p8_rev_s_age[base + v] += dt;
+
 	// Education 0.2.7 measured reverb tap delays: reverb1 = 2 ticks (16.6 ms), reverb2 = 4 ticks (33.2 ms), 0.5x feedback per tap.
-	int active_rev = ((reverb > 0) ? reverb : p8_rev_level[ch]);
-	float delay = ((active_rev == 2) ? (732.0 / 22050.0) : (366.0 / 22050.0));
+	bool has_dry = (reverb > 0 && dry_wave != -999 && dry_vol > 0.001);
+	float delay = ((reverb == 2) ? (732.0 / 22050.0) : (366.0 / 22050.0));
 
-	if (reverb > 0 && dry_wave >= 0 && dry_vol > 0.001)
+	if (p8_rev_feed[ch] >= 0)
 	{
-		p8_rev_level[ch] = reverb;
-		float target_wet = dry_vol * ((reverb == 2) ? 0.50 : 0.45);
-		if (p8_rev_pend_wave[ch] < 0)
+		int fslot = base + p8_rev_feed[ch];
+		bool same = has_dry && p8_rev_s_active[fslot] && p8_rev_s_wave[fslot] == dry_wave
+			&& fabs(p8_rev_s_delay[fslot] - delay) < 0.001
+			&& fabs(dry_speed - p8_rev_s_speed[fslot]) <= max(0.5, p8_rev_s_speed[fslot] * 0.02);
+		if (same)
 		{
-			p8_rev_pend_time[ch] = delay;
-			p8_rev_pend_wave[ch] = dry_wave;
-			p8_rev_pend_speed[ch] = dry_speed;
-			p8_rev_pend_vol[ch] = target_wet;
+			p8_rev_s_vol[fslot] = max(dry_vol, p8_rev_s_vol[fslot] * pow(0.5, dt / delay));
+			p8_rev_s_speed[fslot] = dry_speed;
 		}
 		else
 		{
-			p8_rev_pend_wave[ch] = dry_wave;
-			p8_rev_pend_speed[ch] = dry_speed;
-			p8_rev_pend_vol[ch] = max(p8_rev_pend_vol[ch], target_wet);
+			if (p8_rev_s_active[fslot]) p8_rev_s_dur[fslot] = max(p8_rev_s_age[fslot], 0.012);
+			p8_rev_feed[ch] = -1;
 		}
 	}
 
-	if (p8_rev_pend_wave[ch] >= 0)
+	if (has_dry && p8_rev_feed[ch] < 0)
 	{
-		p8_rev_pend_time[ch] -= dt;
-		if (p8_rev_pend_time[ch] <= 0)
+		int pick = -1;
+		float weakest = 1000000;
+		for (int v = 0; v < P8_REVERB_VOICES; ++v)
 		{
-			p8_rev_wave[ch] = p8_rev_pend_wave[ch];
-			p8_rev_speed[ch] = p8_rev_pend_speed[ch];
-			p8_rev_vol[ch] = max(p8_rev_vol[ch], p8_rev_pend_vol[ch]);
-			p8_rev_pend_wave[ch] = -1;
-			p8_rev_pend_vol[ch] = 0;
+			int s = base + v;
+			if (!p8_rev_s_active[s]) { pick = v; break; }
+			float taps = floor(p8_rev_s_age[s] / max(0.005, p8_rev_s_delay[s]));
+			float est = p8_rev_s_vol[s] * pow(0.5, taps);
+			if (est < weakest) { weakest = est; pick = v; }
 		}
+		int nslot = base + pick;
+		p8_rev_s_active[nslot] = 1;
+		p8_rev_s_wave[nslot] = dry_wave;
+		p8_rev_s_speed[nslot] = dry_speed;
+		p8_rev_s_vol[nslot] = dry_vol;
+		p8_rev_s_delay[nslot] = delay;
+		p8_rev_s_age[nslot] = 0;
+		p8_rev_s_dur[nslot] = -1;
+		p8_rev_feed[ch] = pick;
 	}
 
-	if (p8_rev_wave[ch] >= 0 && p8_rev_vol[ch] > 0.001)
+	for (int v = 0; v < P8_REVERB_VOICES; ++v)
 	{
-		bool dry_feeds = (reverb > 0 && dry_wave >= 0 && dry_vol > 0.001 && p8_rev_pend_wave[ch] < 0);
-		if (dry_feeds)
+		int s = base + v;
+		if (!p8_rev_s_active[s] && !p8_rev_s_playing[s]) continue;
+		float sd = max(0.005, p8_rev_s_delay[s]);
+		float age = p8_rev_s_age[s];
+		float dur = p8_rev_s_dur[s];
+		float v0 = p8_rev_s_vol[s];
+		float wet = 0;
+		bool alive = p8_rev_s_active[s] != 0;
+		if (alive && age >= sd)
 		{
-			float steady = dry_vol * ((reverb == 2) ? 0.50 : 0.45);
-			p8_rev_wave[ch] = dry_wave;
-			p8_rev_speed[ch] = dry_speed;
-			p8_rev_vol[ch] = steady + (p8_rev_vol[ch] - steady) * pow(0.5, dt / delay);
+			if (dur < 0)
+				wet = v0 * 0.5;
+			else if (dur < sd)
+			{
+				// Fast note shorter than the delay line: pulse each tap k for dur seconds at 0.5^k gain.
+				float k = floor(age / sd);
+				float peak = v0 * pow(0.5, k);
+				if (peak <= 0.0015) alive = false;
+				else if (age - k * sd < dur) wet = peak;
+			}
+			else if (age < dur)
+				wet = v0 * 0.5;
+			else
+			{
+				wet = v0 * 0.5 * pow(0.5, (age - dur) / sd);
+				if (wet <= 0.0015) { alive = false; wet = 0; }
+			}
 		}
-		else
-			p8_rev_vol[ch] *= pow(0.5, dt / delay);
-	}
 
-	if (p8_rev_wave[ch] < 0 || p8_rev_vol[ch] <= 0.0015)
-	{
-		if (p8_rev_playing[ch])
+		if (!alive)
 		{
-			sound7(p8_snd_ent[ch], P8_REVERB_CHANNEL, "misc/null.wav", 0, ATTN_NONE, 100, 0);
-			p8_rev_playing[ch] = 0;
-			p8_rev_last_wave[ch] = -1;
-			p8_rev_last_vol[ch] = 0;
+			if (p8_snd_ent[ch] && p8_rev_s_playing[s])
+				sound7(p8_snd_ent[ch], P8_REVERB_CHANNEL + v, "misc/null.wav", 0, ATTN_NONE, 100, 0);
+			p8_rev_s_active[s] = 0;
+			p8_rev_s_playing[s] = 0;
+			p8_rev_s_last_wave[s] = -999;
+			p8_rev_s_last_vol[s] = 0;
+			if (p8_rev_feed[ch] == v) p8_rev_feed[ch] = -1;
+			continue;
 		}
-		if (p8_rev_pend_wave[ch] < 0) { p8_rev_wave[ch] = -1; p8_rev_vol[ch] = 0; p8_rev_level[ch] = 0; }
-		return;
-	}
-
-	int rw = p8_rev_wave[ch];
-	float rspd = p8_rev_speed[ch], rvol = p8_rev_vol[ch];
-	bool rrestart = !p8_rev_playing[ch] || rw != p8_rev_last_wave[ch];
-	if (p8_snd_ent[ch] && (rrestart || fabs(rspd - p8_rev_last_speed[ch]) > 0.1 || fabs(rvol - p8_rev_last_vol[ch]) > 0.001))
-	{
-		setorigin(p8_snd_ent[ch], view_origin);
-		sound7(p8_snd_ent[ch], P8_REVERB_CHANNEL, ((rrestart) ? P8_WAVE_SND[rw] : ""),
-			rvol, ATTN_NONE, rspd, P8_SND_FORCELOOP);
-		p8_rev_playing[ch] = 1;
-		p8_rev_last_wave[ch] = rw;
-		p8_rev_last_speed[ch] = rspd;
-		p8_rev_last_vol[ch] = rvol;
+		if (wet <= 0.0015)
+		{
+			if (p8_snd_ent[ch] && p8_rev_s_playing[s] && p8_rev_s_last_vol[s] > 0)
+			{
+				sound7(p8_snd_ent[ch], P8_REVERB_CHANNEL + v, "", 0, ATTN_NONE, p8_rev_s_last_speed[s], P8_SND_FORCELOOP);
+				p8_rev_s_last_vol[s] = 0;
+			}
+			continue;
+		}
+		int rw = p8_rev_s_wave[s];
+		float rspd = p8_rev_s_speed[s] * (1 + (v + 1) * 0.000001);
+		bool rrestart = !p8_rev_s_playing[s] || rw != p8_rev_s_last_wave[s];
+		if (p8_snd_ent[ch] && (rrestart || fabs(rspd - p8_rev_s_last_speed[s]) > 0.1 || fabs(wet - p8_rev_s_last_vol[s]) > 0.001))
+		{
+			setorigin(p8_snd_ent[ch], view_origin);
+			sound7(p8_snd_ent[ch], P8_REVERB_CHANNEL + v, ((rrestart) ? p8_audio_rev_snd(rw) : ""),
+				wet, ATTN_NONE, rspd, P8_SND_FORCELOOP);
+			p8_rev_s_playing[s] = 1;
+			p8_rev_s_last_wave[s] = rw;
+			p8_rev_s_last_speed[s] = rspd;
+			p8_rev_s_last_vol[s] = wet;
+		}
 	}
 }
 
@@ -866,8 +930,8 @@ void p8_audio_render_channel(int ch, float master, float dt)
 	int sid = p8_ch_sfx[ch];
 	if (sid < 0)
 	{
-		if (p8_rev_level[ch] > 0 || p8_rev_playing[ch])
-			p8_audio_tick_reverb(ch, dt, master, 0, -1, 0, 0);
+		if (p8_audio_reverb_active(ch))
+			p8_audio_tick_reverb(ch, dt, master, 0, -999, 0, 0);
 		return;
 	}
 	if (master <= 0)
@@ -915,7 +979,7 @@ void p8_audio_render_channel(int ch, float master, float dt)
 	if (vol <= 0.001)
 	{
 		if (p8_ch_table[ch] >= 0 && p8_ch_last_vol[ch] > 0)
-			p8_wavetable_play(ch, p8_ch_table[ch], p8_ch_last_speed[ch], 0, p8_ch_table_dampen[ch]);
+			p8_wavetable_play(ch, p8_ch_table[ch], p8_ch_last_speed[ch], 0, p8_ch_table_dampen[ch], p8_ch_table_detune[ch]);
 		if (p8_ch_playing[ch] && p8_ch_last_vol[ch] > 0)
 		{
 			sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "", 0, ATTN_NONE, p8_ch_last_speed[ch], P8_SND_FORCELOOP);
@@ -923,8 +987,8 @@ void p8_audio_render_channel(int ch, float master, float dt)
 				sound7(p8_snd_ent[ch], P8_DETUNE_CHANNEL, "", 0, ATTN_NONE, p8_ch_last_speed[ch], P8_SND_FORCELOOP);
 			p8_ch_last_vol[ch] = 0;
 		}
-		if (reverb > 0 || p8_rev_level[ch] > 0 || p8_rev_playing[ch])
-			p8_audio_tick_reverb(ch, dt, master, 0, -1, 0, 0);
+		if (reverb > 0 || p8_audio_reverb_active(ch))
+			p8_audio_tick_reverb(ch, dt, master, 0, -999, 0, 0);
 		return;
 	}
 
@@ -932,9 +996,16 @@ void p8_audio_render_channel(int ch, float master, float dt)
 	if (base_wave >= 8)
 	{
 		if (p8_ch_playing[ch]) p8_audio_stop_output(ch);
-		p8_wavetable_play(ch, base_wave - 8, sample.x, vol, max(dampen, p8_audio_dampen(base_wave - 8)));
-		if (p8_rev_level[ch] > 0 || p8_rev_playing[ch])
-			p8_audio_tick_reverb(ch, dt, master, 0, -1, 0, 0);
+		int wt_sid = base_wave - 8;
+		int wt_dampen = max(dampen, p8_audio_dampen(wt_sid));
+		int wt_detune = max(detune, p8_audio_detune(wt_sid));
+		int wt_reverb = max(reverb, p8_audio_reverb(wt_sid));
+		p8_wavetable_play(ch, wt_sid, sample.x, vol, wt_dampen, wt_detune);
+		if (wt_reverb > 0 || p8_audio_reverb_active(ch))
+		{
+			vector rf = ((wt_reverb > 0) ? p8_wavetable_reverb_feed(ch, wt_sid, sample.x, vol, wt_dampen) : '-999 0 0');
+			p8_audio_tick_reverb(ch, dt, master, wt_reverb, rf.x, rf.y, rf.z);
+		}
 		return;
 	}
 	if (p8_ch_table[ch] >= 0) p8_wavetable_stop(ch);
@@ -957,18 +1028,23 @@ void p8_audio_render_channel(int ch, float master, float dt)
 		|| fabs(vol - p8_ch_last_vol[ch]) > 0.001))
 	{
 		setorigin(p8_snd_ent[ch], view_origin);
-		float main_vol = ((detune > 0) ? vol * 0.8 : vol);
+		float main_vol = ((detune > 0 && base_wave != 7) ? vol * (5.0 / 6.0) : vol);
 		sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, ((restart) ? P8_WAVE_SND[wave] : ""),
 			main_vol, ATTN_NONE, speed, P8_SND_FORCELOOP);
 		if (detune > 0)
 		{
-			// Measured on Education 0.2.7: triangle detune1/2 adds 0.75x / 1.5x fifth/fourth;
-			// other waveforms add a slightly detuned copy (~1/256 or ~1/128 shift).
-			float dratio = ((base_wave == 0) ? ((detune == 1) ? 0.75 : 1.5) : ((detune == 1) ? 0.99609375 : 0.9921875));
+			// Measured on Education 0.2.7:
+			// triangle: 0.75x (detune1) / 1.5x (detune2); phaser: 0.975x / 1.9815x;
+			// other built-in waveforms: 0.99485x (detune1) / octave-up 1.9897x (detune2).
+			float dratio;
+			if (base_wave == 0) dratio = ((detune == 1) ? 0.75 : 1.5);
+			else if (base_wave == 7) dratio = ((detune == 1) ? 0.975 : 1.9815);
+			else dratio = ((detune == 1) ? 0.99485 : 1.9897);
 			float dspeed = bound(1, speed * dratio, 980);
+			float det_vol = ((base_wave == 7) ? vol * 0.5 : vol * (5.0 / 12.0));
 			bool drestart = restart || !p8_ch_last_detune[ch];
 			sound7(p8_snd_ent[ch], P8_DETUNE_CHANNEL, ((drestart) ? P8_WAVE_SND[wave] : ""),
-				vol * 0.4, ATTN_NONE, dspeed, P8_SND_FORCELOOP);
+				det_vol, ATTN_NONE, dspeed, P8_SND_FORCELOOP);
 		}
 		else if (p8_ch_last_detune[ch])
 			sound7(p8_snd_ent[ch], P8_DETUNE_CHANNEL, "misc/null.wav", 0, ATTN_NONE, 100, 0);
@@ -978,7 +1054,7 @@ void p8_audio_render_channel(int ch, float master, float dt)
 		p8_ch_last_vol[ch] = vol;
 		p8_ch_last_detune[ch] = detune;
 	}
-	if (reverb > 0 || p8_rev_level[ch] > 0 || p8_rev_playing[ch])
+	if (reverb > 0 || p8_audio_reverb_active(ch))
 		p8_audio_tick_reverb(ch, dt, master, reverb, wave, speed, vol);
 }
 
