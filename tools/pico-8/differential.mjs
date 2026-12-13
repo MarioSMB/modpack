@@ -16,6 +16,12 @@ const { values: args } = parseArgs({
 		canvas: { type: 'boolean' },
 		celeste: { type: 'string' },
 		terra: { type: 'string' },
+		cart: { type: 'string' },
+		frames: { type: 'string' },
+		keys: { type: 'string' },
+		'init-flips': { type: 'string' },
+		'target-cart': { type: 'string' },
+		'extra-cart': { type: 'string', multiple: true },
 		darkplaces: { type: 'string' },
 		basedir: { type: 'string' },
 		baseline: { type: 'string' },
@@ -55,6 +61,23 @@ if (args.celeste) {
 		keys: [...repeat(0, 29), ...repeat(16, 4), 0], state: 'room.x..","..room.y' });
 }
 if (args.terra) cases.push({ name: 'terra-title', file: args.terra, frames: 60, keys: [0] });
+if (args.cart) {
+	const customFrames = args.frames ? Number(args.frames) : 30;
+	if (!Number.isInteger(customFrames) || customFrames < 1) throw new Error('--frames must be a positive integer');
+	const customKeys = args.keys
+		? args.keys.trim().split(/[\s,]+/).filter(Boolean).map((v) => Number(v))
+		: [0];
+	if (!customKeys.length || customKeys[0] !== 0 || customKeys.some((k) => !Number.isInteger(k) || k < 0 || k > 63)) {
+		throw new Error('--keys must be decimal masks 0-63 starting with 0');
+	}
+	const customInitFlips = args['init-flips'] ? Number(args['init-flips']) : 0;
+	if (!Number.isInteger(customInitFlips) || customInitFlips < 0) throw new Error('--init-flips must be a non-negative integer');
+	cases.push({
+		name: 'custom', file: args.cart, frames: customFrames, keys: customKeys,
+		initFlips: customInitFlips,
+		...(args['target-cart'] ? { targetCart: args['target-cart'] } : {}),
+	});
+}
 if (args.canvas) {
 	const elephant = repeat(0, 140);
 	for (const i of [64, 75, 83, 91, 99, 107]) elephant[i] = 32;
@@ -72,6 +95,8 @@ if (args.canvas) {
 if (args.help) {
 	console.log(`node tools/pico-8/differential.mjs --out NEW_DIRECTORY
   [--native PICO8_EXE] [--education PICO8_EDU_JS] [--canvas] [--celeste P8_FILE] [--terra P8_FILE]
+  [--cart P8_FILE [--frames N] [--keys "0 16 ..."] [--init-flips N] [--target-cart NAME]]
+  [--extra-cart [MOUNT_REL=]FILE ...]
   [--darkplaces DP_EXE --basedir XONOTIC_ROOT --assets GAMEBOY_PK3
    --baseline DAT_DIRECTORY] [--patched DAT_DIRECTORY]
   [--case CASE_NAME] [--map dance] [--startup-seconds 15] [--js-reference]
@@ -99,11 +124,23 @@ for (const name of args.case ?? []) {
 }
 const selected = cases.filter((test) => !args.case || args.case.includes(test.name));
 
+const extraCarts = (args['extra-cart'] ?? []).map((spec) => {
+	const eq = spec.indexOf('=');
+	const hasAlias = eq > 0 && !/^[a-zA-Z]:[\\/]/.test(spec);
+	const rawRel = hasAlias ? spec.slice(0, eq) : path.basename(spec);
+	const filePath = path.resolve(hasAlias ? spec.slice(eq + 1) : spec);
+	const rel = rawRel.replace(/\\/g, '/').replace(/^\/+/, '');
+	if (!rel || rel.includes('..') || rel.startsWith('/') || rel.endsWith('/')) {
+		throw new Error(`Invalid --extra-cart mount path: ${rawRel}`);
+	}
+	return { rel, filePath };
+});
 const datFiles = ['csprogs.dat', 'progs.dat', 'menu.dat'];
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const out = path.resolve(args.out);
 for (const file of [
-	args.native, args.education, args.darkplaces, args.assets,
+	args.native, args.education, args.darkplaces, args.assets, args.cart,
+	...extraCarts.map((entry) => entry.filePath),
 	...variants.flatMap((variant) => datFiles.map((name) => path.join(args[variant], name))),
 ].filter(Boolean)) {
 	if (!(await fs.stat(file)).isFile()) throw new Error(`Expected a file: ${file}`);
@@ -322,6 +359,11 @@ async function runDarkPlaces(variant, source) {
 		await fs.writeFile(path.join(data, name), bytes);
 	}
 	await fs.copyFile(args.assets, path.join(data, 'zzz-gameboy-pico8.pk3'));
+	for (const { rel, filePath } of extraCarts) {
+		const dest = path.join(data, 'p8', rel);
+		await fs.mkdir(path.dirname(dest), { recursive: true });
+		await fs.copyFile(filePath, dest);
+	}
 	const config = [
 		'log_file p8-differential.log', 'sv_public 0', 'sv_cheats 1', 'cl_p8_muted 1',
 		'cl_allow_uid2name 0', 'vid_fullscreen 0', 'vid_width 640', 'vid_height 480',
@@ -372,12 +414,23 @@ async function runNative(source, education = false) {
 		const file = path.join(home, 'fixture.p8');
 		const cart = source.get(test.name).native;
 		await fs.writeFile(file, education && !args.canvas ? cart.replace('printh(line,"capture.txt")', 'printh(line)') : cart);
+		const extraFlags = extraCarts.flatMap(({ rel, filePath }) => ['--extra-cart', `${rel}=${filePath}`]);
+		if (!education) {
+			for (const { rel, filePath } of extraCarts) {
+				const dest = path.join(home, rel);
+				await fs.mkdir(path.dirname(dest), { recursive: true });
+				await fs.copyFile(filePath, dest);
+			}
+		}
 		try {
 			if (args.canvas) {
 				const plan = path.join(home, 'replay.json');
-				await fs.writeFile(plan, JSON.stringify({ frames: test.frames, keys: test.keys, runtimeSeed: 1 }));
+				await fs.writeFile(plan, JSON.stringify({
+					frames: test.frames, keys: test.keys, runtimeSeed: 1,
+					...(test.targetCart ? { targetCart: test.targetCart } : {}),
+				}));
 				const runner = path.join(here, 'education-runner.cjs');
-				const execution = await launch(process.execPath, [runner, engine, file, '--replay', plan], home, 90, 'process.log', true);
+				const execution = await launch(process.execPath, [runner, engine, file, ...extraFlags, '--replay', plan], home, 90, 'process.log', true);
 				if (execution.code !== 0 || execution.signal) throw new Error('Education replay failed. See process.log.');
 				const frame = JSON.parse(await fs.readFile(path.join(home, 'canvas.json'), 'utf8')).captures.at(-1);
 				const rgb = Buffer.from(frame.rgb, 'base64');
@@ -386,7 +439,7 @@ async function runNative(source, education = false) {
 				continue;
 			}
 			const execution = education
-				? await launch(process.execPath, [path.join(here, 'education-runner.cjs'), engine, file], home, 50, 'process.log')
+				? await launch(process.execPath, [path.join(here, 'education-runner.cjs'), engine, file, ...extraFlags], home, 50, 'process.log')
 				: await launch(engine, [
 				'-home', home, '-root_path', home, '-volume', '0', '-x', file,
 			], home, 30, 'process.log');
@@ -591,7 +644,10 @@ const darkplaces = variants.length ? {
 	assetsSha256: sha256(await fs.readFile(args.assets)),
 	map: args.map,
 } : undefined;
-await fs.writeFile(path.join(out, 'report.json'), JSON.stringify({ manifest, missing, darkplaces, runs, comparisons }, null, 2) + '\n');
+const extraCartManifest = extraCarts.length
+	? Object.fromEntries(await Promise.all(extraCarts.map(async ({ rel, filePath }) => [rel, sha256(await fs.readFile(filePath))])))
+	: undefined;
+await fs.writeFile(path.join(out, 'report.json'), JSON.stringify({ manifest, ...(extraCartManifest ? { extraCarts: extraCartManifest } : {}), missing, darkplaces, runs, comparisons }, null, 2) + '\n');
 for (const reason of Object.values(missing)) console.log(reason);
 console.log(`Report: ${path.join(out, 'report.json')}`);
 process.exitCode = failed ? 1 : 0;

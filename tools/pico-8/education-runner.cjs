@@ -6,23 +6,61 @@ const vm = require('node:vm');
 const { createHash } = require('node:crypto');
 
 // --replay and --presents take a JSON plan with one-based checkpoints, decimal player-zero
-// button masks (hold the final mask), and optional seed: 1 or runtimeSeed: 1. The last frame is
-// always captured. Standard output is a JSON object with base64 RGB24 captures.
-const [bundle, cartPath, mode, planPath] = process.argv.slice(2);
-if (!bundle || !cartPath || (mode !== undefined && (!['--replay', '--presents', '--audio'].includes(mode) || !planPath)) || process.argv.length > 6) {
-	throw new Error('Usage: node education-runner.cjs BUNDLE CART [--replay PLAN.json | --presents PLAN.json | --audio OUTPUT.wav]');
+// button masks (hold the final mask), optional seed: 1 or runtimeSeed: 1, and optional targetCart
+// (wait for load() to launch that mounted companion cart before counting replay frames).
+// Repeatable --extra-cart [MOUNT_REL=]FILE mounts companion carts/includes under /user_data/carts/.
+const argv = process.argv.slice(2);
+const positional = [];
+const extraCarts = [];
+let mode;
+let planPath;
+for (let i = 0; i < argv.length; i++) {
+	const arg = argv[i];
+	if (arg === '--extra-cart') {
+		const spec = argv[++i];
+		if (!spec) throw new Error('--extra-cart requires [MOUNT_REL=]FILE');
+		const eq = spec.indexOf('=');
+		const rawRel = eq > 0 && !/^[a-zA-Z]:[\\/]/.test(spec) ? spec.slice(0, eq) : path.basename(spec);
+		const filePath = eq > 0 && !/^[a-zA-Z]:[\\/]/.test(spec) ? spec.slice(eq + 1) : spec;
+		const rel = rawRel.replace(/\\/g, '/').replace(/^\/+/, '');
+		if (!rel || rel.includes('..') || rel.startsWith('/') || rel.endsWith('/')) {
+			throw new Error(`Invalid --extra-cart mount path: ${rawRel}`);
+		}
+		extraCarts.push({ rel, filePath });
+	} else if (['--replay', '--presents', '--audio'].includes(arg)) {
+		if (mode) throw new Error(`Duplicate mode flag: ${arg}`);
+		mode = arg;
+		planPath = argv[++i];
+		if (!planPath) throw new Error(`${arg} requires an argument`);
+	} else if (arg.startsWith('--')) {
+		throw new Error(`Unknown flag: ${arg}`);
+	} else {
+		positional.push(arg);
+	}
+}
+const [bundle, cartPath] = positional;
+if (!bundle || !cartPath || positional.length !== 2) {
+	throw new Error('Usage: node education-runner.cjs BUNDLE CART [--extra-cart [REL=]FILE ...] [--replay PLAN.json | --presents PLAN.json | --audio OUTPUT.wav]');
 }
 const audioPath = mode === '--audio' ? planPath : null;
 const replay = mode && !audioPath ? readPlan(planPath) : null;
 const drivenClock = replay || audioPath;
 const countPresents = mode === '--presents';
-let cart = fs.readFileSync(cartPath);
-if (!replay || countPresents) cart = Buffer.from(cart.toString('utf8').replace(/\r/g, '') + '\n');
-else if (!/^__(?:gfx|gff|label|map|sfx|music)__\r?$/m.test(cart.toString('latin1'))) {
-	// Education's text importer removes the final character of a Lua-only
-	// section with a single trailing newline. Terminate the section explicitly.
-	cart = Buffer.concat([cart, Buffer.from('\n\n')]);
+function prepareP8Buffer(buf, normalizeLf) {
+	if (normalizeLf) return Buffer.from(buf.toString('utf8').replace(/\r/g, '') + '\n');
+	if (!/^__(?:gfx|gff|label|map|sfx|music)__\r?$/m.test(buf.toString('latin1'))) {
+		// Education's text importer removes the final character of a Lua-only
+		// section with a single trailing newline. Terminate the section explicitly.
+		return Buffer.concat([buf, Buffer.from('\n\n')]);
+	}
+	return buf;
 }
+let cart = prepareP8Buffer(fs.readFileSync(cartPath), !replay || countPresents);
+const mountedExtras = extraCarts.map(({ rel, filePath }) => {
+	const raw = fs.readFileSync(filePath);
+	const data = /\.p8$/i.test(rel) ? prepareP8Buffer(raw, false) : raw;
+	return { rel, data };
+});
 if (replay?.seed === 1) {
 	const luaHeader = cart.indexOf('\n__lua__');
 	const lua = luaHeader !== -1 ? cart.indexOf(10, luaHeader + 1) + 1 : 0;
@@ -31,15 +69,16 @@ if (replay?.seed === 1) {
 }
 
 function readPlan(file) {
-	const { frames, keys = [0], checkpoints = [], seed, runtimeSeed } = JSON.parse(fs.readFileSync(file, 'utf8'));
+	const { frames, keys = [0], checkpoints = [], seed, runtimeSeed, targetCart } = JSON.parse(fs.readFileSync(file, 'utf8'));
 	if (!Number.isSafeInteger(frames) || frames < 1 ||
 		!Array.isArray(keys) || keys[0] !== 0 || keys.some((key) => !Number.isInteger(key) || key < 0 || key > 63) ||
 		!Array.isArray(checkpoints) || checkpoints.some((frame) => !Number.isSafeInteger(frame) || frame < 1 || frame > frames) ||
 		(seed !== undefined && seed !== 1) || (runtimeSeed !== undefined && runtimeSeed !== 1) ||
-		(seed !== undefined && runtimeSeed !== undefined)) {
-		throw new Error('Invalid replay plan: supply positive frames, optional checkpoints, keys 0–63 starting with 0, and optionally seed: 1 or runtimeSeed: 1');
+		(seed !== undefined && runtimeSeed !== undefined) ||
+		(targetCart !== undefined && (typeof targetCart !== 'string' || !targetCart || targetCart.includes('..')))) {
+		throw new Error('Invalid replay plan: supply positive frames, optional checkpoints, keys 0–63 starting with 0, optional targetCart, and optionally seed: 1 or runtimeSeed: 1');
 	}
-	return { frames, keys, checkpoints: new Set([...checkpoints, frames]), seed, runtimeSeed };
+	return { frames, keys, checkpoints: new Set([...checkpoints, frames]), seed, runtimeSeed, targetCart };
 }
 
 const noop = () => {};
@@ -142,9 +181,10 @@ function animationFrame(callback) {
 if (replay && !countPresents) Object.defineProperty(state, 'frame_number', {
 	get: () => educationFrame,
 	set(next) {
-		if (finished || !running || next === educationFrame) return;
-		const advance = next - educationFrame;
+		const prev = educationFrame;
 		educationFrame = next;
+		if (finished || !running || next === prev) return;
+		const advance = next - prev;
 		// Large _init calls can span multiple Education ticks at 30 Hz.
 		// The first callback frame adds two extra ticks. The following host
 		// iteration publishes the counter before polling buttons again.
@@ -227,10 +267,18 @@ function canvasRgb() {
 	return bytes.toString('base64');
 }
 
+const targetRunningName = replay?.targetCart ? path.posix.basename(replay.targetCart.replace(/\\/g, '/')) : 'fixture.p8';
 function log(...args) {
 	if (replay) {
 		const line = args.join(' ');
-		if (line.startsWith('[codo] run_cart current_filename: fixture.p8 ')) running = true;
+		if (line.includes(`running_filename: ${targetRunningName} `)) {
+			running = true;
+			stride = 0;
+			frame = 1;
+			frameStartTick = tick;
+			canvasPixels = undefined;
+			buttons[0] = replayKey(1);
+		}
 		if (!line.startsWith('loading url_str: data:')) console.error(...args);
 		return;
 	}
@@ -256,6 +304,11 @@ const runtime = {
 		};
 		context.FS.mkdirTree('/user_data/carts');
 		context.FS.writeFile('/user_data/carts/fixture.p8', cart);
+		for (const { rel, data } of mountedExtras) {
+			const dest = `/user_data/carts/${rel}`;
+			context.FS.mkdirTree(path.posix.dirname(dest));
+			context.FS.writeFile(dest, data);
+		}
 	}],
 };
 const context = vm.createContext({
@@ -297,8 +350,16 @@ const memoryFS = replaceOnce(source, 'FS.mount(IDBFS,{},"/user_data");', '');
 const ready = replaceOnce(memoryFS, 'FS.syncfs(true,function(err){', '(function(cb){cb(null)})(function(err){');
 vm.runInContext(ready, context, { filename: bundle, displayErrors: false });
 function dropCart() {
-	context.p8_dropped_cart = 'data:application/octet-stream;base64,' + cart.toString('base64');
-	context.p8_dropped_cart_name = 'fixture.p8';
+	if (mountedExtras.length > 0) {
+		// Launch fixture.p8 from /user_data/carts/ so #include, load(), and reload()
+		// resolve companion files mounted alongside it.
+		const boot = Buffer.from('pico-8 cartridge // http://www.pico-8.com\nversion 43\n__lua__\nload("fixture.p8")\n\n', 'utf8');
+		context.p8_dropped_cart = 'data:application/octet-stream;base64,' + boot.toString('base64');
+		context.p8_dropped_cart_name = 'loader.p8';
+	} else {
+		context.p8_dropped_cart = 'data:application/octet-stream;base64,' + cart.toString('base64');
+		context.p8_dropped_cart_name = 'fixture.p8';
+	}
 	context.codo_command = 9;
 }
 function runCart() { context.codo_key_buffer = [114, 117, 110, 13]; }

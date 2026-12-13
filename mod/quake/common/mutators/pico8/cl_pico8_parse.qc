@@ -117,7 +117,7 @@ float p8p_up_buf = -1;
 float p8p_err, p8p_utf8;
 float p8p_nlines, p8p_sec_idx, p8p_sec_kind, p8p_sec_any, p8p_gfx_r, p8p_map_r, p8p_sfx_r, p8p_mus_r;
 string p8p_gff_acc;
-float p8p_nlua, p8p_lex_row, p8p_lex_col, p8p_ntoks;
+float p8p_nlua, p8p_lex_row, p8p_lex_col, p8p_ntoks, p8p_inc_lb;
 float p8p_pos, p8p_parse_depth, p8p_short_line;
 entity p8p_main_proto, p8p_main_head, p8p_main_tail;
 entity p8p_sh[256]; // string constant interning hash buckets (uses p8_hnx while compiling)
@@ -249,28 +249,183 @@ float p8p_hex2(string s, float pos)
 	return d0 * 16 + d1;
 }
 
-// ---- Phase 10: read .p8 sections
-void p8p_append_lua_includes(string rawline, float depth)
+// ---- Phase 10: read .p8 sections and expand PICO-8 #include directives
+float p8p_section_kind(string line)
+{
+	string tr = p8p_trim(line);
+	float len = strlen(tr);
+	if (substring(line, 0, 2) != "__" || len < 5 || substring(tr, len - 2, 2) != "__") return 0;
+	for (float j = 2; j < len - 2; ++j)
+	{
+		float ch = str2chr(tr, j);
+		if (ch >= 128 || !p8p_is_id_cont(ch)) return 0;
+	}
+	if (tr == "__lua__") return 1;
+	if (tr == "__gfx__") return 2;
+	if (tr == "__gff__") return 3;
+	if (tr == "__map__") return 4;
+	if (tr == "__sfx__") return 5;
+	if (tr == "__music__") return 6;
+	return 99;
+}
+
+float p8p_match_open_lb(string s, float pos, float slen)
+{
+	if (pos >= slen || str2chr(s, pos) != 91) return -1;
+	float k = pos + 1;
+	while (k < slen && str2chr(s, k) == 61) k += 1;
+	if (k < slen && str2chr(s, k) == 91) return k - pos - 1;
+	return -1;
+}
+
+void p8p_inc_scan_lb(string line)
+{
+	float slen = strlen(line), pos = 0;
+	while (pos < slen)
+	{
+		if (p8p_inc_lb >= 0)
+		{
+			if (str2chr(line, pos) == 93)
+			{
+				float k = pos + 1;
+				while (k < slen && str2chr(line, k) == 61) k += 1;
+				if (k < slen && str2chr(line, k) == 93 && k - pos - 1 == p8p_inc_lb)
+				{
+					p8p_inc_lb = -1;
+					pos = k + 1;
+					continue;
+				}
+			}
+			pos += 1;
+			continue;
+		}
+		float c = str2chr(line, pos);
+		float c1 = ((pos + 1 < slen) ? str2chr(line, pos + 1) : 0);
+		if (c == 34 || c == 39)
+		{
+			pos += 1;
+			while (pos < slen)
+			{
+				float sc = str2chr(line, pos);
+				if (sc == 92) { pos += 2; continue; }
+				pos += 1;
+				if (sc == c) break;
+			}
+			continue;
+		}
+		if (c == 45 && c1 == 45)
+		{
+			float lv = p8p_match_open_lb(line, pos + 2, slen);
+			if (lv >= 0) { p8p_inc_lb = lv; pos += 4 + lv; continue; }
+			break;
+		}
+		if (c == 47 && c1 == 47) break;
+		if (c == 91)
+		{
+			float lv2 = p8p_match_open_lb(line, pos, slen);
+			if (lv2 >= 0) { p8p_inc_lb = lv2; pos += 2 + lv2; continue; }
+		}
+		pos += 1;
+	}
+}
+
+bool p8p_safe_inc_path(string path)
+{
+	float len = strlen(path);
+	if (len < 1 || len > 128 || strstrofs(path, "..", 0) >= 0) return false;
+	float seg_len = 0, seg_first = 0, seg_last = 0;
+	for (float i = 0; i < len; ++i)
+	{
+		float ch = str2chr(path, i);
+		if (ch == 47)
+		{
+			if (seg_len < 1 || seg_first == 32 || seg_first == 46 || seg_last == 32 || seg_last == 46) return false;
+			seg_len = 0;
+			continue;
+		}
+		bool ok = (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57)
+			|| ch == 32 || ch == 45 || ch == 46 || ch == 95;
+		if (!ok) return false;
+		if (seg_len == 0) seg_first = ch;
+		seg_last = ch;
+		seg_len += 1;
+	}
+	if (seg_len < 1 || seg_first == 32 || seg_first == 46 || seg_last == 32 || seg_last == 46) return false;
+	return true;
+}
+
+void p8p_append_lua_includes(string rawline)
 {
 	string tr = p8p_trim(rawline);
-	if (depth < 12 && substring(tr, 0, 9) == "#include ")
+	if (p8p_inc_lb < 0 && substring(tr, 0, 9) == "#include ")
 	{
 		string inc = p8p_trim(substring(tr, 9, -1));
-		float ib = buf_create();
-		float ok = p8_buf_loadfile(strcat("data/p8/", inc), ib);
-		if (!ok) ok = p8_buf_loadfile(strcat("p8/", inc), ib);
-		if (ok)
+		string inc_path = inc;
+		float want_tab = -1;
+		float colon = strstrofs(inc, ":", 0);
+		if (colon >= 0)
 		{
-			float in_n = buf_getsize(ib);
-			for (float j = 0; j < in_n; ++j)
-				p8p_append_lua_includes(p8p_strip_cr(bufstr_get(ib, j)), depth + 1);
-			buf_del(ib);
+			string tab_str = substring(inc, colon + 1, -1);
+			float tlen = strlen(tab_str);
+			bool all_digits = (tlen > 0);
+			float tv = 0;
+			for (float d = 0; d < tlen; ++d)
+			{
+				float dc = str2chr(tab_str, d);
+				if (dc < 48 || dc > 57) { all_digits = false; break; }
+				tv = tv * 10 + (dc - 48);
+			}
+			if (!all_digits) { p8p_fail(strcat("could not #include ", inc), p8_lines); return; }
+			want_tab = tv;
+			inc_path = substring(inc, 0, colon);
+		}
+		if (!p8p_safe_inc_path(inc_path))
+		{
+			p8p_fail(strcat("could not #include ", inc), p8_lines);
 			return;
 		}
+		float ib = buf_create();
+		float ok = p8_buf_loadfile(strcat("data/p8/", inc_path), ib);
+		if (!ok) ok = p8_buf_loadfile(strcat("p8/", inc_path), ib);
+		if (!ok)
+		{
+			buf_del(ib);
+			p8p_fail(strcat("could not #include ", inc), p8_lines);
+			return;
+		}
+		float in_n = buf_getsize(ib);
+		bool has_sections = false;
+		for (float j = 0; j < in_n; ++j)
+		{
+			if (p8p_section_kind(p8p_strip_cr(bufstr_get(ib, j))) > 0) { has_sections = true; break; }
+		}
+		float sec = ((has_sections) ? 0 : 1);
+		float cur_tab = 0;
+		for (float k = 0; k < in_n; ++k)
+		{
+			string il = p8p_strip_cr(bufstr_get(ib, k));
+			if (has_sections)
+			{
+				float sk = p8p_section_kind(il);
+				if (sk > 0) { sec = sk; continue; }
+			}
+			if (sec != 1) continue;
+			if (want_tab >= 0 && substring(il, 0, 4) == "-->8")
+			{
+				cur_tab += 1;
+				continue;
+			}
+			if (want_tab >= 0 && cur_tab != want_tab) continue;
+			bufstr_set(p8p_lua_buf, p8p_nlua, il);
+			p8p_nlua += 1;
+			p8p_inc_scan_lb(il);
+		}
 		buf_del(ib);
+		return;
 	}
 	bufstr_set(p8p_lua_buf, p8p_nlua, rawline);
 	p8p_nlua += 1;
+	p8p_inc_scan_lb(rawline);
 }
 
 float p8p_open(string cart)
@@ -297,7 +452,7 @@ void p8p_start(float lines)
 	p8p_sec_idx = 0; p8p_sec_kind = 0; p8p_sec_any = 0;
 	p8p_gfx_r = 0; p8p_map_r = 0; p8p_sfx_r = 0; p8p_mus_r = 0;
 	strcpy(p8p_gff_acc, "");
-	p8p_nlua = 0; p8p_lex_row = 0; p8p_lex_col = 0; p8p_ntoks = 0;
+	p8p_nlua = 0; p8p_lex_row = 0; p8p_lex_col = 0; p8p_ntoks = 0; p8p_inc_lb = -1;
 	p8p_pos = 0; p8p_parse_depth = 0; p8p_short_line = 0;
 	p8_loading = 10;
 }
@@ -313,28 +468,17 @@ void p8p_step_sections(float budget)
 		if (strlen(line) >= 16380)
 			LOG_WARNF("p8: line %g reached DarkPlaces 16383-byte line limit and may be truncated", p8_lines);
 		string tr = p8p_trim(line);
-		float len = strlen(tr);
-		float section = substring(line, 0, 2) == "__" && len >= 5 && substring(tr, len - 2, 2) == "__";
-		for (float j = 2; section && j < len - 2; ++j)
-		{
-			float ch = str2chr(tr, j);
-			if (ch >= 128 || !p8p_is_id_cont(ch)) { section = 0; break; }
-		}
-		if (section)
+		float section = p8p_section_kind(line);
+		if (section > 0)
 		{
 			p8p_sec_any = 1;
-			if (tr == "__lua__") p8p_sec_kind = 1;
-			else if (tr == "__gfx__") p8p_sec_kind = 2;
-			else if (tr == "__gff__") p8p_sec_kind = 3;
-			else if (tr == "__map__") p8p_sec_kind = 4;
-			else if (tr == "__sfx__") p8p_sec_kind = 5;
-			else if (tr == "__music__") p8p_sec_kind = 6;
-			else p8p_sec_kind = 99;
+			p8p_sec_kind = section;
 			continue;
 		}
 		if (p8p_sec_kind == 1)
 		{
-			p8p_append_lua_includes(line, 0);
+			p8p_append_lua_includes(line);
+			if (p8p_err) return;
 		}
 		else if (p8p_sec_kind == 2 && tr != "" && p8p_gfx_r < 128)
 		{
@@ -385,7 +529,10 @@ void p8p_step_sections(float budget)
 		{
 			// Bare Lua file without section headers
 			for (float j = 0; j < p8p_nlines; ++j)
-				p8p_append_lua_includes(p8p_strip_cr(bufstr_get(p8p_lines_buf, j)), 0);
+			{
+				p8p_append_lua_includes(p8p_strip_cr(bufstr_get(p8p_lines_buf, j)));
+				if (p8p_err) return;
+			}
 		}
 		for (float r = p8p_gfx_r; r < 128; ++r) strcpy(p8_gfxtext[r], p8p_pad_zero("", 128));
 		for (float r2 = p8p_map_r; r2 < 32; ++r2) strcpy(p8_maptext[r2], p8p_pad_zero("", 256));

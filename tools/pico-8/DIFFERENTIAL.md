@@ -88,6 +88,32 @@ The runner uses the original cartridge and a repeatable host clock. Add `"runtim
 
 Each capture records the replay frame, the player's reported frame number, the input mask, and a 128×128 RGB24 image encoded in base64. The top-level output also includes `skippedDraws`, listing any 1-based replay frames whose `_draw()` call Education skipped during a combined-update CPU stall (handled for both 60 Hz — including single-tick 60-to-30 Hz CPU-cycle drops — and 30 Hz cartridges as long as no input edge or checkpoint falls on a skipped frame). The RGB capture measures visible colors. Two screen indices that map to the same color compare equal. Use the replay frame to align input and regular updates. The Education counter also includes ticks spent in startup. DarkPlaces counts explicit `flip()` calls as benchmark presentations.
 
-The refreshed official 15-checkpoint `--canvas` report (`build/p8-compatibility/physical-lcd-canvas/report.json`) verifies `csprogs.dat` SHA-256 `48552517d43f183194b89b73452b2c9f3b0df5dddac9b0d8cd592e5bdf422663` at 0 / 16,384 differing displayed pixels across all 15 checkpoints.
+The refreshed official 15-checkpoint `--canvas` report (`build/p8-compatibility/physical-lcd-canvas/report.json`) verifies `csprogs.dat` SHA-256 `22d308791f076d9ca15844f1edf72817dd3500e2a39684b177b8ce4f2cd628fa` at 0 / 16,384 differing displayed pixels across all 15 checkpoints.
+
+## Multi-cart and `#include` differential runs (`--extra-cart`)
+
+Both `education-runner.cjs` and `differential.mjs` accept repeatable `--extra-cart [MOUNT_REL=]FILE` flags to mount companion cartridges or `#include` files under `/user_data/carts/` (Education) and `data/p8/` (DarkPlaces). Combine with `--cart`, `--frames`, `--keys`, `--init-flips`, and `--target-cart` (`--case custom`) to compare arbitrary multi-file or multi-cart games pixel-for-pixel in one command:
+
+```powershell
+# Multi-file #include fixture
+node tools/pico-8/differential.mjs --canvas --education $env:P8_EDUCATION_027 `
+  --darkplaces C:/path/to/darkplaces-sdl.exe --basedir C:/path/to/xonotic `
+  --assets build/feat/gameboy-pico-weapon/zzz-gameboy-pico8.pk3 `
+  --patched build/feat/gameboy-pico-weapon `
+  --cart tools/pico-8/carts/include-main.p8 --frames 2 --case custom `
+  --extra-cart tools/pico-8/carts/include-lib.lua `
+  --extra-cart tools/pico-8/carts/include-tabs.p8 `
+  --extra-cart include-sub/nested.lua=tools/pico-8/carts/include-sub/nested.lua `
+  --out C:/path/to/out-include
+
+# Multi-cart load() transfer (e.g. 2-cart Air Pico: 1 loader flip -> mot_airpicogame.p8)
+node tools/pico-8/differential.mjs --canvas --education $env:P8_EDUCATION_027 `
+  --darkplaces C:/path/to/darkplaces-sdl.exe --basedir C:/path/to/xonotic `
+  --assets build/feat/gameboy-pico-weapon/zzz-gameboy-pico8.pk3 `
+  --patched build/feat/gameboy-pico-weapon `
+  --cart C:/path/to/mot_airpico_local.p8 --extra-cart mot_airpicogame.p8=C:/path/to/mot_airpicogame.p8 `
+  --target-cart mot_airpicogame.p8 --init-flips 1 --frames 30 --case custom `
+  --out C:/path/to/out-airpico
+```
 
 For Terra v1.4.4b, pass a local copy of the original cart and `tools/pico-8/replays/terra-1.4.4b.json`. The first three DarkPlaces benchmark frames are Terra's world generation messages. Prepend three zero button masks when benchmarking. Education replay frame 1 then corresponds to DarkPlaces presentation 4. The action button is pressed on updates 65 and 145. The final checkpoint is update 280, DarkPlaces presentation 283.

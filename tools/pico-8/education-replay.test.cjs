@@ -84,3 +84,68 @@ test('Education replay handles 30 Hz combined-update CPU stalls and records skip
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test('Education runner mounts --extra-cart companions for #include fixtures', { skip: !bundle }, () => {
+	const cartsDir = path.join(__dirname, 'carts');
+	const stdout = execFileSync(process.execPath, [
+		path.join(__dirname, 'education-runner.cjs'),
+		path.resolve(bundle),
+		path.join(cartsDir, 'include-main.p8'),
+		'--extra-cart', path.join(cartsDir, 'include-lib.lua'),
+		'--extra-cart', path.join(cartsDir, 'include-tabs.p8'),
+		'--extra-cart', `include-sub/nested.lua=${path.join(cartsDir, 'include-sub', 'nested.lua')}`,
+	], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+	assert.match(stdout, /^INCLUDE_TEST pass=5 fail=0\r?$/m);
+});
+
+test('Education replay supports multi-cart --extra-cart load() handoff with targetCart', { skip: !bundle }, () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p8-edu-multicart-'));
+	try {
+		const cartA = path.join(dir, 'cart-a.p8');
+		const cartB = path.join(dir, 'cart-b.p8');
+		const planPath = path.join(dir, 'plan.json');
+		fs.writeFileSync(cartA, [
+			'pico-8 cartridge // http://www.pico-8.com',
+			'version 43',
+			'__lua__',
+			'function _init()',
+			' cls(1)',
+			' flip()',
+			' poke(0x4300, 42)',
+			' poke(0x8000, 99)',
+			' load("cart-b.p8")',
+			'end',
+			'',
+		].join('\n'));
+		fs.writeFileSync(cartB, [
+			'pico-8 cartridge // http://www.pico-8.com',
+			'version 43',
+			'__lua__',
+			'local ok = peek(0x4300) == 42 and peek(0x8000) == 99',
+			'local f = 0',
+			'function _update() f += 1 end',
+			'function _draw() cls((ok and f == 3 and btn(4)) and 11 or 8) end',
+			'',
+		].join('\n'));
+		fs.writeFileSync(planPath, JSON.stringify({
+			frames: 3,
+			keys: [0, 0, 16],
+			targetCart: 'cart-b.p8',
+			runtimeSeed: 1,
+		}));
+		const replay = JSON.parse(execFileSync(process.execPath, [
+			path.join(__dirname, 'education-runner.cjs'),
+			path.resolve(bundle),
+			cartA,
+			'--extra-cart', `cart-b.p8=${cartB}`,
+			'--replay', planPath,
+		], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+		assert.equal(replay.captures.length, 1);
+		assert.equal(replay.captures[0].frame, 3);
+		const rgb = Buffer.from(replay.captures[0].rgb, 'base64');
+		// Color 11 (green = 0, 228, 54) proves warm RAM 0x4300/0x8000 persisted and input hit frame 3!
+		assert.deepEqual([rgb[0], rgb[1], rgb[2]], [0, 228, 54]);
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});

@@ -80,19 +80,75 @@ export function splitCart(text) {
 	return parts;
 }
 
-function expandIncludes(luaLines, resolveInclude, depth = 0) {
-	if (!resolveInclude || depth > 16) return luaLines;
+function scanLongBracket(line, lb) {
+	let i = 0;
+	const n = line.length;
+	while (i < n) {
+		if (lb >= 0) {
+			if (line[i] === ']') {
+				let k = i + 1;
+				while (k < n && line[k] === '=') k++;
+				if (k < n && line[k] === ']' && k - i - 1 === lb) { lb = -1; i = k + 1; continue; }
+			}
+			i++;
+			continue;
+		}
+		const c = line[i], c1 = line[i + 1];
+		if (c === '"' || c === "'") {
+			i++;
+			while (i < n) {
+				if (line[i] === '\\') { i += 2; continue; }
+				if (line[i++] === c) break;
+			}
+			continue;
+		}
+		if (c === '-' && c1 === '-') {
+			const m = /^\[(=*)\[/.exec(line.slice(i + 2));
+			if (m) { lb = m[1].length; i += 2 + m[0].length; continue; }
+			break;
+		}
+		if (c === '/' && c1 === '/') break;
+		if (c === '[') {
+			const m = /^\[(=*)\[/.exec(line.slice(i));
+			if (m) { lb = m[1].length; i += m[0].length; continue; }
+		}
+		i++;
+	}
+	return lb;
+}
+
+function expandIncludes(luaLines, resolveInclude) {
+	if (!resolveInclude) return luaLines;
 	const out = [];
+	let lb = -1;
 	for (const line of luaLines) {
-		const m = /^\s*#include\s+(.+?)\s*$/.exec(line);
+		const m = lb < 0 ? /^\s*#include (.+?)\s*$/.exec(line) : null;
 		if (m) {
-			const inc = resolveInclude(m[1]);
-			if (inc == null) throw new CartError(`cannot #include ${m[1]}`, out.length + 1);
+			const spec = m[1].trim();
+			const tabMatch = /^(.+):(\d+)$/.exec(spec);
+			const incPath = tabMatch ? tabMatch[1] : spec;
+			const wantTab = tabMatch ? Number(tabMatch[2]) : -1;
+			const inc = resolveInclude(incPath);
+			if (inc == null) throw new CartError(`could not #include ${spec}`, out.length + 1);
 			const incText = typeof inc === 'string' ? toP8scii(inc) : cartText(inc);
-			const incLines = incText.replace(/\r/g, '').split('\n');
-			out.push(...expandIncludes(incLines, resolveInclude, depth + 1));
+			const incParts = splitCart(incText);
+			let incLines = incParts.lua;
+			if (wantTab >= 0) {
+				let tab = 0;
+				const filtered = [];
+				for (const il of incLines) {
+					if (il.startsWith('-->8')) { tab++; continue; }
+					if (tab === wantTab) filtered.push(il);
+				}
+				incLines = filtered;
+			}
+			for (const il of incLines) {
+				out.push(il);
+				lb = scanLongBracket(il, lb);
+			}
 		} else {
 			out.push(line);
+			lb = scanLongBracket(line, lb);
 		}
 	}
 	return out;
