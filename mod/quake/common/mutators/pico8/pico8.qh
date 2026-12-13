@@ -87,6 +87,7 @@ const float P8_MENU_CONFIRM = 112; // PICO-8 reports O, X and Pause together.
 string p8_menu_label(float index);
 bool p8_menu_activate(float index, float buttons);
 string gb_find_cart(string filename);
+bool p8_cart_basename(string name);
 void p8_bench_start(float n, string keys);
 void p8_bench_step();
 void p8_print_screen(bool lcd, bool front);

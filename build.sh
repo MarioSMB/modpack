@@ -203,12 +203,15 @@ else
       trap cleanup_gameboy_stage EXIT
       cp -R assets/gameboy/. "${GAMEBOY_STAGE}/"
       # Auto-extract any .p8.png cartridges dropped into assets/gameboy/data/p8/
-      # into text .p8 files inside the packaged PK3 (stock DarkPlaces CSQC cannot
-      # read binary PNG bytes). Leave explicit sibling .p8 files untouched and
-      # omit raw .p8.png copies from the final PK3.
-      shopt -s nullglob
-      p8_pngs=("${GAMEBOY_STAGE}"/data/p8/*.p8.png)
-      shopt -u nullglob
+      # (including category subfolders) into text .p8 files inside the packaged PK3
+      # (stock DarkPlaces CSQC cannot read binary PNG bytes). Leave explicit sibling
+      # .p8 files untouched and omit raw .p8.png copies from the final PK3.
+      p8_pngs=()
+      if [[ -d "${GAMEBOY_STAGE}/data/p8" ]]; then
+        while IFS= read -r -d '' png_cart; do
+          p8_pngs+=("${png_cart}")
+        done < <(find "${GAMEBOY_STAGE}/data/p8" -type f -name '*.p8.png' -print0 | sort -z)
+      fi
       if (( ${#p8_pngs[@]} > 0 )); then
         if ! command -v node >/dev/null 2>&1; then
           echo " -> Found .p8.png cartridges in assets/gameboy/data/p8/, but 'node' is not on PATH."
@@ -216,12 +219,13 @@ else
           exit 1
         fi
         for png_cart in "${p8_pngs[@]}"; do
-          base_name="$(basename "${png_cart}")"
+          rel_name="${png_cart#${GAMEBOY_STAGE}/data/p8/}"
           out_p8="${png_cart%.p8.png}.p8"
+          rel_out="${rel_name%.p8.png}.p8"
           if [[ -f "${out_p8}" ]]; then
-            echo " -> Skipping ${base_name} (explicit $(basename "${out_p8}") already present)"
+            echo " -> Skipping ${rel_name} (explicit ${rel_out} already present)"
           else
-            echo " -> Auto-extracting ${base_name} -> $(basename "${out_p8}")"
+            echo " -> Auto-extracting ${rel_name} -> ${rel_out}"
             node tools/pico-8/pico-8.mjs extract "${png_cart}" "${out_p8}"
           fi
           rm -f "${png_cart}"

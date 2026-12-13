@@ -51,10 +51,41 @@ If you already have the game installed and just want to drop in a new cartridge:
 
 ---
 
+## Organizing games into folders (categories)
+
+The Game Boy menu supports an **unlimited number of cartridges** and automatically turns subfolders inside `data/p8/` into **categories**. This works for both loose folders in your game directory and folders packaged inside `zzz-gameboy-pico8.pk3` (up to 5 folder levels deep).
+
+Example folder layout:
+
+```text
+data/p8/
+  starfall.p8                 -> appears in GENERAL (and ALL GAMES)
+  action/
+    celeste.p8                -> appears in ACTION
+    shmups/
+      r-type.p8               -> appears in ACTION/SHMUPS
+  platformers/
+    smb.p8                    -> appears in PLATFORMERS
+  puzzle/
+    tetris.p8                 -> appears in PUZZLE
+```
+
+How the menu behaves:
+
+- **With folders:** The main Game Boy menu shows a **CATEGORIES** list (`ALL GAMES`, `GENERAL` for any games placed directly in `data/p8/`, plus one entry for every folder with its game count). Select any category (`Fire` / `Space` / `Enter`) to open the full-screen 9-row category browser.
+- **Without folders:** If all cartridges sit directly in `data/p8/`, the menu stays a flat scrollable `CARTRIDGES` list.
+- **Fast navigation for large libraries:**
+  - `W` / `S` (or Up / Down): move selection (hold to scroll rapidly).
+  - `A` / `D` (or Left / Right): jump a full page at a time through long game lists, or cycle directly between categories when highlighting `< BACK [A/D: CAT]`.
+  - `Backspace` (or selecting `< BACK`): return to the category list.
+- **`.p8.png` auto-extraction works in subfolders too:** Dropping `.p8.png` files into `assets/gameboy/data/p8/<category>/` and running `./build.sh -a` automatically extracts them into matching category folders inside `zzz-gameboy-pico8.pk3`.
+
+---
+
 ## Multi-cart games and `#include` files
 
-- **Multi-cart games** (carts that call `load("other_cart.p8")` or `load("#other_cart")`): convert every `.p8.png` in the set to `.p8` and place all of them in `data/p8/` using their expected filenames.
-- **Multi-file development carts** using `#include`: place the `.lua`, `.txt`, or `.p8` files (including any subdirectories referenced by `#include sub/file.lua`) inside `data/p8/` alongside the main `.p8` cart.
+- **Multi-cart games** (carts that call `load("other_cart.p8")`, `load("#other_cart")`, or `reload(..., "other_cart.p8")`): convert every `.p8.png` in the set to `.p8` and place all of them together (either in `data/p8/` or inside the same category subfolder such as `data/p8/3d/`). The loader checks the active cartridge's folder first so companion carts resolve automatically.
+- **Multi-file development carts** using `#include`: place the `.lua`, `.txt`, or `.p8` files (including any subdirectories referenced by `#include sub/file.lua`) in the same folder as the main `.p8` cart (or in `data/p8/`).
 
 ---
 
@@ -66,7 +97,7 @@ Open the Quake console and run:
 cl_cmd p8_list
 ```
 
-This prints every playable cartridge in `data/p8/`. If you accidentally dropped an unconverted `.p8.png` into `data/p8/`, the Game Boy logs a reminder in the console with the exact `extract` command to convert it:
+This prints every category and playable cartridge in `data/p8/`. You can also filter to a single category (for example, `cl_cmd p8_list platformers` or `cl_cmd p8_list general`), or load any game directly by relative path (`cl_cmd p8_load platformers/smb`) or unique short name (`cl_cmd p8_load smb`). If you accidentally dropped an unconverted `.p8.png` into `data/p8/` (or any subfolder), the Game Boy logs a reminder in the console with the exact `extract` command to convert it:
 
 ```text
 p8: skipped unextracted 'mygame.p8.png' (stock DarkPlaces cannot read binary PNGs; run 'node tools/pico-8/pico-8.mjs extract mygame.p8.png' or rebuild with build.sh -a)

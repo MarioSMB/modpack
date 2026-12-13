@@ -5944,12 +5944,25 @@ void p8_none();
 bool p8_cart_basename(string name)
 {
 	float len = strlen(name);
-	if (!len || name == "." || name == ".." || str2chr(name, 0) == 35 || str2chr(name, 0) == 64) return false;
+	if (len < 1 || len > 128 || strstrofs(name, "..", 0) >= 0) return false;
+	float first0 = str2chr(name, 0);
+	if (first0 == 35 || first0 == 64) return false;
+	float seg_len = 0, seg_first = 0, seg_last = 0;
 	for (float i = 0; i < len; ++i)
 	{
 		float ch = str2chr(name, i);
-		if (ch < 32 || ch == 127 || ch == 47 || ch == 92 || ch == 58 || ch == 42 || ch == 63) return false;
+		if (ch == 47)
+		{
+			if (seg_len < 1 || seg_first == 32 || seg_first == 46 || seg_last == 32 || seg_last == 46) return false;
+			seg_len = 0;
+			continue;
+		}
+		if (ch < 32 || ch >= 127 || ch == 92 || ch == 58 || ch == 42 || ch == 63) return false;
+		if (seg_len == 0) seg_first = ch;
+		seg_last = ch;
+		seg_len += 1;
 	}
+	if (seg_len < 1 || seg_first == 32 || seg_first == 46 || seg_last == 32 || seg_last == 46) return false;
 	return true;
 }
 
@@ -8231,7 +8244,8 @@ string p8_open_local_cart(string cart)
 	if (!p8_cart_basename(cart)) return "invalid local cartridge name";
 	p8_next_lines = p8p_open(cart);
 	if (p8_next_lines >= 0) return "";
-	float file = fopen(strcat("p8/", cart, ".txt"), FILE_READ);
+	float file = fopen(strcat("data/p8/", cart, ".txt"), FILE_READ);
+	if (file < 0) file = fopen(strcat("p8/", cart, ".txt"), FILE_READ);
 	if (file < 0) return strcat("no cart: data/p8/", cart, ".p8 or .txt");
 	string head = fgets(file);
 	if (head != "p8prog 1" && head != "p8prog 2")

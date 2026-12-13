@@ -20,15 +20,24 @@ float p8_rom_written_count, p8_rom_bench_count;
 bool p8_rom_safe_name(string name)
 {
 	float len = strlen(name);
-	if (len < 1 || len > 64 || strstrofs(name, "..", 0) >= 0) return false;
-	float first = str2chr(name, 0), last = str2chr(name, len - 1);
-	if (first == 32 || first == 46 || last == 32 || last == 46) return false;
+	if (len < 1 || len > 128 || strstrofs(name, "..", 0) >= 0) return false;
+	float seg_len = 0, seg_first = 0, seg_last = 0;
 	for (float i = 0; i < len; ++i)
 	{
 		float ch = str2chr(name, i);
-		if ((ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57)) continue;
-		if (ch != 32 && ch != 45 && ch != 46 && ch != 95) return false;
+		if (ch == 47)
+		{
+			if (seg_len < 1 || seg_first == 32 || seg_first == 46 || seg_last == 32 || seg_last == 46) return false;
+			seg_len = 0;
+			continue;
+		}
+		if (!((ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57) || ch == 32 || ch == 45 || ch == 46 || ch == 95))
+			return false;
+		if (seg_len == 0) seg_first = ch;
+		seg_last = ch;
+		seg_len += 1;
 	}
+	if (seg_len < 1 || seg_first == 32 || seg_first == 46 || seg_last == 32 || seg_last == 46) return false;
 	return true;
 }
 
@@ -162,7 +171,7 @@ bool p8_rom_read_cart(float image, string cart)
 
 string p8_rom_overlay_path(string name, float slot)
 {
-	return strcat("p8_cstore/cart_", name, slot ? ".1" : ".0");
+	return strcat("p8_cstore/cart_", strreplace("/", "__", name), slot ? ".1" : ".0");
 }
 
 // Alternate snapshots so a failed or interrupted write leaves a complete copy.
@@ -376,6 +385,8 @@ void p8_rom_builtin(float id, entity args, float argc)
 		if (args.p8_s3t != P8_STR || args.p8_s3e.p8_bin) { p8_retn(0); return; }
 		name = p8_rom_name(args.p8_s3e.p8_str);
 		if (name == "") { p8_retn(0); return; }
+		string resolved = gb_find_cart(name);
+		if (resolved != "") name = strtolower(resolved);
 	}
 	bool current = name == active;
 	if (id == B_CSTORE)

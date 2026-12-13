@@ -385,7 +385,19 @@ void p8p_append_lua_includes(string rawline)
 			return;
 		}
 		float ib = buf_create();
-		float ok = p8_buf_loadfile(strcat("data/p8/", inc_path), ib);
+		float ok = 0;
+		// When the active cart lives in a category subfolder (e.g. "puzzle/game"),
+		// prefer sibling #include files in that same subfolder before falling back to data/p8/.
+		float last_slash = -1;
+		for (float si = 0, sl = strlen(p8_cart); si < sl; ++si)
+			if (str2chr(p8_cart, si) == 47) last_slash = si;
+		if (last_slash >= 0)
+		{
+			string cdir = substring(p8_cart, 0, last_slash + 1);
+			ok = p8_buf_loadfile(strcat("data/p8/", cdir, inc_path), ib);
+			if (!ok) ok = p8_buf_loadfile(strcat("p8/", cdir, inc_path), ib);
+		}
+		if (!ok) ok = p8_buf_loadfile(strcat("data/p8/", inc_path), ib);
 		if (!ok) ok = p8_buf_loadfile(strcat("p8/", inc_path), ib);
 		if (!ok)
 		{
