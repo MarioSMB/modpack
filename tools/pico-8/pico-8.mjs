@@ -1,6 +1,7 @@
 // PICO-8 reference interpreter & CLI for testing parity with QuakeC (mod/quake/common/mutators/pico8/cl_pico8.qc).
 //
-// usage: node tools/pico-8/pico-8.mjs compile <cart.p8> <out.txt>
+// usage: node tools/pico-8/pico-8.mjs extract <cart.p8.png> [out.p8]
+//        node tools/pico-8/pico-8.mjs compile <cart.p8> <out.txt>
 //        node tools/pico-8/pico-8.mjs run <cart.p8> [frames] [keys]    (SHOT=out.png writes last frame)
 //        node tools/pico-8/pico-8.mjs bench <cart.p8> [frames] [keys]  prints "p8 bench ..." line matching cl_cmd p8_bench
 //        node tools/pico-8/pico-8.mjs qc <cl_pico8.qc>                 writes P8_FONT into QC
@@ -1160,10 +1161,19 @@ if (isMain) {
 	const [cmd, file, a, b] = process.argv.slice(2);
 	const progOf = (p) => (p.endsWith('.txt') && fs.readFileSync(p, 'utf8').startsWith('p8prog') ? fs.readFileSync(p, 'utf8') : compileFile(p).text);
 	if (cmd === 'extract') {
+		if (!file) {
+			console.error('usage: node tools/pico-8/pico-8.mjs extract <cart.p8.png> [out.p8]');
+			process.exit(2);
+		}
+		const outPath = a || file.replace(/\.p8\.png$/i, '.p8').replace(/\.png$/i, '.p8');
+		if (path.resolve(outPath) === path.resolve(file)) {
+			console.error(`refusing to overwrite input file: ${file} (pass an explicit output .p8 path)`);
+			process.exit(2);
+		}
 		const outText = extractP8Png(fs.readFileSync(file));
-		fs.mkdirSync(path.dirname(path.resolve(a)), { recursive: true });
-		fs.writeFileSync(a, outText, 'utf8');
-		console.log(`${a}: extracted ${outText.length} chars from .p8.png`);
+		fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
+		fs.writeFileSync(outPath, outText, 'utf8');
+		console.log(`${outPath}: extracted ${outText.length} chars from .p8.png`);
 	} else if (cmd === 'compile') {
 		const r = compileFile(file);
 		fs.mkdirSync(path.dirname(path.resolve(a)), { recursive: true });
@@ -1180,7 +1190,7 @@ if (isMain) {
 		if (!m.test(t)) { console.error('no P8_FONT line in ' + file); process.exit(1); }
 		fs.writeFileSync(file, t.replace(m, `const string P8_FONT = "${FONT}";`)); console.log(file + ': the font written in');
 	} else {
-		console.error('usage: node tools/pico-8/pico-8.mjs <compile|run|bench|qc> ...');
+		console.error('usage: node tools/pico-8/pico-8.mjs <extract|compile|run|bench|qc> ...');
 		process.exit(2);
 	}
 }

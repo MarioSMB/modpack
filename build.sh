@@ -198,15 +198,46 @@ else
     if [[ -d "assets/gameboy" ]]; then
       echo "=> Packaging companion Gameboy PICO-8 pk3..."
       GAMEBOY_PK3="${BUILD_OUT}/zzz-gameboy-pico8.pk3"
+      GAMEBOY_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/gameboy-pk3.XXXXXX")"
+      cleanup_gameboy_stage() { rm -rf "${GAMEBOY_STAGE}"; }
+      trap cleanup_gameboy_stage EXIT
+      cp -R assets/gameboy/. "${GAMEBOY_STAGE}/"
+      # Auto-extract any .p8.png cartridges dropped into assets/gameboy/data/p8/
+      # into text .p8 files inside the packaged PK3 (stock DarkPlaces CSQC cannot
+      # read binary PNG bytes). Leave explicit sibling .p8 files untouched and
+      # omit raw .p8.png copies from the final PK3.
+      shopt -s nullglob
+      p8_pngs=("${GAMEBOY_STAGE}"/data/p8/*.p8.png)
+      shopt -u nullglob
+      if (( ${#p8_pngs[@]} > 0 )); then
+        if ! command -v node >/dev/null 2>&1; then
+          echo " -> Found .p8.png cartridges in assets/gameboy/data/p8/, but 'node' is not on PATH."
+          echo "    Install Node.js 20+ or convert them manually with: node tools/pico-8/pico-8.mjs extract <file.p8.png>"
+          exit 1
+        fi
+        for png_cart in "${p8_pngs[@]}"; do
+          base_name="$(basename "${png_cart}")"
+          out_p8="${png_cart%.p8.png}.p8"
+          if [[ -f "${out_p8}" ]]; then
+            echo " -> Skipping ${base_name} (explicit $(basename "${out_p8}") already present)"
+          else
+            echo " -> Auto-extracting ${base_name} -> $(basename "${out_p8}")"
+            node tools/pico-8/pico-8.mjs extract "${png_cart}" "${out_p8}"
+          fi
+          rm -f "${png_cart}"
+        done
+      fi
       rm -f "${GAMEBOY_PK3}"
       if command -v zip >/dev/null 2>&1; then
-        (cd assets/gameboy && zip -9r "${GAMEBOY_PK3}" .)
+        (cd "${GAMEBOY_STAGE}" && zip -9r "${GAMEBOY_PK3}" .)
       elif command -v 7z >/dev/null 2>&1; then
-        (cd assets/gameboy && 7z a -tzip -mx=9 "${GAMEBOY_PK3}" .)
+        (cd "${GAMEBOY_STAGE}" && 7z a -tzip -mx=9 "${GAMEBOY_PK3}" .)
       elif command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1; then
         PY="$(command -v python3 || command -v python)"
-        "$PY" -c "import os, zipfile, sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,f), os.path.relpath(os.path.join(r,f), sys.argv[2]).replace(os.sep,'/')) for r,_,fs in os.walk(sys.argv[2]) for f in fs]; z.close()" "${GAMEBOY_PK3}" "assets/gameboy"
+        "$PY" -c "import os, zipfile, sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,f), os.path.relpath(os.path.join(r,f), sys.argv[2]).replace(os.sep,'/')) for r,_,fs in os.walk(sys.argv[2]) for f in fs]; z.close()" "${GAMEBOY_PK3}" "${GAMEBOY_STAGE}"
       fi
+      cleanup_gameboy_stage
+      trap - EXIT
     fi
   fi
   exit 0

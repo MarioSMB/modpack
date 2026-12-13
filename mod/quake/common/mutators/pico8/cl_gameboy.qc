@@ -5,6 +5,10 @@
 const float GB_MAX_CARTS = 32;
 string gb_carts[32];
 float gb_cart_count;
+string gb_unextracted_pngs[32];
+float gb_unextracted_png_count;
+string gb_warned_pngs[32];
+float gb_warned_png_count;
 
 entity gb_ent;
 float gb_inited;
@@ -101,7 +105,12 @@ void gb_sync_devkit(bool controls)
 void gb_set_menu(bool opened)
 {
 	gb_menu_open = opened;
-	if (opened) gb_sync_devkit(false);
+	if (opened)
+	{
+		gb_sync_devkit(false);
+		gb_pause_btn_pulse = 0;
+		for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0;
+	}
 }
 
 MUTATOR_HOOKFUNCTION(pico8_gameboy, BeforeViewCamera)
@@ -172,16 +181,63 @@ void gb_scan_cart_files(string folder, string extension)
 	search_end(search);
 }
 
+bool gb_has_cart_ci(string name)
+{
+	for (float j = 0; j < gb_cart_count; ++j)
+		if (strcasecmp(gb_carts[j], name) == 0) return true;
+	return false;
+}
+
+void gb_scan_unextracted_pngs(string folder)
+{
+	float search = search_begin(strcat(folder, "*.p8.png"), true, true);
+	if (search < 0) return;
+	float n = search_getsize(search);
+	float prefix = strlen(folder), suffix = 7; // ".p8.png"
+	for (float i = 0; i < n && gb_unextracted_png_count < GB_MAX_CARTS; ++i)
+	{
+		string path = search_getfilename(search, i);
+		float length = strlen(path) - prefix - suffix;
+		if (length <= 0) continue;
+		string stem = substring(path, prefix, length);
+		if (gb_has_cart_ci(stem)) continue;
+		bool seen = false;
+		for (float k = 0; k < gb_unextracted_png_count; ++k)
+			if (strcasecmp(gb_unextracted_pngs[k], stem) == 0) { seen = true; break; }
+		if (seen) continue;
+		strcpy(gb_unextracted_pngs[gb_unextracted_png_count], stem);
+		gb_unextracted_png_count += 1;
+
+		bool warned = false;
+		for (float w = 0; w < gb_warned_png_count; ++w)
+			if (strcasecmp(gb_warned_pngs[w], stem) == 0) { warned = true; break; }
+		if (!warned)
+		{
+			if (gb_warned_png_count < GB_MAX_CARTS)
+			{
+				strcpy(gb_warned_pngs[gb_warned_png_count], stem);
+				gb_warned_png_count += 1;
+			}
+			LOG_INFOF("p8: skipped unextracted '%s.p8.png' (stock DarkPlaces cannot read binary PNGs; run 'node tools/pico-8/pico-8.mjs extract %s.p8.png' or rebuild with build.sh -a)", stem, stem);
+		}
+	}
+	search_end(search);
+}
+
 void gb_scan_carts()
 {
 	for (float i = 0; i < gb_cart_count; ++i) strfree(gb_carts[i]);
 	gb_cart_count = 0;
+	for (float j = 0; j < gb_unextracted_png_count; ++j) strfree(gb_unextracted_pngs[j]);
+	gb_unextracted_png_count = 0;
 
 	// The loader checks both the packaged and loose Game Boy cart paths.
 	gb_scan_cart_files("data/p8/", ".p8");
 	gb_scan_cart_files("p8/", ".p8");
 	gb_scan_cart_files("data/p8/", ".txt");
 	gb_scan_cart_files("p8/", ".txt");
+	gb_scan_unextracted_pngs("data/p8/");
+	gb_scan_unextracted_pngs("p8/");
 }
 
 string gb_find_cart(string filename)
@@ -528,13 +584,7 @@ float gb_sample_pico_buttons()
 		m |= 32;
 	}
 	gb_wait_pico_release &= m;
-	float out = (m - gb_wait_pico_release) & 63;
-	if (gb_pause_btn_pulse)
-	{
-		out |= 64;
-		gb_pause_btn_pulse = 0;
-	}
-	return out;
+	return (m - gb_wait_pico_release) & 63;
 }
 
 void gb_toggle_menu()
@@ -848,7 +898,13 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 			float ran = 0;
 			while ((p8_slicing || gb_acc >= 1 / rate) && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
 			{
-				p8_step(mask);
+				float step_mask = mask;
+				if (controls && gb_pause_btn_pulse)
+				{
+					step_mask |= 64;
+					gb_pause_btn_pulse = 0;
+				}
+				p8_step(step_mask);
 				ran += 1;
 				if (p8_apply_cart_request()) break;
 				if (p8_pause_requested)
@@ -1213,6 +1269,12 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 		LOG_INFOF("p8: %d cartridges found:", gb_cart_count);
 		for (float i = 0; i < gb_cart_count; ++i)
 			LOG_INFOF("  %s%s", gb_carts[i], ((gb_carts[i] == p8_cart) ? " (loaded)" : ""));
+		if (gb_unextracted_png_count > 0)
+		{
+			LOG_INFOF("p8: %d unextracted .p8.png file(s) skipped (convert with 'node tools/pico-8/pico-8.mjs extract <file.p8.png>' or package via build.sh -a):", gb_unextracted_png_count);
+			for (float j = 0; j < gb_unextracted_png_count; ++j)
+				LOG_INFOF("  %s.p8.png", gb_unextracted_pngs[j]);
+		}
 		return true;
 	}
 	if (cmd == "p8_mute")
