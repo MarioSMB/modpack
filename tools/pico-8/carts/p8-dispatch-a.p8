@@ -9,19 +9,20 @@ assert(stat(100)==nil,"unexpected breadcrumb in a")
 if param=="" then
  assert(not load("p8-dispatch-missing"),"missing cart loaded")
  assert(not load("../p8/p8-dispatch-b.p8"),"path accepted")
- assert(not load("#p8-dispatch-b"),"bbs id accepted")
+ assert(not load("#p8-dispatch-missing"),"missing bbs id accepted")
  assert(not load("@clip"),"clipboard accepted")
  assert(stat(6)=="" and stat(100)==nil,"failed load changed status")
  poke(0x4300,42)
+ poke(0x8000,99)
  run("ready")
  assert(false,"run returned to old top-level code")
 end
 
 local ticks=0
 function _init()
- assert(peek(0x4300)==0,"restart kept old ram")
+ assert((peek(0x4300)==42 or peek(0x4300)==23) and peek(0x8000)==99,"restart dropped warm ram")
  assert(param=="ready" or param=="bare","unexpected parameter in a")
- printh("dispatch-a "..param)
+ printh("dispatch-a "..param.." ram="..peek(0x4300))
 end
 
 function _update()

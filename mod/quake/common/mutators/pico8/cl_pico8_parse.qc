@@ -908,6 +908,7 @@ float p8p_block_end()
 
 float p8p_binop_id(float tk)
 {
+	if (tk == TK_TILDE) return 17;
 	if (tk >= TK_PLUS && tk <= TK_ROTR) return tk - TK_PLUS + 1;
 	return 0;
 }
@@ -948,7 +949,7 @@ float p8p_prec_l(float tk)
 	if (tk == TK_AND) return 2;
 	if (tk >= TK_EQ && tk <= TK_GE) return 3;
 	if (tk == TK_BOR) return 4;
-	if (tk == TK_BXOR) return 5;
+	if (tk == TK_BXOR || tk == TK_TILDE) return 5;
 	if (tk == TK_BAND) return 6;
 	if (tk >= TK_SHL && tk <= TK_ROTR) return 7;
 	if (tk == TK_CAT) return 9;
@@ -1151,6 +1152,27 @@ entity p8p_number(string raw, float neg)
 	return n;
 }
 
+entity p8p_quest_call()
+{
+	float line = p8p_cur_line();
+	p8p_pos += 1;
+	entity ahead = NULL, atail = NULL;
+	if (!p8p_err && p8p_cur() != TK_EOF && p8p_cur_line() == line)
+	{
+		ahead = p8p_expr(0); atail = ahead;
+		while (!p8p_err && p8p_cur() == TK_COMMA && p8p_cur_line() == line)
+		{
+			p8p_pos += 1;
+			entity an = p8p_expr(0);
+			if (atail) atail.p8_nx = an; else ahead = an;
+			atail = an;
+		}
+	}
+	entity pfn = p8p_mknode(O_GLOBAL); pfn.p8_is = p8p_intern("print", 0);
+	entity cl = p8p_mknode(O_CALL); cl.p8_a = pfn; cl.p8_b = ahead;
+	return cl;
+}
+
 entity p8p_simple()
 {
 	float t = p8p_cur();
@@ -1173,6 +1195,7 @@ entity p8p_simple()
 	if (t == TK_DOTS) { p8p_pos += 1; return p8p_mknode(O_VARARG); }
 	if (t == TK_LBRACE) return p8p_table();
 	if (t == TK_FUNCTION) { p8p_pos += 1; return p8p_func_body(0); }
+	if (t == TK_QUEST) return p8p_quest_call();
 	return p8p_suffixed();
 }
 
@@ -1440,17 +1463,7 @@ entity p8p_statement(float stop_line)
 	}
 	if (t == TK_QUEST)
 	{
-		p8p_pos += 1;
-		entity ahead = p8p_expr(0), atail = ahead;
-		while (!p8p_err && p8p_cur() == TK_COMMA && p8p_cur_line() == line)
-		{
-			p8p_pos += 1;
-			entity an = p8p_expr(0);
-			if (atail) atail.p8_nx = an; else ahead = an;
-			atail = an;
-		}
-		entity pfn = p8p_mknode(O_GLOBAL); pfn.p8_is = p8p_intern("print", 0);
-		entity cl = p8p_mknode(O_CALL); cl.p8_a = pfn; cl.p8_b = ahead;
+		entity cl = p8p_quest_call();
 		entity st = p8p_mknode(O_CALLST); st.p8_a = cl;
 		return st;
 	}

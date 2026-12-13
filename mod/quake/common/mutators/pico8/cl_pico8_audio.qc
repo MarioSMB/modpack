@@ -946,8 +946,19 @@ void p8_audio_render_channel(int ch, float master, float dt)
 	int reverb = p8_audio_reverb(sid);
 	bool noiz = p8_audio_noiz(sid);
 	bool buzz = p8_audio_buzz(sid);
+	// Hardware audio effect registers 0x5f40..0x5f43 (verified on Education 0.2.7):
+	// low nibble (bit ch) = strong/rate effect, high nibble (bit ch+4) = lighter/pitch effect.
+	float ch_lo = BIT(ch);
+	float ch_hi = BIT(ch + 4);
+	int hw_rev = ((p8_hw_ram[0x41] & ch_lo) ? 2 : ((p8_hw_ram[0x41] & ch_hi) ? 1 : 0));
+	int hw_dist = ((p8_hw_ram[0x42] & ch_lo) ? 2 : ((p8_hw_ram[0x42] & ch_hi) ? 1 : 0));
+	int hw_damp = ((p8_hw_ram[0x43] & ch_lo) ? 2 : ((p8_hw_ram[0x43] & ch_hi) ? 1 : 0));
+	reverb = max(reverb, hw_rev);
+	dampen = max(dampen, hw_damp);
 	vector sample = '0 0 0';
 	if (packed & 7168) sample = p8_audio_voice(ch, sid, packed);
+	if (p8_hw_ram[0x40] & ch_lo) sample.x *= 0.5;
+	if (p8_hw_ram[0x40] & ch_hi) sample.x *= 0.5;
 	if (sample.z >= 8 && !p8_audio_is_wavetable(sample.z - 8))
 	{
 		int instrument = sample.z - 8;
@@ -979,7 +990,7 @@ void p8_audio_render_channel(int ch, float master, float dt)
 	if (vol <= 0.001)
 	{
 		if (p8_ch_table[ch] >= 0 && p8_ch_last_vol[ch] > 0)
-			p8_wavetable_play(ch, p8_ch_table[ch], p8_ch_last_speed[ch], 0, p8_ch_table_dampen[ch], p8_ch_table_detune[ch]);
+			p8_wavetable_play(ch, p8_ch_table[ch], p8_ch_last_speed[ch], 0, p8_ch_table_dampen[ch], p8_ch_table_detune[ch], p8_ch_table_distort[ch]);
 		if (p8_ch_playing[ch] && p8_ch_last_vol[ch] > 0)
 		{
 			sound7(p8_snd_ent[ch], CH_TRIGGER_SINGLE, "", 0, ATTN_NONE, p8_ch_last_speed[ch], P8_SND_FORCELOOP);
@@ -1000,7 +1011,7 @@ void p8_audio_render_channel(int ch, float master, float dt)
 		int wt_dampen = max(dampen, p8_audio_dampen(wt_sid));
 		int wt_detune = max(detune, p8_audio_detune(wt_sid));
 		int wt_reverb = max(reverb, p8_audio_reverb(wt_sid));
-		p8_wavetable_play(ch, wt_sid, sample.x, vol, wt_dampen, wt_detune);
+		p8_wavetable_play(ch, wt_sid, sample.x, vol, wt_dampen, wt_detune, hw_dist);
 		if (wt_reverb > 0 || p8_audio_reverb_active(ch))
 		{
 			vector rf = ((wt_reverb > 0) ? p8_wavetable_reverb_feed(ch, wt_sid, sample.x, vol, wt_dampen) : '-999 0 0');
@@ -1009,6 +1020,11 @@ void p8_audio_render_channel(int ch, float master, float dt)
 		return;
 	}
 	if (p8_ch_table[ch] >= 0) p8_wavetable_stop(ch);
+	if (hw_dist > 0)
+	{
+		buzz = true;
+		if (hw_dist == 2) vol *= 0.85;
+	}
 	float speed = bound(1, sample.x * 100, 980);
 	int wave;
 	if (base_wave == 6 && noiz)
@@ -1061,9 +1077,21 @@ void p8_audio_render_channel(int ch, float master, float dt)
 void p8_audio_tick(float dt, bool audible)
 {
 	if (!p8_audio_inited || dt <= 0) return;
+	// 0x5f2f == 1 pauses audio playback and sequencing without losing channel positions.
+	if (p8_hw_ram[0x2f] == 1)
+	{
+		for (int ch = 0; ch < 4; ++ch)
+		{
+			p8_audio_stop_output(ch);
+			p8_audio_stop_reverb(ch);
+		}
+		return;
+	}
 	dt = min(dt, 0.1);
 	float ticks = dt * P8_AUDIO_TICKS_PER_SECOND;
 	float master = ((audible && !autocvar_cl_p8_muted) ? bound(0, autocvar_cl_p8_volume, 1) : 0);
+	float hw_half_clock = p8_hw_ram[0x40];
+	float mticks = ((hw_half_clock & 1) ? ticks * 0.5 : ticks);
 
 	if (p8_mus_fade_rate != 0)
 	{
@@ -1072,12 +1100,14 @@ void p8_audio_tick(float dt, bool audible)
 		else if (!p8_mus_fade_stop && p8_mus_fade_vol >= 1) p8_mus_fade_rate = 0;
 	}
 
-	while (p8_mus_pat >= 0 && ticks >= p8_mus_length - p8_mus_ticks)
+	while (p8_mus_pat >= 0 && mticks >= p8_mus_length - p8_mus_ticks)
 	{
 		float until_end = p8_mus_length - p8_mus_ticks;
+		float raw_until = ((hw_half_clock & 1) ? until_end * 2 : until_end);
 		for (int ch = 0; ch < 4; ++ch)
-			p8_audio_advance_channel(ch, until_end);
-		ticks -= until_end;
+			p8_audio_advance_channel(ch, ((hw_half_clock & BIT(ch)) ? raw_until * 0.5 : raw_until));
+		mticks -= until_end;
+		ticks = max(0, ticks - raw_until);
 		int next = p8_mus_pat + 1;
 		int flags = p8_mus_fl[p8_mus_pat];
 		if (flags & 4) next = -1;
@@ -1088,10 +1118,10 @@ void p8_audio_tick(float dt, bool audible)
 	}
 	for (int ch = 0; ch < 4; ++ch)
 	{
-		p8_audio_advance_channel(ch, ticks);
+		p8_audio_advance_channel(ch, ((hw_half_clock & BIT(ch)) ? ticks * 0.5 : ticks));
 		p8_audio_render_channel(ch, master, dt);
 	}
-	if (p8_mus_pat >= 0) p8_mus_ticks += ticks;
+	if (p8_mus_pat >= 0) p8_mus_ticks += mticks;
 }
 
 float p8_audio_stat(float s)

@@ -94,9 +94,12 @@ float p8_get_target_fps();
 void p8_prepare_rects();
 void p8_draw_rects_3d(vector tl, vector dx, vector dy, vector out);
 
-// Shared state between cl_pico8.qc and cl_gameboy.qc
+// Shared state between cl_pico8.qc, cl_pico8_audio.qc, and cl_gameboy.qc
 float p8_ready, p8_loading, p8_loaded, p8_running, p8_haserr, p8_stopped, p8_benching;
 bool p8_slicing;
+bool p8_pause_requested;
+float p8_hw_ram[256];                 // byte storage for hardware/draw registers (0x5f00..0x5fff)
+float p8_scancode_held[256];          // raw SDL2 keyboard scancode state for stat(28, scancode)
 float p8_lines, p8_frameno;
 string p8_cart, p8_why, p8_errline;
 vector P8_RGB[32];

@@ -54,6 +54,8 @@ void gb_menu_collect_cart_items()
 // Key capture state from CSQC_InputEvent
 float gb_key_mask;         // bits 0..5 (L,R,U,D,O,X) from direct arrow/Z/X keys
 float gb_key_enter;
+float gb_key_enter_edge;
+float gb_pause_btn_pulse;
 bool gb_key_menu;
 float gb_key_lr_edge;
 float gb_key_up_edge;
@@ -526,7 +528,13 @@ float gb_sample_pico_buttons()
 		m |= 32;
 	}
 	gb_wait_pico_release &= m;
-	return (m - gb_wait_pico_release) & 63;
+	float out = (m - gb_wait_pico_release) & 63;
+	if (gb_pause_btn_pulse)
+	{
+		out |= 64;
+		gb_pause_btn_pulse = 0;
+	}
+	return out;
 }
 
 void gb_toggle_menu()
@@ -576,6 +584,8 @@ void gb_handle_raised_controls()
 	gb_key_up_edge = 0;
 	gb_key_down_edge = 0;
 	gb_key_ok_edge = 0;
+	bool enter_edge = (gb_key_enter_edge != 0);
+	gb_key_enter_edge = 0;
 
 	// Toggle menu via Secondary Fire (never block ESC so player can always open the normal Quake menu)
 	if (atck2_edge)
@@ -584,7 +594,21 @@ void gb_handle_raised_controls()
 		return;
 	}
 
-	if (!gb_menu_open) return;
+	if (!gb_menu_open)
+	{
+		// Enter triggers Pause: if cart set poke(0x5f30, 1), suppress menu and deliver btn(6)/btnp(6).
+		if (enter_edge && !gb_devkit_mode)
+		{
+			if (p8_hw_ram[0x30] & 1)
+			{
+				p8_hw_ram[0x30] = 0;
+				gb_pause_btn_pulse = 1;
+			}
+			else
+				gb_toggle_menu();
+		}
+		return;
+	}
 
 	gb_menu_collect_cart_items();
 	float total_items = gb_menu_action_count() + gb_menu_cart_items + gb_cart_count;
@@ -677,9 +701,10 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	}
 	if (!controls)
 	{
-		gb_key_mask = gb_key_enter = 0;
+		gb_key_mask = gb_key_enter = gb_key_enter_edge = gb_pause_btn_pulse = 0;
 		gb_key_menu = false;
 		gb_key_lr_edge = gb_key_up_edge = gb_key_down_edge = gb_key_ok_edge = 0;
+		for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0;
 	}
 	gb_sync_devkit(controls);
 
@@ -826,6 +851,12 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 				p8_step(mask);
 				ran += 1;
 				if (p8_apply_cart_request()) break;
+				if (p8_pause_requested)
+				{
+					p8_pause_requested = false;
+					if (!gb_menu_open) gb_toggle_menu();
+					break;
+				}
 				if (p8_slicing) break;
 				gb_acc -= 1 / rate;
 			}
@@ -841,7 +872,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 			if (gb_fps_t >= 1) { gb_fps = gb_fps_n / gb_fps_t; gb_fps_n = 0; gb_fps_t = 0; }
 		}
 		float ta0 = ((gb_prof_on) ? gettime(GETTIME_HIRES) : 0);
-		p8_audio_tick(dt, (equipped || spec_active) && !gb_menu_open && !p8_loading);
+		p8_audio_tick(dt, (equipped || spec_active) && (!gb_menu_open || p8_hw_ram[0x2f] == 2) && !p8_loading);
 		if (gb_prof_on) gb_prof_audio += gettime(GETTIME_HIRES) - ta0;
 	}
 
@@ -948,6 +979,57 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawHUD)
 	return false;
 }
 
+float gb_key_to_sdl_scancode(float key)
+{
+	if (key >= 97 && key <= 122) return key - 97 + 4;   // a..z -> 4..29
+	if (key >= 65 && key <= 90)  return key - 65 + 4;   // A..Z -> 4..29
+	if (key >= 49 && key <= 57)  return key - 49 + 30;  // 1..9 -> 30..38
+	if (key == 48) return 39;                           // 0 -> 39
+	if (key == K_ENTER) return 40;
+	if (key == K_ESCAPE) return 41;
+	if (key == K_BACKSPACE) return 42;
+	if (key == K_TAB) return 43;
+	if (key == K_SPACE) return 44;
+	if (key == 45) return 45; // -
+	if (key == 61) return 46; // =
+	if (key == 91) return 47; // [
+	if (key == 93) return 48; // ]
+	if (key == 92) return 49; // backslash
+	if (key == 59) return 51; // ;
+	if (key == 39) return 52; // '
+	if (key == 96) return 53; // `
+	if (key == 44) return 54; // ,
+	if (key == 46) return 55; // .
+	if (key == 47) return 56; // /
+	if (key == K_CAPSLOCK) return 57;
+	if (key >= K_F1 && key <= K_F12) return key - K_F1 + 58;
+	if (key == K_SCROLLOCK) return 71;
+	if (key == K_PAUSE) return 72;
+	if (key == K_INS) return 73;
+	if (key == K_HOME) return 74;
+	if (key == K_PGUP) return 75;
+	if (key == K_DEL) return 76;
+	if (key == K_END) return 77;
+	if (key == K_PGDN) return 78;
+	if (key == K_RIGHTARROW) return 79;
+	if (key == K_LEFTARROW) return 80;
+	if (key == K_DOWNARROW) return 81;
+	if (key == K_UPARROW) return 82;
+	if (key == K_NUMLOCK) return 83;
+	if (key == K_KP_DIVIDE) return 84;
+	if (key == K_KP_MULTIPLY) return 85;
+	if (key == K_KP_MINUS) return 86;
+	if (key == K_KP_PLUS) return 87;
+	if (key == K_KP_ENTER) return 88;
+	if (key >= K_KP_1 && key <= K_KP_9) return key - K_KP_1 + 89;
+	if (key == K_KP_0) return 98;
+	if (key == K_KP_PERIOD) return 99;
+	if (key == K_CTRL) return 224;
+	if (key == K_SHIFT) return 225;
+	if (key == K_ALT) return 226;
+	return -1;
+}
+
 bool gb_devkit_text_event(float key, float ch)
 {
 	if (key == K_BACKSPACE || key == K_DEL) ch = 8;
@@ -998,6 +1080,8 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 	bool down = (bInputType == 0);
 
 	// Always let the engine see releases, including an attack pressed before capture.
+	float sdl_sc = gb_key_to_sdl_scancode(nPrimary);
+	if (!down && sdl_sc >= 0) p8_scancode_held[sdl_sc] = 0;
 	float mouse_button = 0;
 	if (nPrimary == K_MOUSE1) mouse_button = 1;
 	else if (nPrimary == K_MOUSE2) mouse_button = 2;
@@ -1012,6 +1096,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 	}
 
 	if (!raised) return false;
+	if (down && !gb_menu_open && sdl_sc >= 0) p8_scancode_held[sdl_sc] = 1;
 
 	if (nPrimary == K_TAB && (ctrl_held || gb_key_menu))
 	{
@@ -1074,6 +1159,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 	if (nPrimary == 'x' || nPrimary == 'X') { if (down) { gb_key_mask |= 32; gb_key_ok_edge = 1; } else BITCLR_ASSIGN(gb_key_mask, 32); return down; }
 	if (nPrimary == K_ENTER || nPrimary == K_KP_ENTER)
 	{
+		if (down && !gb_key_enter) gb_key_enter_edge = 1;
 		gb_key_enter = down;
 		if (down) gb_key_ok_edge = 1;
 		return down;

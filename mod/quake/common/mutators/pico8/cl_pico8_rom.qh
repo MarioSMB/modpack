@@ -35,8 +35,11 @@ bool p8_rom_safe_name(string name)
 string p8_rom_name(string name)
 {
 	name = strtolower(name);
+	if (strlen(name) > 1 && str2chr(name, 0) == 35) name = substring(name, 1, -1);
 	float len = strlen(name);
-	if (len > 4 && substring(name, len - 4, 4) == ".txt") name = substring(name, 0, len - 4);
+	if (len > 7 && substring(name, len - 7, 7) == ".p8.png") name = substring(name, 0, len - 7);
+	else if (len > 4 && substring(name, len - 4, 4) == ".png") name = substring(name, 0, len - 4);
+	else if (len > 4 && substring(name, len - 4, 4) == ".txt") name = substring(name, 0, len - 4);
 	else if (len > 3 && substring(name, len - 3, 3) == ".p8") name = substring(name, 0, len - 3);
 	return p8_rom_safe_name(name) ? name : "";
 }

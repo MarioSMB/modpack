@@ -28,7 +28,7 @@ export const OP = {
 	UPV: 52,   // an upvalue of a closure: num the index in the outer function, x 0 its slot (a cell), 1 its upvalue
 };
 export const BINOP = { '+': 1, '-': 2, '*': 3, '/': 4, '\\': 5, '%': 6, '^': 7, '..': 8, '==': 9, '~=': 10, '<': 11, '<=': 12, '>': 13, '>=': 14,
-	'&': 15, '|': 16, '^^': 17, '<<': 18, '>>': 19, '>>>': 20, '<<>': 21, '>><': 22 };
+	'&': 15, '|': 16, '^^': 17, '~': 17, '<<': 18, '>>': 19, '>>>': 20, '<<>': 21, '>><': 22 };
 export const UNOP = { '-': 1, not: 2, '#': 3, '~': 4, '@': 5, '%': 6, '$': 7 };
 export const MAX_SLOTS = 200;
 
@@ -59,8 +59,14 @@ export function toP8scii(text) {
 	return o;
 }
 
-// the button glyphs are names whose values are the buttons' numbers
-export const GLYPH_GLOBALS = { 139: 0, 145: 1, 148: 2, 131: 3, 142: 4, 151: 5 };
+// the button and fill-pattern glyphs are predefined globals in PICO-8 _ENV
+export const GLYPH_GLOBALS = {
+	128: 0.5, 129: 23130.5, 130: 20767.5, 131: 3, 132: 32125.5, 133: -18402.5,
+	134: -1632.5, 135: 20927.5, 136: -19008.5, 137: -26208.5, 138: -20192.5, 139: 0,
+	140: -24351.5, 141: -25792.5, 142: 4, 143: -20032.5, 144: -2560.5, 145: 1,
+	146: -20128.5, 147: 6943.5, 148: 2, 149: -2624.5, 150: 31455.5, 151: 5,
+	152: 3855.5, 153: 21845.5,
+};
 
 // ---- the cart file
 export function splitCart(text) {
@@ -181,7 +187,7 @@ export function lex(src) {
 const PRIORITY = {
 	or: [1, 1], and: [2, 2],
 	'<': [3, 3], '>': [3, 3], '<=': [3, 3], '>=': [3, 3], '~=': [3, 3], '==': [3, 3],
-	'|': [4, 4], '^^': [5, 5], '&': [6, 6],
+	'|': [4, 4], '^^': [5, 5], '~': [5, 5], '&': [6, 6],
 	'<<': [7, 7], '>>': [7, 7], '>>>': [7, 7], '<<>': [7, 7], '>><': [7, 7],
 	'..': [9, 8],
 	'+': [10, 10], '-': [10, 10],
@@ -290,8 +296,8 @@ export function parse(src) {
 			case 'goto': next(); return { k: 'goto', label: name(), line };
 			case '::': { next(); const l = name(); expect('::'); return { k: 'label', label: l, line }; }
 			case '?': {
-				next(); const args = [expr()]; while (check(',') && toks[p].line === line) { next(); args.push(expr()); }
-				return { k: 'call', call: { k: 'call', fn: { k: 'name', v: 'print', line }, args, line }, line };
+				const cl = questCall();
+				return { k: 'call', call: cl, line };
 			}
 			default: {
 				const e = suffixed();
@@ -353,6 +359,14 @@ export function parse(src) {
 		}
 		expect('}', 'to close a table'); return { k: 'table', items, line };
 	}
+	function questCall() {
+		const line = next().line; const args = [];
+		if (!check('eof') && toks[p].line === line) {
+			args.push(expr());
+			while (check(',') && toks[p].line === line) { next(); args.push(expr()); }
+		}
+		return { k: 'call', fn: { k: 'name', v: 'print', line }, args, line };
+	}
 	function simple() {
 		const t = toks[p];
 		switch (t.t) {
@@ -364,6 +378,7 @@ export function parse(src) {
 			case '...': next(); return { k: 'vararg', line: t.line };
 			case '{': return table();
 			case 'function': next(); return funcBody(false, t.line);
+			case '?': return questCall();
 			default: return suffixed();
 		}
 	}

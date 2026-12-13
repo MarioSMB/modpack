@@ -153,7 +153,7 @@ if (replay && !countPresents) Object.defineProperty(state, 'frame_number', {
 			return;
 		}
 		if (!stride && (advance === 3 || advance === 4)) stride = advance - 2;
-		else if (stride && advance > stride && advance % stride === 0 && tick - frameStartTick >= advance) {
+		else if (stride && advance > stride && advance % stride === 0 && (tick - frameStartTick >= advance || stride === 1)) {
 			// After a CPU stall at either 60 Hz (stride 1) or 30 Hz (stride 2),
 			// Education can run multiple updates and present only the final one.
 			// Every combined update consumed the pending input mask.

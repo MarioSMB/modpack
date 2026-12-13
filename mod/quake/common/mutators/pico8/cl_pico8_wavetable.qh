@@ -23,6 +23,7 @@ float p8_ch_table_ceiling[4];
 float p8_ch_table_rate[4];
 float p8_ch_table_dampen[4];
 float p8_ch_table_detune[4];
+float p8_ch_table_distort[4];
 
 void p8_wavetable_init()
 {
@@ -46,6 +47,7 @@ void p8_wavetable_stop(int ch)
 	p8_ch_table[ch] = -1;
 	p8_ch_table_count[ch] = 0;
 	p8_ch_table_detune[ch] = 0;
+	p8_ch_table_distort[ch] = 0;
 }
 
 void p8_wavetable_insert(int base, float coefficient, int harmonic, int basis)
@@ -90,11 +92,17 @@ void p8_wavetable_build(int sid)
 	p8_wavetable_dirty[sid] = 0;
 }
 
-void p8_wavetable_emit_term(int ch, int slot, vector term, float tuning, float ratio, float ceiling_ratio, float vol, int dampen, float rate, bool restart, int uniq)
+void p8_wavetable_emit_term(int ch, int slot, vector term, float tuning, float ratio, float ceiling_ratio, float vol, int dampen, int distort, float rate, bool restart, int uniq)
 {
 	float cutoff = ((dampen == 1) ? 2450 : 1020);
 	float hz = ratio * tuning * term.y;
 	float gain = vol * term.x;
+	if (distort > 0 && term.y > 0)
+	{
+		int h = floor(term.y);
+		if (h == 1) gain *= ((distort == 2) ? 0.68 : 0.95);
+		else if ((h & 1) && h >= 3) gain *= ((distort == 2) ? 1.8 : 1.4);
+	}
 	int basis = term.z;
 	float sample_rate = rate * 0.5;
 	if (term.y > 0)
@@ -141,7 +149,7 @@ vector p8_wavetable_reverb_feed(int ch, int sid, float ratio, float vol, int dam
 	return '-999 0 0';
 }
 
-void p8_wavetable_play(int ch, int sid, float ratio, float vol, int dampen, int detune)
+void p8_wavetable_play(int ch, int sid, float ratio, float vol, int dampen, int detune, int distort)
 {
 	// A source step greater than one sample can skip the shipped mixer's
 	// loop boundary and strand the channel past the end of its sample.
@@ -163,7 +171,8 @@ void p8_wavetable_play(int ch, int sid, float ratio, float vol, int dampen, int 
 		p8_ch_table_rate[ch] = rate;
 	}
 	if (!restart && ratio == p8_ch_last_speed[ch] && vol == p8_ch_last_vol[ch]
-		&& dampen == p8_ch_table_dampen[ch] && detune == p8_ch_table_detune[ch]) return;
+		&& dampen == p8_ch_table_dampen[ch] && detune == p8_ch_table_detune[ch]
+		&& distort == p8_ch_table_distort[ch]) return;
 	// Education 0.2.7 plays speed-1 waveforms at half the note frequency.
 	float tuning = ((p8_sfx_spd[sid] == 1) ? 130.8128 : 261.6256);
 	int base = sid * P8_WAVETABLE_TERMS;
@@ -175,7 +184,7 @@ void p8_wavetable_play(int ch, int sid, float ratio, float vol, int dampen, int 
 	{
 		vector term = p8_wavetable_terms[base + i];
 		if (term.x == 0) break;
-		p8_wavetable_emit_term(ch, i, term, tuning, ratio, p8_ch_table_ceiling[ch], main_vol, dampen, rate, restart, ch * 2);
+		p8_wavetable_emit_term(ch, i, term, tuning, ratio, p8_ch_table_ceiling[ch], main_vol, dampen, distort, rate, restart, ch * 2);
 		primary_cnt = i + 1;
 	}
 	int total_cnt = primary_cnt;
@@ -187,7 +196,7 @@ void p8_wavetable_play(int ch, int sid, float ratio, float vol, int dampen, int 
 		{
 			vector term = p8_wavetable_terms[base + i];
 			p8_wavetable_emit_term(ch, primary_cnt + i, term, tuning, ratio * dratio,
-				p8_ch_table_ceiling[ch] * dratio, sec_vol, dampen, rate, restart, ch * 2 + 1);
+				p8_ch_table_ceiling[ch] * dratio, sec_vol, dampen, distort, rate, restart, ch * 2 + 1);
 		}
 		total_cnt = primary_cnt * 2;
 	}
@@ -195,6 +204,7 @@ void p8_wavetable_play(int ch, int sid, float ratio, float vol, int dampen, int 
 	p8_ch_table[ch] = sid;
 	p8_ch_table_dampen[ch] = dampen;
 	p8_ch_table_detune[ch] = detune;
+	p8_ch_table_distort[ch] = distort;
 	p8_ch_last_speed[ch] = ratio;
 	p8_ch_last_vol[ch] = vol;
 }

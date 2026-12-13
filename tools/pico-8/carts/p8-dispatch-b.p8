@@ -15,7 +15,7 @@ function _init()
   run("restarted")
   assert(false,"run returned to old init")
  elseif param=="restarted" then
-  assert(peek(0x4300)==0,"restart kept old ram")
+  assert(peek(0x4300)==23 and peek(0x8000)==99,"restart dropped warm ram")
   assert(stat(100)=="back to a","restart dropped breadcrumb")
   printh("dispatch-b restarted")
  else

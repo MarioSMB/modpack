@@ -37,7 +37,28 @@ A full real-DarkPlaces 44.1 kHz PCM capture against Education Edition 0.2.7 22.0
   - `buzz` (SFX flag bit 2): asymmetric triangle (`w0b` harmonics `[1.0, 0.12, 0.14, 0.02, 0.03]` vs Education `[1.0, 0.12, 0.16, 0.04, 0.06]`), steeper tilted saw (`w1b`), attenuated saw (`w2b`), 40% pulse (`w3b` `[1.0, 0.31, 0.20, 0.25, 0.0]` vs Education `[1.0, 0.28, 0.22, 0.23, 0.02]`), 21.875% pulse (`w4b` `[1.0, 0.77, 0.47, 0.15, 0.09]` vs Education `[1.0, 0.78, 0.46, 0.14, 0.09]`), octave-buzz double-crest organ (`w5b` H2-dominant at 1.77× H1), grittier noise (`w6b`), and buzz-triangle phaser (`w7b`), each with `dampen-1` and `dampen-2` variants.
   - Metallic `noiz` (SFX flag bit 1 on instrument 6): switches from filtered brown noise to pitched stepped white noise with linear frequency scaling (`w6n` at C2 measured zero-crossing rate 286.7 Hz vs Education 269 Hz; clean `w6` was ~2,600 Hz).
   - Polyphonic `reverb1`/`reverb2` (SFX flags 24 / 48): 4-slot note echo ring buffer per PICO-8 channel on dedicated channels `P8_REVERB_CHANNEL = 10..13` with 16.6 ms (`reverb1`) and 33.2 ms (`reverb2`) delay periods and 0.5× feedback per period, supporting both built-in waveforms and wavetable instruments (feeding the dominant non-DC Fourier basis term). Live DarkPlaces 44.1 kHz PCM verified dry cutoff (`arp_rev0` 52 ms dry -> 0.0000 at 66.4 ms), `reverb1` 168 ms halving tail (`arp_rev1`), and overlapping alternating multi-note `reverb2` echoes on rapid 16.6 ms arpeggios (`arp_rev2` 283 ms and `wt_arp_rev2` 315 ms alternating `G2`/`C2` and `C3`/`E2` every 16.6 ms and halving every 33.2 ms), stopping immediately on `sfx(-1)`, mute, or reset.
+- Hardware audio control registers (`0x5f40..0x5f43` and `0x5f2f`), verified against Education Edition 0.2.7:
+  - `0x5f40`: per-channel bitmask where the low nibble (`0x01 << ch`) halves both sequencer clock rate and playback pitch, and the high nibble (`0x10 << ch`) halves playback pitch (`-1` octave) while keeping clock rate unchanged.
+  - `0x5f41`: per-channel forced reverb (`0x01 << ch` forces `reverb2`, `0x10 << ch` forces `reverb1`).
+  - `0x5f42`: per-channel hardware bitcrush/distort (`0x01 << ch` strong / `0x10 << ch` light, approximated via buzz/detune shaping on built-in waveforms and wavetables).
+  - `0x5f43`: per-channel forced low-pass dampen (`0x01 << ch` forces `dampen2`, `0x10 << ch` forces `dampen1` on both built-in waveforms and wavetables).
+  - `0x5f2f`: `1` pauses audio sequencing and silences active outputs without losing channel note position (`stat(46)`/`stat(50)` preserved); `2` keeps cartridge audio playing while the Game Boy pause menu is open.
+
+## Permanent live-PCM regression fixture (`audio-filters.p8`)
+
+`carts/audio-filters.p8` and `tools/pico-8/verify-audio-pcm.py` provide a repeatable end-to-end live-PCM regression comparing Education Edition 0.2.7 (22.05 kHz WAV) against real DarkPlaces Game Boy playback (44.1 kHz uncompressed AVI PCM; temporary `.avi` deleted immediately after extraction):
+
+```powershell
+python tools/pico-8/verify-audio-pcm.py `
+  --bundle C:/path/to/pico8_edu_0207.js `
+  --dp C:/path/to/darkplaces-sdl.exe `
+  --basedir C:/path/to/xonotic `
+  --build build/feat/gameboy-pico-weapon `
+  --workdir C:/path/to/scratch/audio-pcm-verify
+```
+
+The fixture exercises 10 burst-delimited phases (`silence`, `w0_clean`, `w0_buzz`, `w6_noiz`, `w2_detune2`, `wt_detune2`, `reverb2_arp`, `hw_half_pitch` via `0x5f40=0x10`, `hw_dampen2` via `0x5f43=0x01`, and `hw_pause_5f2f` via `0x5f2f=1`) and checks 20 spectral, tail-decay, and silence assertions across both runtimes.
 
 ## Remaining differences
 
-The shipped client QuakeC sound API plays samples by name and changes an existing channel's pitch, volume and flags. Its file and string-buffer writers are text APIs. Its client builtin table exposes no call for uploading or queueing pulse-code modulation (PCM) samples. The wavetable backend therefore limits the number of terms (12 per voice, or 6 primary + 6 secondary when detuned, 48 wavetable mixer loops total) and omits frequencies it cannot play with a reliable source step. Notes, effects, reverb taps (4 overlapping echo voices per channel; wavetable reverb feeds the dominant harmonic), and envelope updates are still scheduled per render frame rather than sample-accurately. Exact phase continuity on live wavetable edits and audio hardware effects remain open. [DarkPlaces sound builtin](https://github.com/DarkPlacesEngine/darkplaces/blob/master/clvm_cmds.c) · [PICO-8 manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html)
+The shipped client QuakeC sound API plays samples by name and changes an existing channel's pitch, volume and flags. Its file and string-buffer writers are text APIs. Its client builtin table exposes no call for uploading or queueing pulse-code modulation (PCM) samples. The wavetable backend therefore limits the number of terms (12 per voice, or 6 primary + 6 secondary when detuned, 48 wavetable mixer loops total) and omits frequencies it cannot play with a reliable source step. Notes, effects, reverb taps (4 overlapping echo voices per channel; wavetable reverb feeds the dominant harmonic), and envelope updates are still scheduled per render frame rather than sample-accurately. Hardware `0x5f42` bitcrush/distort uses buzz/detune sample approximations rather than sample-by-sample PCM quantization, and exact phase continuity on live wavetable edits remains open. [DarkPlaces sound builtin](https://github.com/DarkPlacesEngine/darkplaces/blob/master/clvm_cmds.c) · [PICO-8 manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html)
