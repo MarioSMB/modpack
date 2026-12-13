@@ -528,6 +528,7 @@ void p8p_step_sections(float budget)
 		if (!p8p_sec_any)
 		{
 			// Bare Lua file without section headers
+			LOG_INFOF("p8: warning: '%s.p8' has no PICO-8 section headers (__lua__/__gfx__/__map__/__sfx__/__music__); sprites, maps, and audio will be blank (extract full cart from .p8.png with 'node tools/pico-8/pico-8.mjs extract')", p8_cart);
 			for (float j = 0; j < p8p_nlines; ++j)
 			{
 				p8p_append_lua_includes(p8p_strip_cr(bufstr_get(p8p_lines_buf, j)));

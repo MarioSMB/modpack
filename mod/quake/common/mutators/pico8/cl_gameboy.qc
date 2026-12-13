@@ -494,7 +494,8 @@ void gb_activate_menu_item(float buttons)
 		if (!p8_menu_activate(index, buttons))
 		{
 			gb_set_menu(false);
-			gb_wait_pico_release = 48; // Keep the menu's O/X press out of the resumed game.
+			gb_wait_fire_release = 1;
+			gb_wait_pico_release = 48; // Keep the menu's Fire/O/X press out of the resumed game.
 		}
 		else
 		{
@@ -510,6 +511,8 @@ void gb_activate_menu_item(float buttons)
 	if (gb_menu_sel == 0)
 	{
 		gb_set_menu(false);
+		gb_wait_fire_release = 1;
+		gb_wait_pico_release = 48;
 	}
 	else if (gb_menu_sel == 1)
 	{
@@ -519,6 +522,8 @@ void gb_activate_menu_item(float buttons)
 	{
 		if (p8_loaded) p8_newmachine();
 		gb_set_menu(false);
+		gb_wait_fire_release = 1;
+		gb_wait_pico_release = 48;
 	}
 	else if (gb_menu_sel == 3)
 	{
@@ -538,6 +543,8 @@ void gb_activate_menu_item(float buttons)
 		{
 			p8_startload(gb_carts[ci]);
 			gb_set_menu(false);
+			gb_wait_fire_release = 1;
+			gb_wait_pico_release = 48; // Keep the menu's Fire/O/X press from firing on frame 1 of the new cart (e.g. 11485 btn(5) music stop).
 		}
 	}
 }
@@ -597,7 +604,10 @@ void gb_toggle_menu()
 		gb_menu_rep_t = time + 0.3;
 	}
 	else
+	{
 		gb_wait_fire_release = 1;
+		gb_wait_pico_release = 48;
+	}
 }
 
 void gb_handle_raised_controls()
