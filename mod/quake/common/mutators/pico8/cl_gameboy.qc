@@ -537,8 +537,8 @@ void gb_rebuild_categories()
 			bufstr_add(gb_cat_counts_buf, ftos(root_count), true);
 		}
 
-		buf_sort(raw_dirs, 128, false);
 		float dn = buf_getsize(raw_dirs);
+		if (dn > 1) buf_sort(raw_dirs, 128, false);
 		string prev_low = "";
 		string prev_disp = "";
 		float cur_cnt = 0;
@@ -686,9 +686,8 @@ void gb_scan_carts()
 	gb_scan_cart_files_into(raw_carts, "p8/", ".p8");
 	gb_scan_cart_files_into(raw_carts, "data/p8/", ".txt");
 	gb_scan_cart_files_into(raw_carts, "p8/", ".txt");
-	buf_sort(raw_carts, 128, false);
-
 	float rn = buf_getsize(raw_carts);
+	if (rn > 1) buf_sort(raw_carts, 128, false);
 	string prev_low = "";
 	for (float i = 0; i < rn; ++i)
 	{
@@ -706,9 +705,8 @@ void gb_scan_carts()
 	int raw_pngs = buf_create();
 	gb_scan_unextracted_pngs_into(raw_pngs, "data/p8/");
 	gb_scan_unextracted_pngs_into(raw_pngs, "p8/");
-	buf_sort(raw_pngs, 128, false);
-
 	float pn = buf_getsize(raw_pngs);
+	if (pn > 1) buf_sort(raw_pngs, 128, false);
 	prev_low = "";
 	for (float j = 0; j < pn; ++j)
 	{
