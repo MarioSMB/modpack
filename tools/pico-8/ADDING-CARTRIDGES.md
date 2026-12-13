@@ -72,11 +72,16 @@ data/p8/
 
 How the menu behaves:
 
-- **With folders:** The main Game Boy menu shows a **CATEGORIES** list (`ALL GAMES`, `GENERAL` for any games placed directly in `data/p8/`, plus one entry for every folder with its game count). Select any category (`Fire` / `Space` / `Enter`) to open the full-screen 9-row category browser.
-- **Without folders:** If all cartridges sit directly in `data/p8/`, the menu stays a flat scrollable `CARTRIDGES` list.
+- **With folders:** The main Game Boy menu shows a **CATEGORIES** list (`FAVORITES` and `RECENT` at the top when non-empty, `ALL GAMES`, `GENERAL` for any games placed directly in `data/p8/`, plus one entry for every folder with its game count). Select any category (`Fire` / `Space` / `Enter`) to open the full-screen 9-row category browser.
+- **Without folders (16+ games):** If you drop 16 or more games directly into `data/p8/` without creating subfolders, the menu automatically groups them into **A–Z letter categories** (`0-9 / #`, `A - F`, `G - M`, `N - S`, `T - Z`, plus `ALL GAMES`, `FAVORITES`, and `RECENT`) so large flat libraries stay easy to browse.
+- **Without folders (< 16 games):** Small libraries stay a direct scrollable `CARTRIDGES` list, with `FAVORITES` and `RECENT` appearing right at the top once populated.
+- **Favorites and Recently Played (persisted across sessions):**
+  - Press **`F`** while highlighting any game in the menu to star/unstar it (marked with a golden pixel star), or run `cl_cmd p8_fav [cart]` in the console.
+  - The **`RECENT`** category automatically tracks your last 10 played cartridges (most recent first). Both lists persist across restarts in your user data directory (`p8_library.dat`).
 - **Fast navigation for large libraries:**
   - `W` / `S` (or Up / Down): move selection (hold to scroll rapidly).
   - `A` / `D` (or Left / Right): jump a full page at a time through long game lists, or cycle directly between categories when highlighting `< BACK [A/D: CAT]`.
+  - `F`: toggle favorite on the highlighted game.
   - `Backspace` (or selecting `< BACK`): return to the category list.
 - **`.p8.png` auto-extraction works in subfolders too:** Dropping `.p8.png` files into `assets/gameboy/data/p8/<category>/` and running `./build.sh -a` automatically extracts them into matching category folders inside `zzz-gameboy-pico8.pk3`.
 
@@ -97,7 +102,7 @@ Open the Quake console and run:
 cl_cmd p8_list
 ```
 
-This prints every category and playable cartridge in `data/p8/`. You can also filter to a single category (for example, `cl_cmd p8_list platformers` or `cl_cmd p8_list general`), or load any game directly by relative path (`cl_cmd p8_load platformers/smb`) or unique short name (`cl_cmd p8_load smb`). If you accidentally dropped an unconverted `.p8.png` into `data/p8/` (or any subfolder), the Game Boy logs a reminder in the console with the exact `extract` command to convert it:
+This prints every category and playable cartridge in `data/p8/` (marking favorites with `[fav]`). You can also filter to a single category (for example, `cl_cmd p8_list platformers`, `cl_cmd p8_list favorites`, `cl_cmd p8_list recent`, `cl_cmd p8_list a-f`, or `cl_cmd p8_list general`), toggle favorites (`cl_cmd p8_fav [cart]`), or load any game directly by relative path (`cl_cmd p8_load platformers/smb`) or unique short name (`cl_cmd p8_load smb`). If you accidentally dropped an unconverted `.p8.png` into `data/p8/` (or any subfolder), the Game Boy logs a reminder in the console with the exact `extract` command to convert it:
 
 ```text
 p8: skipped unextracted 'mygame.p8.png' (stock DarkPlaces cannot read binary PNGs; run 'node tools/pico-8/pico-8.mjs extract mygame.p8.png' or rebuild with build.sh -a)

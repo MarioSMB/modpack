@@ -4,17 +4,23 @@
 
 const float GB_SCAN_MAX_DEPTH = 5;
 const float GB_CAT_VIS_ROWS = 9;
+const float GB_AUTO_BUCKET_MIN = 16;
+const float GB_MAX_RECENT = 10;
 int gb_carts_buf = -1;
 float gb_cart_count;
 int gb_cats_buf = -1;
 int gb_cat_counts_buf = -1;
 float gb_cat_count;
 bool gb_has_folders;
+bool gb_use_categories;    // true when folder categories OR automatic A-Z letter buckets are active
 int gb_view_buf = -1;
 float gb_view_count;
 int gb_unextracted_buf = -1;
 float gb_unextracted_png_count;
 int gb_warned_buf = -1;
+int gb_fav_buf = -1;       // persistent user-starred cartridge relative paths
+int gb_recent_buf = -1;    // persistent recently played carts (index 0 = most recent, max GB_MAX_RECENT)
+bool gb_lib_loaded;
 
 entity gb_ent;
 float gb_inited;
@@ -75,6 +81,7 @@ float gb_key_up_edge;
 float gb_key_down_edge;
 float gb_key_ok_edge;
 float gb_key_back_edge;
+float gb_key_fav_edge;
 float gb_prev_atck;
 float gb_prev_atck2;
 float gb_prev_jump;
@@ -195,9 +202,27 @@ string gb_path_base(string path)
 
 string gb_cat_display(string key)
 {
+	if (key == "__fav__") return "FAVORITES";
+	if (key == "__recent__") return "RECENT";
 	if (key == "__all__") return "ALL GAMES";
 	if (key == "__root__") return "GENERAL";
+	if (key == "__az_0__") return "0-9 / #";
+	if (key == "__az_1__") return "A - F";
+	if (key == "__az_2__") return "G - M";
+	if (key == "__az_3__") return "N - S";
+	if (key == "__az_4__") return "T - Z";
 	return key;
+}
+
+string gb_letter_bucket(string cart)
+{
+	string base = strtolower(gb_path_base(cart));
+	float ch = ((base != "") ? str2chr(base, 0) : 0);
+	if (ch >= 97 && ch <= 102) return "__az_1__";
+	if (ch >= 103 && ch <= 109) return "__az_2__";
+	if (ch >= 110 && ch <= 115) return "__az_3__";
+	if (ch >= 116 && ch <= 122) return "__az_4__";
+	return "__az_0__";
 }
 
 string gb_depth_glob(float depth)
@@ -300,6 +325,138 @@ void gb_scan_unextracted_pngs_into(int raw_buf, string folder)
 	}
 }
 
+void gb_save_library()
+{
+	float fh = fopen("p8_library.dat", FILE_WRITE);
+	if (fh < 0) return;
+	fputs(fh, "p8lib 1\n");
+	if (gb_fav_buf >= 0)
+	{
+		float fn = buf_getsize(gb_fav_buf);
+		for (float i = 0; i < fn; ++i)
+		{
+			string c = bufstr_get(gb_fav_buf, i);
+			if (p8_cart_basename(c)) fputs(fh, strcat("F ", c, "\n"));
+		}
+	}
+	if (gb_recent_buf >= 0)
+	{
+		float rn = min(GB_MAX_RECENT, buf_getsize(gb_recent_buf));
+		for (float j = 0; j < rn; ++j)
+		{
+			string c = bufstr_get(gb_recent_buf, j);
+			if (p8_cart_basename(c)) fputs(fh, strcat("R ", c, "\n"));
+		}
+	}
+	fclose(fh);
+}
+
+void gb_load_library()
+{
+	if (gb_lib_loaded) return;
+	gb_lib_loaded = true;
+	if (gb_fav_buf < 0) gb_fav_buf = buf_create();
+	if (gb_recent_buf < 0) gb_recent_buf = buf_create();
+	float fh = fopen("p8_library.dat", FILE_READ);
+	if (fh < 0) return;
+	string head = fgets(fh);
+	if (head != "p8lib 1")
+	{
+		fclose(fh);
+		return;
+	}
+	for (string line = fgets(fh); line; line = fgets(fh))
+	{
+		float len = strlen(line);
+		if (len < 3 || str2chr(line, 1) != 32) continue;
+		float kind = str2chr(line, 0);
+		string cart = substring(line, 2, len - 2);
+		if (!p8_cart_basename(cart)) continue;
+		if (kind == 70) // 'F'
+		{
+			if (!gb_buf_has_ci(gb_fav_buf, cart))
+				bufstr_add(gb_fav_buf, cart, true);
+		}
+		else if (kind == 82) // 'R'
+		{
+			if (buf_getsize(gb_recent_buf) < GB_MAX_RECENT && !gb_buf_has_ci(gb_recent_buf, cart))
+				bufstr_add(gb_recent_buf, cart, true);
+		}
+	}
+	fclose(fh);
+}
+
+bool gb_is_favorite(string cart)
+{
+	if (cart == "" || gb_fav_buf < 0) return false;
+	return gb_buf_has_ci(gb_fav_buf, cart);
+}
+
+void gb_rebuild_categories();
+void gb_rebuild_cat_view(float cat_idx);
+
+void gb_sync_open_cat_by_key(string prev_key)
+{
+	if (prev_key == "" || gb_menu_cat_idx < 0) return;
+	for (float c = 0; c < gb_cat_count; ++c)
+	{
+		if (gb_cat_at(c) == prev_key)
+		{
+			gb_menu_cat_idx = c;
+			gb_rebuild_cat_view(c);
+			gb_menu_collect_cart_items();
+			gb_menu_sel = gb_menu_action_count() + gb_menu_cart_items + c;
+			if (gb_menu_cat_sel > gb_view_count) gb_menu_cat_sel = gb_view_count;
+			return;
+		}
+	}
+	gb_menu_cat_idx = -1;
+}
+
+bool gb_toggle_favorite(string cart)
+{
+	if (!p8_cart_basename(cart)) return false;
+	gb_load_library();
+	string prev_key = ((gb_menu_cat_idx >= 0) ? gb_cat_at(gb_menu_cat_idx) : "");
+	int next_buf = buf_create();
+	bool removed = false;
+	float n = buf_getsize(gb_fav_buf);
+	for (float i = 0; i < n; ++i)
+	{
+		string entry = bufstr_get(gb_fav_buf, i);
+		if (strcasecmp(entry, cart) == 0) removed = true;
+		else bufstr_add(next_buf, entry, true);
+	}
+	if (!removed) bufstr_add(next_buf, cart, true);
+	buf_del(gb_fav_buf);
+	gb_fav_buf = next_buf;
+	gb_save_library();
+	gb_rebuild_categories();
+	gb_sync_open_cat_by_key(prev_key);
+	return !removed;
+}
+
+void gb_record_recent(string cart)
+{
+	if (!p8_cart_basename(cart) || p8_benching) return;
+	gb_load_library();
+	string prev_key = ((gb_menu_cat_idx >= 0) ? gb_cat_at(gb_menu_cat_idx) : "");
+	int next_buf = buf_create();
+	bufstr_add(next_buf, cart, true);
+	float n = buf_getsize(gb_recent_buf);
+	for (float i = 0; i < n && buf_getsize(next_buf) < GB_MAX_RECENT; ++i)
+	{
+		string entry = bufstr_get(gb_recent_buf, i);
+		if (strcasecmp(entry, cart) != 0)
+			bufstr_add(next_buf, entry, true);
+	}
+	buf_del(gb_recent_buf);
+	gb_recent_buf = next_buf;
+	gb_save_library();
+	gb_rebuild_categories();
+	gb_sync_open_cat_by_key(prev_key);
+}
+
 void gb_rebuild_categories()
 {
 	if (gb_cats_buf >= 0) buf_del(gb_cats_buf);
@@ -308,71 +465,168 @@ void gb_rebuild_categories()
 	gb_cat_counts_buf = buf_create();
 	gb_cat_count = 0;
 	gb_has_folders = false;
+	gb_use_categories = false;
 
 	if (gb_carts_buf < 0 || gb_cart_count <= 0) return;
 
+	// Count currently available favorites and recent entries (without pruning missing carts from p8_library.dat).
+	float fav_avail = 0;
+	if (gb_fav_buf >= 0)
+	{
+		float fn = buf_getsize(gb_fav_buf);
+		for (float f = 0; f < fn; ++f)
+			if (gb_has_cart_ci(bufstr_get(gb_fav_buf, f))) fav_avail += 1;
+	}
+	float rec_avail = 0;
+	if (gb_recent_buf >= 0)
+	{
+		float rn = buf_getsize(gb_recent_buf);
+		for (float r = 0; r < rn; ++r)
+			if (gb_has_cart_ci(bufstr_get(gb_recent_buf, r))) rec_avail += 1;
+	}
+
 	int raw_dirs = buf_create();
 	float root_count = 0;
+	float az0 = 0, az1 = 0, az2 = 0, az3 = 0, az4 = 0;
 	for (float i = 0; i < gb_cart_count; ++i)
 	{
-		string dir = gb_path_dir(bufstr_get(gb_carts_buf, i));
+		string cart = bufstr_get(gb_carts_buf, i);
+		string dir = gb_path_dir(cart);
 		if (dir == "") root_count += 1;
 		else
 		{
 			gb_has_folders = true;
 			bufstr_add(raw_dirs, strcat(strtolower(dir), "\t", dir), true);
 		}
+		string bk = gb_letter_bucket(cart);
+		if (bk == "__az_0__") az0 += 1;
+		else if (bk == "__az_1__") az1 += 1;
+		else if (bk == "__az_2__") az2 += 1;
+		else if (bk == "__az_3__") az3 += 1;
+		else az4 += 1;
 	}
 
-	if (!gb_has_folders)
+	// Quick-access FAVORITES and RECENT always appear at the top when non-empty.
+	if (fav_avail > 0)
+	{
+		bufstr_add(gb_cats_buf, "__fav__", true);
+		bufstr_add(gb_cat_counts_buf, ftos(fav_avail), true);
+	}
+	if (rec_avail > 0)
+	{
+		bufstr_add(gb_cats_buf, "__recent__", true);
+		bufstr_add(gb_cat_counts_buf, ftos(rec_avail), true);
+	}
+
+	gb_use_categories = (gb_has_folders || (gb_cart_count >= GB_AUTO_BUCKET_MIN));
+	if (!gb_use_categories)
 	{
 		buf_del(raw_dirs);
+		gb_cat_count = buf_getsize(gb_cats_buf);
 		return;
 	}
 
 	bufstr_add(gb_cats_buf, "__all__", true);
 	bufstr_add(gb_cat_counts_buf, ftos(gb_cart_count), true);
-	if (root_count > 0)
-	{
-		bufstr_add(gb_cats_buf, "__root__", true);
-		bufstr_add(gb_cat_counts_buf, ftos(root_count), true);
-	}
 
-	buf_sort(raw_dirs, 128, false);
-	float dn = buf_getsize(raw_dirs);
-	string prev_low = "";
-	string prev_disp = "";
-	float cur_cnt = 0;
-	for (float j = 0; j < dn; ++j)
+	if (gb_has_folders)
 	{
-		string rec = bufstr_get(raw_dirs, j);
-		float tab = strstrofs(rec, "\t", 0);
-		if (tab <= 0) continue;
-		string low = substring(rec, 0, tab);
-		string disp = substring(rec, tab + 1, strlen(rec) - tab - 1);
-		if (low == prev_low)
+		if (root_count > 0)
 		{
-			cur_cnt += 1;
+			bufstr_add(gb_cats_buf, "__root__", true);
+			bufstr_add(gb_cat_counts_buf, ftos(root_count), true);
 		}
-		else
+
+		buf_sort(raw_dirs, 128, false);
+		float dn = buf_getsize(raw_dirs);
+		string prev_low = "";
+		string prev_disp = "";
+		float cur_cnt = 0;
+		for (float j = 0; j < dn; ++j)
 		{
-			if (prev_low != "")
+			string rec = bufstr_get(raw_dirs, j);
+			float tab = strstrofs(rec, "\t", 0);
+			if (tab <= 0) continue;
+			string low = substring(rec, 0, tab);
+			string disp = substring(rec, tab + 1, strlen(rec) - tab - 1);
+			if (low == prev_low)
 			{
-				bufstr_add(gb_cats_buf, prev_disp, true);
-				bufstr_add(gb_cat_counts_buf, ftos(cur_cnt), true);
+				cur_cnt += 1;
 			}
-			prev_low = low;
-			prev_disp = disp;
-			cur_cnt = 1;
+			else
+			{
+				if (prev_low != "")
+				{
+					bufstr_add(gb_cats_buf, prev_disp, true);
+					bufstr_add(gb_cat_counts_buf, ftos(cur_cnt), true);
+				}
+				prev_low = low;
+				prev_disp = disp;
+				cur_cnt = 1;
+			}
+		}
+		if (prev_low != "")
+		{
+			bufstr_add(gb_cats_buf, prev_disp, true);
+			bufstr_add(gb_cat_counts_buf, ftos(cur_cnt), true);
 		}
 	}
-	if (prev_low != "")
+	else
 	{
-		bufstr_add(gb_cats_buf, prev_disp, true);
-		bufstr_add(gb_cat_counts_buf, ftos(cur_cnt), true);
+		// Large flat library with no folders: auto-group into non-empty A-Z letter buckets.
+		if (az0 > 0) { bufstr_add(gb_cats_buf, "__az_0__", true); bufstr_add(gb_cat_counts_buf, ftos(az0), true); }
+		if (az1 > 0) { bufstr_add(gb_cats_buf, "__az_1__", true); bufstr_add(gb_cat_counts_buf, ftos(az1), true); }
+		if (az2 > 0) { bufstr_add(gb_cats_buf, "__az_2__", true); bufstr_add(gb_cat_counts_buf, ftos(az2), true); }
+		if (az3 > 0) { bufstr_add(gb_cats_buf, "__az_3__", true); bufstr_add(gb_cat_counts_buf, ftos(az3), true); }
+		if (az4 > 0) { bufstr_add(gb_cats_buf, "__az_4__", true); bufstr_add(gb_cat_counts_buf, ftos(az4), true); }
 	}
 	buf_del(raw_dirs);
 	gb_cat_count = buf_getsize(gb_cats_buf);
+}
+
+void gb_populate_cat_view(int dest_buf, string key)
+{
+	if (key == "__recent__")
+	{
+		if (gb_recent_buf < 0) return;
+		float rn = buf_getsize(gb_recent_buf);
+		for (float r = 0; r < rn; ++r)
+		{
+			string want = bufstr_get(gb_recent_buf, r);
+			// Resolve canonical catalog casing if present.
+			float lo = 0, hi = gb_cart_count - 1;
+			while (lo <= hi)
+			{
+				float mid = floor((lo + hi) * 0.5);
+				string entry = bufstr_get(gb_carts_buf, mid);
+				int cmp = strcasecmp(entry, want);
+				if (cmp == 0) { bufstr_add(dest_buf, entry, true); break; }
+				if (cmp < 0) lo = mid + 1;
+				else hi = mid - 1;
+			}
+		}
+		return;
+	}
+	for (float i = 0; i < gb_cart_count; ++i)
+	{
+		string cart = bufstr_get(gb_carts_buf, i);
+		if (key == "__all__")
+			bufstr_add(dest_buf, cart, true);
+		else if (key == "__fav__")
+		{
+			if (gb_is_favorite(cart)) bufstr_add(dest_buf, cart, true);
+		}
+		else if (key == "__root__")
+		{
+			if (gb_path_dir(cart) == "") bufstr_add(dest_buf, cart, true);
+		}
+		else if (substring(key, 0, 5) == "__az_")
+		{
+			if (gb_letter_bucket(cart) == key) bufstr_add(dest_buf, cart, true);
+		}
+		else if (strcasecmp(gb_path_dir(cart), key) == 0)
+			bufstr_add(dest_buf, cart, true);
+	}
 }
 
 void gb_rebuild_cat_view(float cat_idx)
@@ -381,25 +635,13 @@ void gb_rebuild_cat_view(float cat_idx)
 	gb_view_buf = buf_create();
 	gb_view_count = 0;
 	if (gb_carts_buf < 0 || cat_idx < 0 || cat_idx >= gb_cat_count) return;
-	string key = gb_cat_at(cat_idx);
-	for (float i = 0; i < gb_cart_count; ++i)
-	{
-		string cart = bufstr_get(gb_carts_buf, i);
-		if (key == "__all__")
-			bufstr_add(gb_view_buf, cart, true);
-		else if (key == "__root__")
-		{
-			if (gb_path_dir(cart) == "") bufstr_add(gb_view_buf, cart, true);
-		}
-		else if (strcasecmp(gb_path_dir(cart), key) == 0)
-			bufstr_add(gb_view_buf, cart, true);
-	}
+	gb_populate_cat_view(gb_view_buf, gb_cat_at(cat_idx));
 	gb_view_count = buf_getsize(gb_view_buf);
 }
 
 void gb_open_category(float cat_idx, bool keep_on_back)
 {
-	if (!gb_has_folders || cat_idx < 0 || cat_idx >= gb_cat_count)
+	if (cat_idx < 0 || cat_idx >= gb_cat_count)
 	{
 		gb_menu_cat_idx = -1;
 		return;
@@ -487,11 +729,11 @@ void gb_scan_carts()
 	buf_del(raw_pngs);
 	gb_unextracted_png_count = buf_getsize(gb_unextracted_buf);
 
+	gb_load_library();
+	string prev_cat_key = ((gb_menu_cat_idx >= 0) ? gb_cat_at(gb_menu_cat_idx) : "");
 	gb_rebuild_categories();
-	if (!gb_has_folders || gb_menu_cat_idx >= gb_cat_count)
-		gb_menu_cat_idx = -1;
-	else if (gb_menu_cat_idx >= 0)
-		gb_rebuild_cat_view(gb_menu_cat_idx);
+	if (gb_menu_cat_idx >= 0)
+		gb_sync_open_cat_by_key(prev_cat_key);
 }
 
 string gb_find_cart(string filename)
@@ -587,6 +829,7 @@ void gb_ensure_init()
 	gb_ent = new_pure(gameboy_3d);
 	_setmodel(gb_ent, "progs/v_gameboy.mdl");
 	gb_ent.drawmask = 0;
+	gb_load_library();
 	gb_scan_carts();
 	if (!p8_loaded && !p8_loading)
 		gb_load_default_cart();
@@ -713,11 +956,23 @@ string gb_trim_tail(string s, float max_chars)
 	return strcat("..", substring(s, len - (max_chars - 2), max_chars - 2));
 }
 
+void gb_draw_fav_star(float x, float y, vector col)
+{
+	// Crisp 5x5 pixel star icon on the right edge of favorited cartridge rows.
+	gb_scr_zlayer = 3;
+	gb_scr_rect(x + 2, y, 1, 1, col);
+	gb_scr_rect(x + 1, y + 1, 3, 1, col);
+	gb_scr_rect(x, y + 2, 5, 1, col);
+	gb_scr_rect(x + 1, y + 3, 3, 1, col);
+	gb_scr_rect(x, y + 4, 1, 1, col);
+	gb_scr_rect(x + 4, y + 4, 1, 1, col);
+}
+
 void gb_draw_cat_browser_3d()
 {
 	string key = gb_cat_at(gb_menu_cat_idx);
 	string cat_lbl = gb_cat_display(key);
-	bool show_paths = (key == "__all__");
+	bool show_paths = gb_has_folders && (key == "__all__" || key == "__fav__" || key == "__recent__");
 	float total_rows = 1 + gb_view_count;
 	gb_menu_cat_sel = bound(0, gb_menu_cat_sel, max(0, total_rows - 1));
 
@@ -734,7 +989,7 @@ void gb_draw_cat_browser_3d()
 	// Status strip
 	string status = ((gb_menu_cat_sel == 0)
 		? "< A/D:SWITCH CAT  OK:BACK >"
-		: sprintf("GAME %d/%d   A/D:PAGE", gb_menu_cat_sel, gb_view_count));
+		: sprintf("GAME %d/%d  A/D:PG  F:FAV", gb_menu_cat_sel, gb_view_count));
 	gb_scr_zlayer = 3; gb_scr_text(5, 16, status, ((gb_menu_cat_sel == 0) ? P8_RGB[11] : P8_RGB[15]));
 	gb_scr_zlayer = 2; gb_scr_rect(4, 23, 120, 1, P8_RGB[12]);
 
@@ -758,7 +1013,8 @@ void gb_draw_cat_browser_3d()
 	gb_menu_cat_scroll = bound(0, gb_menu_cat_scroll, max_scroll);
 	bool has_bar = (gb_view_count > vis);
 	float bar_w = ((has_bar) ? 117 : 120);
-	float max_name = ((has_bar) ? 25 : 26);
+	float max_name = ((has_bar) ? 24 : 25);
+	float star_x = ((has_bar) ? 115 : 118);
 
 	if (gb_view_count <= 0)
 	{
@@ -775,11 +1031,13 @@ void gb_draw_cat_browser_3d()
 			if (sel) { gb_scr_zlayer = 2; gb_scr_rect(4, ry - 1, bar_w, 8, P8_RGB[12]); }
 			string full = gb_view_at(idx);
 			bool loaded = (strcasecmp(full, p8_cart) == 0);
+			bool fav = gb_is_favorite(full);
 			string disp = ((show_paths) ? gb_trim_tail(full, max_name) : substring(gb_path_base(full), 0, max_name));
 			string prefix = ((loaded) ? "* " : "  ");
 			if (sel) prefix = "> ";
 			vector tc = ((sel) ? P8_RGB[0] : ((loaded) ? P8_RGB[10] : P8_RGB[6]));
 			gb_scr_zlayer = 3; gb_scr_text(6, ry, strcat(prefix, disp), tc);
+			if (fav) gb_draw_fav_star(star_x, ry, ((sel) ? P8_RGB[0] : P8_RGB[10]));
 		}
 		if (has_bar)
 			gb_draw_scrollbar(list_y, vis * 9 - 2, gb_menu_cat_scroll, vis, gb_view_count);
@@ -788,13 +1046,13 @@ void gb_draw_cat_browser_3d()
 	// Footer controls bar
 	gb_scr_zlayer = 2; gb_scr_rect(2, 117, 124, 9, P8_RGB[1]);
 	gb_scr_zlayer = 3;
-	gb_scr_text(5, 119, ((back_sel) ? "FIRE:BACK  A/D:CAT  R:EXIT" : "W/S:SEL  A/D:PG  BKSP:BACK"), P8_RGB[6]);
+	gb_scr_text(5, 119, ((back_sel) ? "FIRE:BACK  A/D:CAT  R:EXIT" : "OK:PLAY  F:FAV  BKSP:BACK"), P8_RGB[6]);
 	gb_scr_zlayer = 0;
 }
 
 void gb_draw_menu_3d()
 {
-	if (gb_has_folders && gb_menu_cat_idx >= 0 && gb_menu_cat_idx < gb_cat_count)
+	if (gb_menu_cat_idx >= 0 && gb_menu_cat_idx < gb_cat_count)
 	{
 		gb_draw_cat_browser_3d();
 		return;
@@ -803,7 +1061,7 @@ void gb_draw_menu_3d()
 	bool is_spec = gb_is_spectator();
 	float n_act = gb_menu_action_count();
 	gb_menu_collect_cart_items();
-	float catalog_items = ((gb_has_folders) ? gb_cat_count : gb_cart_count);
+	float catalog_items = ((gb_use_categories) ? gb_cat_count : (gb_cat_count + gb_cart_count));
 	float list_items = gb_menu_cart_items + catalog_items;
 	gb_menu_sel = bound(0, gb_menu_sel, max(0, n_act + list_items - 1));
 
@@ -843,6 +1101,9 @@ void gb_draw_menu_3d()
 	if (gb_has_folders)
 		heading = ((gb_menu_cart_items) ? sprintf("CART / CATEGORIES (%d)", gb_cat_count)
 			: sprintf("CATEGORIES (%d) - %d GAMES", gb_cat_count, gb_cart_count));
+	else if (gb_use_categories)
+		heading = ((gb_menu_cart_items) ? sprintf("CART / A-Z GROUPS (%d)", gb_cat_count)
+			: sprintf("A-Z GROUPS (%d) - %d GAMES", gb_cat_count, gb_cart_count));
 	else
 		heading = ((gb_menu_cart_items) ? sprintf("CART MENU / CARTS (%d)", gb_cart_count)
 			: sprintf("CARTRIDGES (%d):", gb_cart_count));
@@ -861,8 +1122,10 @@ void gb_draw_menu_3d()
 	gb_menu_scroll = bound(0, gb_menu_scroll, max_scroll);
 	bool has_bar = (list_items > vis);
 	float bar_w = ((has_bar) ? 117 : 120);
-	float max_name = ((has_bar) ? 25 : 26);
+	float max_name = ((has_bar) ? 24 : 25);
+	float star_x = ((has_bar) ? 115 : 118);
 	string active_dir = gb_path_dir(p8_cart);
+	string active_bucket = ((p8_cart != "") ? gb_letter_bucket(p8_cart) : "");
 
 	if (list_items <= 0)
 	{
@@ -885,28 +1148,40 @@ void gb_draw_menu_3d()
 				continue;
 			}
 			float cat_or_cart = idx - gb_menu_cart_items;
-			if (gb_has_folders)
+			if (cat_or_cart < gb_cat_count)
 			{
 				string key = gb_cat_at(cat_or_cart);
 				string cdisp = gb_cat_display(key);
 				string cnt_sfx = strcat(" (", gb_cat_count_at(cat_or_cart), ")");
-				float avail = max(4, max_name - strlen(cnt_sfx));
+				float avail = max(4, (max_name + 1) - strlen(cnt_sfx));
 				string line = strcat(gb_trim_tail(cdisp, avail), cnt_sfx);
-				bool has_active = (p8_cart != "") && ((key == "__root__" && active_dir == "") || (key != "__all__" && key != "__root__" && strcasecmp(active_dir, key) == 0));
+				bool has_active = (p8_cart != "") && (
+					(key == "__root__" && active_dir == "")
+					|| (substring(key, 0, 5) == "__az_" && active_bucket == key)
+					|| (gb_has_folders && key != "__all__" && key != "__root__" && key != "__fav__" && key != "__recent__" && strcasecmp(active_dir, key) == 0)
+				);
 				string prefix = ((has_active) ? "* " : "  ");
 				if (sel) prefix = "> ";
-				vector tc = ((sel) ? P8_RGB[0] : ((has_active) ? P8_RGB[10] : ((key == "__all__") ? P8_RGB[11] : P8_RGB[7])));
+				vector tc;
+				if (sel) tc = P8_RGB[0];
+				else if (key == "__fav__") tc = P8_RGB[14];
+				else if (key == "__recent__") tc = P8_RGB[9];
+				else if (has_active) tc = P8_RGB[10];
+				else if (key == "__all__") tc = P8_RGB[11];
+				else tc = P8_RGB[7];
 				gb_scr_zlayer = 3; gb_scr_text(6, ry, strcat(prefix, line), tc);
 			}
 			else
 			{
-				string cname = gb_cart_at(cat_or_cart);
+				string cname = gb_cart_at(cat_or_cart - gb_cat_count);
 				bool loaded = (strcasecmp(cname, p8_cart) == 0);
-				if (strlen(cname) > max_name) cname = substring(cname, 0, max_name);
+				bool fav = gb_is_favorite(cname);
+				string disp = ((strlen(cname) > max_name) ? substring(cname, 0, max_name) : cname);
 				string prefix = ((loaded) ? "* " : "  ");
 				if (sel) prefix = "> ";
 				vector tc = ((sel) ? P8_RGB[0] : ((loaded) ? P8_RGB[10] : P8_RGB[6]));
-				gb_scr_zlayer = 3; gb_scr_text(6, ry, strcat(prefix, cname), tc);
+				gb_scr_zlayer = 3; gb_scr_text(6, ry, strcat(prefix, disp), tc);
+				if (fav) gb_draw_fav_star(star_x, ry, ((sel) ? P8_RGB[0] : P8_RGB[10]));
 			}
 		}
 		if (has_bar)
@@ -915,9 +1190,14 @@ void gb_draw_menu_3d()
 
 	// Footer controls bar
 	gb_scr_zlayer = 2; gb_scr_rect(2, 117, 124, 9, P8_RGB[1]);
-	string ftr = ((gb_has_folders && gb_menu_sel >= n_act + gb_menu_cart_items)
-		? ((has_bar) ? "W/S:SEL  A/D:PG  FIRE:OPEN" : "W/S:SEL  FIRE:OPEN  R:BACK")
-		: ((has_bar && gb_menu_sel >= n_act + gb_menu_cart_items) ? "W/S:SEL  A/D:PG  FIRE:OK" : "W/S:SEL  FIRE:OK  R:BACK"));
+	float sel_cat_or_cart = gb_menu_sel - n_act - gb_menu_cart_items;
+	string ftr;
+	if (sel_cat_or_cart >= 0 && sel_cat_or_cart < gb_cat_count)
+		ftr = ((has_bar) ? "W/S:SEL  A/D:PG  FIRE:OPEN" : "W/S:SEL  FIRE:OPEN  R:BACK");
+	else if (!gb_use_categories && sel_cat_or_cart >= gb_cat_count)
+		ftr = "OK:PLAY  F:FAV  R:BACK";
+	else
+		ftr = "W/S:SEL  FIRE:OK  R:BACK";
 	gb_scr_zlayer = 3; gb_scr_text(5, 119, ftr, P8_RGB[6]);
 	gb_scr_zlayer = 0;
 }
@@ -945,13 +1225,13 @@ void gb_activate_menu_item(float buttons)
 	}
 	float ci = row - gb_menu_cart_items;
 	float vis = ((gb_is_spectator()) ? 4 : 5);
-	float catalog_items = ((gb_has_folders) ? gb_cat_count : gb_cart_count);
+	float catalog_items = ((gb_use_categories) ? gb_cat_count : (gb_cat_count + gb_cart_count));
 	float list_items = gb_menu_cart_items + catalog_items;
 	if (!(buttons & P8_MENU_CONFIRM))
 	{
 		if (ci >= 0 && ci < catalog_items)
 		{
-			if (gb_has_folders && list_items <= vis && (buttons & 2))
+			if (ci < gb_cat_count && list_items <= vis && (buttons & 2))
 			{
 				gb_open_category(ci, false);
 				gb_play_ui_snd("weapons/gameboy_blip.wav", 0.75);
@@ -997,14 +1277,19 @@ void gb_activate_menu_item(float buttons)
 	}
 	else if (ci >= 0 && ci < catalog_items)
 	{
-		if (gb_has_folders)
+		if (ci < gb_cat_count)
 		{
 			gb_open_category(ci, false);
 		}
 		else
 		{
-			p8_startload(gb_cart_at(ci));
-			gb_set_menu(false);
+			string chosen = gb_cart_at(ci - gb_cat_count);
+			if (chosen != "")
+			{
+				p8_startload(chosen);
+				gb_record_recent(chosen);
+				gb_set_menu(false);
+			}
 		}
 	}
 }
@@ -1091,6 +1376,7 @@ void gb_handle_raised_controls()
 	bool dn_edge    = (mv_dn && !gb_prev_down) || gb_key_down_edge;
 	bool ok_edge    = atck_edge || jump_edge || gb_key_ok_edge;
 	bool back_edge  = (gb_key_back_edge != 0);
+	bool fav_edge   = (gb_key_fav_edge != 0);
 
 	gb_prev_atck  = atck;
 	gb_prev_jump  = jump;
@@ -1103,6 +1389,7 @@ void gb_handle_raised_controls()
 	gb_key_down_edge = 0;
 	gb_key_ok_edge = 0;
 	gb_key_back_edge = 0;
+	gb_key_fav_edge = 0;
 	bool enter_edge = (gb_key_enter_edge != 0);
 	gb_key_enter_edge = 0;
 
@@ -1141,8 +1428,8 @@ void gb_handle_raised_controls()
 		}
 	}
 
-	// Category Browser navigation (2nd level when folder categories exist)
-	if (gb_has_folders && gb_menu_cat_idx >= 0 && gb_menu_cat_idx < gb_cat_count)
+	// Category Browser navigation (2nd level for folder, A-Z, FAVORITES, and RECENT categories)
+	if (gb_menu_cat_idx >= 0 && gb_menu_cat_idx < gb_cat_count)
 	{
 		float total_cat_rows = 1 + gb_view_count;
 		if (gb_menu_cat_sel >= total_cat_rows) gb_menu_cat_sel = 0;
@@ -1150,6 +1437,16 @@ void gb_handle_raised_controls()
 		{
 			gb_menu_cat_idx = -1;
 			gb_play_ui_snd("weapons/gameboy_blip.wav", 0.6);
+			return;
+		}
+		if (fav_edge && gb_menu_cat_sel >= 1)
+		{
+			string target = gb_view_at(gb_menu_cat_sel - 1);
+			if (target != "")
+			{
+				gb_toggle_favorite(target);
+				gb_play_ui_snd("weapons/gameboy_blip.wav", 0.7);
+			}
 			return;
 		}
 		if (up_edge)
@@ -1193,6 +1490,7 @@ void gb_handle_raised_controls()
 				if (chosen != "")
 				{
 					p8_startload(chosen);
+					gb_record_recent(chosen);
 					gb_set_menu(false);
 				}
 			}
@@ -1201,9 +1499,28 @@ void gb_handle_raised_controls()
 	}
 
 	gb_menu_collect_cart_items();
-	float total_items = gb_menu_action_count() + gb_menu_cart_items + ((gb_has_folders) ? gb_cat_count : gb_cart_count);
+	float n_act = gb_menu_action_count();
+	float catalog_items = ((gb_use_categories) ? gb_cat_count : (gb_cat_count + gb_cart_count));
+	float total_items = n_act + gb_menu_cart_items + catalog_items;
 	if (total_items <= 0) return;
 	if (gb_menu_sel >= total_items) gb_menu_sel = 0;
+
+	if (fav_edge && !gb_use_categories)
+	{
+		float ci = gb_menu_sel - n_act - gb_menu_cart_items - gb_cat_count;
+		if (ci >= 0 && ci < gb_cart_count)
+		{
+			string target = gb_cart_at(ci);
+			if (target != "")
+			{
+				float old_cats = gb_cat_count;
+				gb_toggle_favorite(target);
+				gb_menu_sel += (gb_cat_count - old_cats);
+				gb_play_ui_snd("weapons/gameboy_blip.wav", 0.7);
+			}
+			return;
+		}
+	}
 
 	if (up_edge)
 	{
@@ -1283,7 +1600,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	{
 		gb_key_mask = gb_key_enter = gb_key_enter_edge = gb_pause_btn_pulse = 0;
 		gb_key_menu = false;
-		gb_key_lr_edge = gb_key_up_edge = gb_key_down_edge = gb_key_ok_edge = gb_key_back_edge = 0;
+		gb_key_lr_edge = gb_key_up_edge = gb_key_down_edge = gb_key_ok_edge = gb_key_back_edge = gb_key_fav_edge = 0;
 		for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0;
 	}
 	gb_sync_devkit(controls);
@@ -1546,12 +1863,12 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawHUD)
 	string hint;
 	if (gb_menu_open)
 	{
-		if (gb_has_folders && gb_menu_cat_idx >= 0)
-			hint = "CATEGORY:  W/S: Select  |  A/D: Page / Switch Cat  |  Fire/Enter: Play  |  Backspace: Back  |  Alt-Fire: Resume";
+		if (gb_menu_cat_idx >= 0 && gb_menu_cat_idx < gb_cat_count)
+			hint = "CATEGORY:  W/S: Select  |  A/D: Page / Switch Cat  |  F: Favorite  |  Fire/Enter: Play  |  Backspace: Back";
 		else if (gb_menu_cart_items)
 			hint = "W/S: Move  |  A/D: Adjust / Page  |  Fire/Space/Enter: Select  |  Alt-Fire: Resume";
 		else
-			hint = "GAME BOY MENU:  W/S: Navigate  |  A/D: Page  |  Fire/Space/Enter: Select  |  Alt-Fire: Resume";
+			hint = "GAME BOY MENU:  W/S: Navigate  |  A/D: Page  |  F: Favorite  |  Fire/Enter: Select  |  Alt-Fire: Resume";
 	}
 	else if (gb_devkit_mode)
 		hint = "PICO-8: Mouse and keyboard  |  Ctrl+Tab: Cart Menu";
@@ -1761,6 +2078,11 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 		if (down) gb_key_back_edge = 1;
 		return down;
 	}
+	if (gb_menu_open && (nPrimary == 'f' || nPrimary == 'F'))
+	{
+		if (down) gb_key_fav_edge = 1;
+		return down;
+	}
 	if (!capture_text) return false;
 	// Movement and jump still feed the Game Boy D-pad and O through the usercmd.
 	string bind = getkeybind(nPrimary);
@@ -1782,7 +2104,39 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 			return true;
 		}
 		string found = gb_find_cart(cart);
-		p8_startload(((found != "") ? found : cart));
+		string target = ((found != "") ? found : cart);
+		p8_startload(target);
+		if (strcasecmp(p8_cart, target) == 0 && p8_why == "")
+			gb_record_recent(target);
+		return true;
+	}
+	if (cmd == "p8_fav")
+	{
+		string arg = ((argc > 1) ? argv(1) : "");
+		gb_ensure_init();
+		gb_scan_carts();
+		string target = "";
+		if (arg != "")
+		{
+			target = gb_find_cart(arg);
+			if (target == "")
+			{
+				LOG_INFOF("p8: cartridge '%s' not found", arg);
+				return true;
+			}
+		}
+		else if (p8_cart != "")
+		{
+			string cur = gb_find_cart(p8_cart);
+			target = ((cur != "") ? cur : p8_cart);
+		}
+		else
+		{
+			LOG_INFO("usage: cl_cmd p8_fav [cart]");
+			return true;
+		}
+		bool added = gb_toggle_favorite(target);
+		LOG_INFOF("p8: %s '%s' %s favorites", ((added) ? "added" : "removed"), target, ((added) ? "to" : "from"));
 		return true;
 	}
 	if (cmd == "p8_bench")
@@ -1818,7 +2172,13 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 				string key = gb_cat_at(c);
 				string disp = gb_cat_display(key);
 				if (strcasecmp(key, filter) == 0 || strcasecmp(disp, filter) == 0
-					|| (key == "__all__" && strcasecmp(filter, "all") == 0))
+					|| (key == "__all__" && strcasecmp(filter, "all") == 0)
+					|| (key == "__fav__" && strcasecmp(filter, "fav") == 0)
+					|| (key == "__az_0__" && (strcasecmp(filter, "0-9") == 0 || strcasecmp(filter, "0-9/#") == 0))
+					|| (key == "__az_1__" && strcasecmp(filter, "a-f") == 0)
+					|| (key == "__az_2__" && strcasecmp(filter, "g-m") == 0)
+					|| (key == "__az_3__" && strcasecmp(filter, "n-s") == 0)
+					|| (key == "__az_4__" && strcasecmp(filter, "t-z") == 0))
 				{
 					matched = c;
 					break;
@@ -1828,15 +2188,17 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 			{
 				string key = gb_cat_at(matched);
 				LOG_INFOF("p8: category '%s' (%s cartridges):", gb_cat_display(key), gb_cat_count_at(matched));
-				for (float i = 0; i < gb_cart_count; ++i)
+				int tmp_view = buf_create();
+				gb_populate_cat_view(tmp_view, key);
+				float vn = buf_getsize(tmp_view);
+				for (float i = 0; i < vn; ++i)
 				{
-					string cart = gb_cart_at(i);
-					bool in_cat = (key == "__all__")
-						|| (key == "__root__" && gb_path_dir(cart) == "")
-						|| (key != "__all__" && key != "__root__" && strcasecmp(gb_path_dir(cart), key) == 0);
-					if (in_cat)
-						LOG_INFOF("  %s%s", cart, ((strcasecmp(cart, p8_cart) == 0) ? " (loaded)" : ""));
+					string cart = bufstr_get(tmp_view, i);
+					LOG_INFOF("  %s%s%s", cart,
+						((gb_is_favorite(cart)) ? " [fav]" : ""),
+						((strcasecmp(cart, p8_cart) == 0) ? " (loaded)" : ""));
 				}
+				buf_del(tmp_view);
 			}
 			else
 			{
@@ -1844,7 +2206,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 			}
 			return true;
 		}
-		if (gb_has_folders)
+		if (gb_cat_count > 0)
 		{
 			LOG_INFOF("p8: %d cartridges found across %d categories:", gb_cart_count, gb_cat_count);
 			for (float c = 0; c < gb_cat_count; ++c)
@@ -1857,7 +2219,9 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 		for (float i = 0; i < gb_cart_count; ++i)
 		{
 			string cart = gb_cart_at(i);
-			LOG_INFOF("  %s%s", cart, ((strcasecmp(cart, p8_cart) == 0) ? " (loaded)" : ""));
+			LOG_INFOF("  %s%s%s", cart,
+				((gb_is_favorite(cart)) ? " [fav]" : ""),
+				((strcasecmp(cart, p8_cart) == 0) ? " (loaded)" : ""));
 		}
 		if (gb_unextracted_png_count > 0)
 		{
@@ -1910,6 +2274,9 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_Shutdown)
 	if (gb_view_buf >= 0) { buf_del(gb_view_buf); gb_view_buf = -1; }
 	if (gb_unextracted_buf >= 0) { buf_del(gb_unextracted_buf); gb_unextracted_buf = -1; }
 	if (gb_warned_buf >= 0) { buf_del(gb_warned_buf); gb_warned_buf = -1; }
+	if (gb_fav_buf >= 0) { buf_del(gb_fav_buf); gb_fav_buf = -1; }
+	if (gb_recent_buf >= 0) { buf_del(gb_recent_buf); gb_recent_buf = -1; }
+	gb_lib_loaded = false;
 	return false;
 }
 
