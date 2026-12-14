@@ -1120,6 +1120,7 @@ Weapon W_RandomizeWeapon(Weapon wpn)
 			case WEP_TOME:
 			case WEP_SOLARERUPTION:
 			case WEP_THEAXE:
+			case WEP_GAMEBOY:
 			{
 				if(random() > 0.5)
 					mytype = IT_CELLS;

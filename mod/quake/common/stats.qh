@@ -367,3 +367,5 @@ float autocvar_sv_quake_v1_slam_directional_sidescale = 0.5;
 #endif
 REGISTER_STAT(V1_SLAM_DIRECTIONAL, BOOL, autocvar_sv_quake_v1_slam_directional)
 REGISTER_STAT(V1_SLAM_DIRECTIONAL_SIDESCALE, FLOAT, autocvar_sv_quake_v1_slam_directional_sidescale)
+
+REGISTER_STAT(GAMEBOY_ACTIVE, BOOL)

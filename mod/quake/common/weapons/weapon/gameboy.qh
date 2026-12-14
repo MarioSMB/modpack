@@ -1,0 +1,24 @@
+#pragma once
+
+CLASS(GameBoy, Weapon)
+/* ammotype  */ ATTRIB(GameBoy, ammo_type, int, 0);
+/* impulse   */ ATTRIB(GameBoy, impulse, int, 9);
+/* spawnflags*/ ATTRIB(GameBoy, spawnflags, int, WEP_FLAG_NODUAL | WEP_FLAG_TWOHANDED | WEP_FLAG_HITUNDEAD | WEP_FLAG_NOAGGRO);
+/* ammo      */ ATTRIB(GameBoy, aflag, int, 0);
+/* modelname */ ATTRIB(GameBoy, mdl, string, "gameboy");
+/* crosshair */ ATTRIB(GameBoy, w_crosshair, string, "gfx/crosshairtuba");
+/* crosshair */ ATTRIB(GameBoy, w_crosshair_size, float, 0.55);
+/* crosshair */ ATTRIB(GameBoy, w_crosshair_color, vector, '0.62 0.78 0.25');
+/* wepimg    */ ATTRIB(GameBoy, model2, string, "gameboy");
+/* refname   */ ATTRIB(GameBoy, netname, string, "gameboy");
+/* wepname   */ ATTRIB(GameBoy, m_name, string, TR("Game Boy"));
+ENDCLASS(GameBoy)
+REGISTER_WEAPON(GAMEBOY, NEW(GameBoy));
+
+SPAWNFUNC_WEAPON(weapon_gameboy, WEP_GAMEBOY)
+
+#ifdef SVQC
+.bool gb_btn2_held;
+.float gb_raise_cooldown;
+void W_FireGameboyCart(entity this, .entity weaponentity);
+#endif

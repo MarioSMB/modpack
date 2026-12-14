@@ -55,11 +55,15 @@ REGISTER_NET_C2S(wheel)
 
 REGISTER_NET_C2S(radial)
 
+REGISTER_NET_C2S(gameboy_lower)
+
 #include <lib/warpzone/anglestransform.qh>
 
 #include <common/checkextension.qh>
 
 #include "stats.qh"
+
+#include "mutators/_mod.qh"
 
 #include "constants.qh"
 #include "radial_menu.qh"

@@ -141,6 +141,8 @@ void HUD_Crosshair(entity this)
 
 	if(!sb_showscores && !cursor_active && !camera_active && !intermission && !(STAT(HEALTH) <= 0) && (!csqcplayer.viewloc || (csqcplayer.viewloc.spawnflags & VIEWLOC_FREEAIM)) && gametype != GAMETYPE_JUMPSDONEWELL && !STAT(TD_BUILDMODE))
 	{
+		if (MUTATOR_CALLHOOK(DrawCrosshair))
+			return;
 		if (!autocvar_crosshair_enabled) // main toggle for crosshair rendering
 			return;
 
