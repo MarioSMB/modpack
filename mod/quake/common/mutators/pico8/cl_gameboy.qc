@@ -71,7 +71,14 @@ void gb_menu_collect_cart_items()
 }
 
 // Key capture state from CSQC_InputEvent
-float gb_key_mask;         // bits 0..5 (L,R,U,D,O,X) from direct arrow/Z/X keys
+float gb_key_mask;         // bits 0..5 (L,R,U,D,O,X) from direct arrow/Z/X keys (Player 1)
+float gb_key_p2_mask;      // bits 0..5 (L=S,R=F,U=E,D=D,O=Shift/Tab,X=Q/A) for Player 2
+bool gb_key_p2_shift, gb_key_p2_tab, gb_key_p2_q, gb_key_p2_a;
+void gb_clear_p2_keys()
+{
+	gb_key_p2_mask = 0;
+	gb_key_p2_shift = gb_key_p2_tab = gb_key_p2_q = gb_key_p2_a = false;
+}
 float gb_key_enter;
 float gb_key_enter_edge;
 float gb_pause_btn_pulse;
@@ -128,6 +135,7 @@ void gb_set_menu(bool opened)
 	{
 		gb_sync_devkit(false);
 		gb_pause_btn_pulse = 0;
+		gb_clear_p2_keys();
 		for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0;
 	}
 }
@@ -1326,10 +1334,14 @@ float gb_sample_pico_buttons()
 {
 	getinputstate(clientcommandframe - 1);
 	float m = gb_key_mask;
-	if (input_movevalues.y < -10) m |= 1;
-	if (input_movevalues.y > 10)  m |= 2;
-	if (input_movevalues.x > 10)  m |= 4;
-	if (input_movevalues.x < -10) m |= 8;
+	// When a cart actively reads Player 2 D-pad (ESDF), keep WASD usercmd axes out of Player 1 so S/D/A don't conflict.
+	if (!p8_p2_dpad_used)
+	{
+		if (input_movevalues.y < -10) m |= 1;
+		if (input_movevalues.y > 10)  m |= 2;
+		if (input_movevalues.x > 10)  m |= 4;
+		if (input_movevalues.x < -10) m |= 8;
+	}
 	if (input_buttons & BIT(1))   m |= 16;
 	bool atck = ((input_buttons & BIT(0)) != 0);
 	if (gb_wait_fire_release)
@@ -1609,6 +1621,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	if (!controls)
 	{
 		gb_key_mask = gb_key_enter = gb_key_enter_edge = gb_pause_btn_pulse = 0;
+		gb_clear_p2_keys();
 		gb_key_menu = false;
 		gb_key_lr_edge = gb_key_up_edge = gb_key_down_edge = gb_key_ok_edge = gb_key_back_edge = gb_key_fav_edge = 0;
 		for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0;
@@ -1752,6 +1765,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 			if (!active && gb_raise < 0.05) rate = min(rate, 10);
 			gb_acc = min(gb_acc + dt, 0.1);
 			float mask = ((controls) ? gb_sample_pico_buttons() : 0);
+			float mask1 = ((controls) ? (gb_key_p2_mask & 63) : 0);
 			float ran = 0;
 			while ((p8_slicing || gb_acc >= 1 / rate) && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
 			{
@@ -1761,7 +1775,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 					step_mask |= 64;
 					gb_pause_btn_pulse = 0;
 				}
-				p8_step(step_mask);
+				p8_step(step_mask, mask1);
 				ran += 1;
 				if (p8_apply_cart_request()) break;
 				if (p8_pause_requested)
@@ -1881,7 +1895,11 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawHUD)
 			hint = "GAME BOY MENU:  W/S: Navigate  |  A/D: Page  |  F: Favorite  |  Fire/Enter: Select  |  Alt-Fire: Resume";
 	}
 	else if (gb_devkit_mode)
-		hint = "PICO-8: Mouse and keyboard  |  Ctrl+Tab: Cart Menu";
+		hint = ((p8_p2_dpad_used)
+			? "PICO-8: Mouse  |  ESDF: Move  |  Shift/Tab: O  |  Q/A: X  |  Arrows/Z/X: P1  |  Ctrl+Tab: Menu"
+			: "PICO-8: Mouse & Keyboard (P2: ESDF + Shift/Q)  |  Ctrl+Tab: Cart Menu");
+	else if (p8_p2_dpad_used && !is_spec)
+		hint = "PICO-8:  P1 Arrows/Z/X  |  P2 ESDF + Shift/Q  |  Alt-Fire: Cart Menu & Lower";
 	else if (is_spec)
 		hint = ((autocvar_cl_p8_spectator_pip)
 			? "SPEC PIP:  WASD/Arrows: D-Pad  |  Space/Z: O  |  Fire/X: X  |  P: Center  |  C: Next  |  Alt-Fire: Menu  |  F7: Close"
@@ -2000,7 +2018,24 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 
 	// Always let the engine see releases, including an attack pressed before capture.
 	float sdl_sc = gb_key_to_sdl_scancode(nPrimary);
-	if (!down && sdl_sc >= 0) p8_scancode_held[sdl_sc] = 0;
+	if (!down)
+	{
+		if (sdl_sc >= 0) p8_scancode_held[sdl_sc] = 0;
+		if (nPrimary == K_LEFTARROW) BITCLR_ASSIGN(gb_key_mask, 1);
+		else if (nPrimary == K_RIGHTARROW) BITCLR_ASSIGN(gb_key_mask, 2);
+		else if (nPrimary == K_UPARROW) BITCLR_ASSIGN(gb_key_mask, 4);
+		else if (nPrimary == K_DOWNARROW) BITCLR_ASSIGN(gb_key_mask, 8);
+		else if (nPrimary == 'z' || nPrimary == 'Z') BITCLR_ASSIGN(gb_key_mask, 16);
+		else if (nPrimary == 'x' || nPrimary == 'X') BITCLR_ASSIGN(gb_key_mask, 32);
+		else if (nPrimary == 's' || nPrimary == 'S') BITCLR_ASSIGN(gb_key_p2_mask, 1);
+		else if (nPrimary == 'f' || nPrimary == 'F') BITCLR_ASSIGN(gb_key_p2_mask, 2);
+		else if (nPrimary == 'e' || nPrimary == 'E') BITCLR_ASSIGN(gb_key_p2_mask, 4);
+		else if (nPrimary == 'd' || nPrimary == 'D') BITCLR_ASSIGN(gb_key_p2_mask, 8);
+		else if (nPrimary == K_SHIFT) { gb_key_p2_shift = false; if (!gb_key_p2_tab) BITCLR_ASSIGN(gb_key_p2_mask, 16); }
+		else if (nPrimary == K_TAB) { gb_key_p2_tab = false; if (!gb_key_p2_shift) BITCLR_ASSIGN(gb_key_p2_mask, 16); }
+		else if (nPrimary == 'q' || nPrimary == 'Q') { gb_key_p2_q = false; if (!gb_key_p2_a) BITCLR_ASSIGN(gb_key_p2_mask, 32); }
+		else if (nPrimary == 'a' || nPrimary == 'A') { gb_key_p2_a = false; if (!gb_key_p2_q) BITCLR_ASSIGN(gb_key_p2_mask, 32); }
+	}
 	float mouse_button = 0;
 	if (nPrimary == K_MOUSE1) mouse_button = 1;
 	else if (nPrimary == K_MOUSE2) mouse_button = 2;
@@ -2093,7 +2128,20 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 		if (down) gb_key_fav_edge = 1;
 		return down;
 	}
+	// Standard PICO-8 Player 2 controls: ESDF (D-pad) + LShift/Tab (O) + Q/A (X)
+	if (!gb_menu_open && down && !ctrl_held && !alt_held)
+	{
+		if (nPrimary == 's' || nPrimary == 'S') { gb_key_p2_mask |= 1; if (p8_p2_dpad_used) return true; }
+		else if (nPrimary == 'f' || nPrimary == 'F') { gb_key_p2_mask |= 2; if (p8_p2_dpad_used || devkit) return true; }
+		else if (nPrimary == 'e' || nPrimary == 'E') { gb_key_p2_mask |= 4; if (p8_p2_dpad_used || devkit) return true; }
+		else if (nPrimary == 'd' || nPrimary == 'D') { gb_key_p2_mask |= 8; if (p8_p2_dpad_used) return true; }
+		else if (nPrimary == K_SHIFT) { gb_key_p2_shift = true; gb_key_p2_mask |= 16; if (p8_p2_used || devkit) return true; }
+		else if (nPrimary == K_TAB) { gb_key_p2_tab = true; gb_key_p2_mask |= 16; if (p8_p2_used || devkit) return true; }
+		else if (nPrimary == 'q' || nPrimary == 'Q') { gb_key_p2_q = true; gb_key_p2_mask |= 32; if (p8_p2_used || devkit) return true; }
+		else if (nPrimary == 'a' || nPrimary == 'A') { gb_key_p2_a = true; gb_key_p2_mask |= 32; if (p8_p2_dpad_used) return true; }
+	}
 	if (!capture_text) return false;
+	if (p8_p2_dpad_used) return true;
 	// Movement and jump still feed the Game Boy D-pad and O through the usercmd.
 	string bind = getkeybind(nPrimary);
 	return bind != "+forward" && bind != "+back" && bind != "+moveleft" && bind != "+moveright" && bind != "+jump";

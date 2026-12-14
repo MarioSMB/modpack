@@ -1,0 +1,123 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+async function loadModules() {
+	const [p8png, parser, vm] = await Promise.all([
+		import('./p8png.mjs'),
+		import('./pico-8.js'),
+		import('./pico-8.mjs'),
+	]);
+	return { ...p8png, ...parser, ...vm };
+}
+
+function runCart(mods, lua, opt = {}) {
+	const text = `pico-8 cartridge // http://www.pico-8.com\nversion 42\n__lua__\n${lua}\n`;
+	const prog = mods.load(mods.compile(text).text);
+	const m = mods.machine(prog, opt);
+	m.frame(0);
+	assert.equal(m.error, null, `Cart error: ${m.error}`);
+	return { m, out: m.out };
+}
+
+test('p8sciiToUtf8 escapes raw CR inside quoted strings and NUL before digits', async () => {
+	const mods = await loadModules();
+	// s = "a<CR>b<NUL>1"  and  t = "x\<CR><LF>y"
+	const raw = 's="a\rb\x001"\nt="x\\\r\ny"\nprinth(ord(s,1)..","..ord(s,2)..","..ord(s,3)..","..ord(s,4)..","..ord(s,5))\nprinth(#t..","..ord(t,2))';
+	const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+	const lua = mods.p8sciiToUtf8(bytes);
+	const { out } = runCart(mods, lua);
+	assert.deepEqual(out, ['97,13,98,0,49', '3,10']);
+});
+
+test('wrapLongLuaLines wraps overlong quoted strings, long brackets, and leading whitespace losslessly', async () => {
+	const mods = await loadModules();
+	// Include spaces, tabs, multibyte P8SCII glyphs, and escapes across wrap boundaries.
+	const piece = '  \tabc█▒\\"\\n\t  0123456789';
+	const rawQuoted = piece.repeat(800); // > 16 KB UTF-8
+	const rawLong = ('   hello world\t0123456789').repeat(700); // > 16 KB UTF-8
+	const src = [
+		`local q = "${rawQuoted.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`,
+		`local l = [[${rawLong}]]`,
+		`-- ${'c'.repeat(20000)}`,
+		'printh(#q..","..ord(q,1)..","..ord(q,3)..","..ord(q,#q))',
+		'printh(#l..","..ord(l,1)..","..ord(l,4)..","..ord(l,#l))',
+	].join('\n');
+
+	const wrapped = mods.wrapLongLuaLines(src, 4000);
+	for (const line of wrapped.split('\n')) {
+		assert.ok(Buffer.byteLength(line, 'utf8') <= 4096, `line exceeded budget: ${Buffer.byteLength(line, 'utf8')}`);
+	}
+
+	const { out } = runCart(mods, wrapped);
+	assert.deepEqual(out, [
+		`${rawQuoted.length},32,9,57`,
+		`${rawLong.length},32,104,57`,
+	]);
+});
+
+test('parser handles multiline ? print, short-form if with multiline string + else, and parenthesized comparisons', async () => {
+	const mods = await loadModules();
+	const lua = [
+		'cls(0)',
+		'local qx = ?[[hi',
+		'yo]], 0, 0, 7',
+		'local a, b = 0, 0',
+		'if (true) s=[[one',
+		'two]] a=1 else a=2',
+		'if (false) s2=[[one',
+		'two]] b=1 else b=2',
+		'local function f(v, fl)',
+		' local r = 0',
+		' if (v) < 0 r = 10',
+		' if (v == 1) and fl r = 20',
+		' return r',
+		'end',
+		'printh(qx..","..a..","..b..","..s..","..f(-2,false)..","..f(1,true)..","..f(1,false))',
+	].join('\n');
+	const { out } = runCart(mods, lua);
+	assert.deepEqual(out, ['8,1,2,one\ntwo,10,20,0']);
+});
+
+test('JS VM supports Player 2 btn/btnp/0x5f4d and nil-argument parity', async () => {
+	const mods = await loadModules();
+	const lua = [
+		'function _init()',
+		' fset(10, 5)',
+		' printh(tostr(fget(10, nil))..","..tostr(btn(nil))..","..tostr(btnp(nil)))',
+		'end',
+		'function _update()',
+		' printh(btn()..","..tostr(btn(0,1))..","..tostr(btn(5,1))..","..tostr(btnp(0,1))..","..peek(0x5f4d))',
+		'end',
+		'function _draw() end',
+	].join('\n');
+	const prog = mods.load(mods.compile(`pico-8 cartridge // http://www.pico-8.com\nversion 42\n__lua__\n${lua}\n`).text);
+	const m = mods.machine(prog);
+	// Frame 1: P1 right (2), P2 left+X (1 + 32 = 33) -> 16-bit btn() = 2 + (33 << 8) = 8450
+	m.frame(2, 33);
+	// Frame 2: same buttons held -> btnp(0, 1) becomes false
+	m.frame(2, 33);
+	// Frame 3: P2 released
+	m.frame(0, 0);
+	assert.equal(m.error, null, `Cart error: ${m.error}`);
+	assert.deepEqual(m.out, [
+		'true,false,false',
+		'8450,true,true,true,33',
+		'8450,true,true,false,33',
+		'0,false,false,false,0',
+	]);
+});
+
+test('game-fixes-regression.p8 compiles cleanly and passes all non-coroutine checks on JS VM', async () => {
+	const fs = require('node:fs');
+	const path = require('node:path');
+	const mods = await loadModules();
+	const src = fs.readFileSync(path.join(__dirname, 'carts/game-fixes-regression.p8'), 'utf8');
+	const compiled = mods.compile(src);
+	assert.ok(compiled.nodes > 100);
+	// JS reference VM does not implement coroutines; stub cocreate/coresume check out and run the rest.
+	const noCo = src.replace(/local cr = cocreate[\s\S]*?ok\("co_deep_yield"[^\n]*\n/, '');
+	const m = mods.machine(mods.load(mods.compile(noCo).text));
+	m.frame(0);
+	assert.equal(m.error, null, `Cart error: ${m.error}`);
+	assert.ok(m.out.includes('game-fixes-regression passed=25 failed=0'), `Unexpected output:\n${m.out.join('\n')}`);
+});

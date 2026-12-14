@@ -179,8 +179,8 @@ export function lex(src) {
 			continue;
 		}
 		const start = line;
-		if (/[A-Za-z_\x80-\xff]/.test(c)) {
-			let j = i + 1; while (j < n && /[A-Za-z0-9_\x80-\xff]/.test(src[j])) j++;
+		if (/[A-Za-z_\x10-\x1f\x80-\xff]/.test(c)) {
+			let j = i + 1; while (j < n && /[A-Za-z0-9_\x10-\x1f\x80-\xff]/.test(src[j])) j++;
 			const w = src.slice(i, j); i = j;
 			toks.push(KEYWORDS.has(w) ? { t: w, line: start } : { t: 'name', v: w, line: start }); continue;
 		}
@@ -219,7 +219,7 @@ export function lex(src) {
 					else { s += e; j++; }
 				} else s += src[j++];
 			}
-			i = j + 1; toks.push({ t: 'str', v: s, line: start }); continue;
+			i = j + 1; toks.push({ t: 'str', v: s, line: start, endLine: line }); continue;
 		}
 		if (c === '[') {
 			const lb = longBracket(i);
@@ -228,7 +228,7 @@ export function lex(src) {
 				if (e < 0) throw new CartError('a long string not closed', line);
 				let s = src.slice(from, e); if (s[0] === '\n') s = s.slice(1);
 				line += (src.slice(i, e).match(/\n/g) || []).length; i = e + close.length;
-				toks.push({ t: 'str', v: s, line: start }); continue;
+				toks.push({ t: 'str', v: s, line: start, endLine: line }); continue;
 			}
 		}
 		const sym = SYMBOLS.find((s) => src.startsWith(s, i));
@@ -262,60 +262,75 @@ export function parse(src) {
 	const name = () => expect('name').v;
 	const blockEnd = () => ['end', 'else', 'elseif', 'until', 'eof'].includes(toks[p].t);
 
+	const prevEndLine = () => { const t = toks[p - 1]; return t ? (t.endLine ?? t.line) : 0; };
+
 	let shortLine = 0;
+	let lastShortEndLine = 0;
 	function block(stopLine = 0) {
 		const prevShort = shortLine;
-		shortLine = stopLine;
+		let activeLine = stopLine;
+		shortLine = activeLine;
 		const body = [];
 		try {
 			while (!blockEnd()) {
-				if (stopLine && toks[p].line !== stopLine) break;
+				if (activeLine && toks[p].line !== activeLine) break;
 				if (accept(';')) continue;
 				if (check('return')) {
 					const line = next().line; const exprs = [];
-					if (!blockEnd() && !check(';') && !(stopLine && toks[p].line !== stopLine)) exprs.push(...exprList());
-					accept(';'); body.push({ k: 'return', exprs, line }); break;
+					if (!blockEnd() && !check(';') && !(activeLine && toks[p].line !== activeLine)) exprs.push(...exprList());
+					accept(';'); body.push({ k: 'return', exprs, line });
+					if (activeLine) activeLine = Math.max(activeLine, prevEndLine());
+					break;
 				}
-				body.push(statement(stopLine));
+				body.push(statement(activeLine));
+				if (activeLine) {
+					activeLine = Math.max(activeLine, prevEndLine());
+					shortLine = activeLine;
+				}
 			}
 		} finally {
+			lastShortEndLine = activeLine;
 			shortLine = prevShort;
 		}
 		return body;
 	}
 	function exprList() { const l = [expr()]; while (accept(',')) l.push(expr()); return l; }
 
-	// PICO-8 one-line form: if (cond) stmt [else stmt], while (cond) stmt
-	function shortForm(word) {
-		let k = p;
-		if (toks[k].t === 'not') k++;
-		if (toks[k].t !== '(') return false;
-		let depth = 0;
-		for (; toks[k].t !== 'eof'; k++) { if (toks[k].t === '(') depth++; else if (toks[k].t === ')' && --depth === 0) break; }
-		const after = toks[k + 1];
-		return after && after.t !== word && !(word === 'then' && after.t === 'do') && after.line === toks[k].line && !(after.t in PRIORITY) && !['.', ':', '[', '(', 'str', '{'].includes(after.t) && after.t !== 'and' && after.t !== 'or';
-	}
-
 	function statement(stopLine) {
 		const t = toks[p], line = t.line;
 		switch (t.t) {
 			case 'if': {
 				next();
-				if (shortForm('then')) {
-					const cond = expr(), l = toks[p - 1].line;
-					const then = block(l); let els = null;
-					if (check('else') && toks[p].line === l) { next(); els = block(l); }
-					return { k: 'if', cond, then, els, line };
+				const startsParen = check('(') || (check('not') && peek(1).t === '(');
+				const cond = expr();
+				const condEnd = prevEndLine();
+				if (!accept('then') && !accept('do')) {
+					if (startsParen && condEnd === line && toks[p].line === line && !blockEnd()) {
+						const then = block(line); let els = null;
+						const afterThen = lastShortEndLine;
+						if (check('else') && toks[p].line === afterThen) { next(); els = block(afterThen); }
+						return { k: 'if', cond, then, els, line };
+					}
+					expect('then', 'after if');
 				}
-				const cond = expr(); if (!accept('then') && !accept('do')) expect('then', 'after if'); const then = block(); let els = null;
+				const then = block(); let els = null;
 				if (check('elseif')) { toks[p].t = 'if'; els = [statement()]; return { k: 'if', cond, then, els, line }; }
 				if (accept('else')) els = block();
 				expect('end', 'to close if'); return { k: 'if', cond, then, els, line };
 			}
 			case 'while': {
 				next();
-				if (shortForm('do')) { const cond = expr(); const body = block(toks[p - 1].line); return { k: 'while', cond, body, line }; }
-				const cond = expr(); expect('do'); const body = block(); expect('end', 'to close while'); return { k: 'while', cond, body, line };
+				const startsParen = check('(') || (check('not') && peek(1).t === '(');
+				const cond = expr();
+				const condEnd = prevEndLine();
+				if (!accept('do')) {
+					if (startsParen && condEnd === line && toks[p].line === line && !blockEnd()) {
+						const body = block(line);
+						return { k: 'while', cond, body, line };
+					}
+					expect('do');
+				}
+				const body = block(); expect('end', 'to close while'); return { k: 'while', cond, body, line };
 			}
 			case 'do': { next(); const body = block(); expect('end', 'to close do'); return { k: 'do', body, line }; }
 			case 'repeat': { next(); const body = block(); expect('until'); const cond = expr(); return { k: 'repeat', body, cond, line }; }
@@ -417,9 +432,11 @@ export function parse(src) {
 	}
 	function questCall() {
 		const line = next().line; const args = [];
-		if (!check('eof') && toks[p].line === line) {
+		let activeLine = line;
+		if (!check('eof') && toks[p].line === activeLine) {
 			args.push(expr());
-			while (check(',') && toks[p].line === line) { next(); args.push(expr()); }
+			activeLine = prevEndLine();
+			while (check(',') && toks[p].line === activeLine) { next(); args.push(expr()); activeLine = prevEndLine(); }
 		}
 		return { k: 'call', fn: { k: 'name', v: 'print', line }, args, line };
 	}

@@ -107,6 +107,7 @@ float p8p_lines_buf = -1;
 float p8p_lua_buf = -1;
 float p8p_tk_buf = -1;
 float p8p_tl_buf = -1;
+float p8p_te_buf = -1;
 float p8p_tv_buf = -1;
 float p8p_tb_buf = -1;
 float p8p_sc_name = -1;
@@ -118,7 +119,7 @@ float p8p_err, p8p_utf8;
 float p8p_nlines, p8p_sec_idx, p8p_sec_kind, p8p_sec_any, p8p_gfx_r, p8p_map_r, p8p_sfx_r, p8p_mus_r;
 string p8p_gff_acc;
 float p8p_nlua, p8p_lex_row, p8p_lex_col, p8p_ntoks, p8p_inc_lb;
-float p8p_pos, p8p_parse_depth, p8p_short_line;
+float p8p_pos, p8p_parse_depth, p8p_short_line, p8p_last_short_end;
 entity p8p_main_proto, p8p_main_head, p8p_main_tail;
 entity p8p_sh[256]; // string constant interning hash buckets (uses p8_hnx while compiling)
 
@@ -133,10 +134,24 @@ entity p8p_fn_uptail[32];
 
 void p8p_cleanup()
 {
+	// Free any unconsumed chunked-string buffers owned by lexer tokens before deleting token buffers.
+	if (p8p_tb_buf >= 0 && p8p_tv_buf >= 0)
+	{
+		for (float tk_i = 0; tk_i < p8p_ntoks; ++tk_i)
+		{
+			if (stof(bufstr_get(p8p_tb_buf, tk_i)) > 0)
+			{
+				float sb = stof(bufstr_get(p8p_tv_buf, tk_i));
+				if (sb >= 0) buf_del(sb);
+			}
+		}
+	}
+	p8p_ntoks = 0;
 	if (p8p_lines_buf >= 0) { buf_del(p8p_lines_buf); p8p_lines_buf = -1; }
 	if (p8p_lua_buf >= 0) { buf_del(p8p_lua_buf); p8p_lua_buf = -1; }
 	if (p8p_tk_buf >= 0) { buf_del(p8p_tk_buf); p8p_tk_buf = -1; }
 	if (p8p_tl_buf >= 0) { buf_del(p8p_tl_buf); p8p_tl_buf = -1; }
+	if (p8p_te_buf >= 0) { buf_del(p8p_te_buf); p8p_te_buf = -1; }
 	if (p8p_tv_buf >= 0) { buf_del(p8p_tv_buf); p8p_tv_buf = -1; }
 	if (p8p_tb_buf >= 0) { buf_del(p8p_tb_buf); p8p_tb_buf = -1; }
 	if (p8p_sc_name >= 0) { buf_del(p8p_sc_name); p8p_sc_name = -1; }
@@ -210,7 +225,7 @@ float p8p_next_ch(string s, float pos, float slen)
 
 float p8p_is_id_start(float c)
 {
-	return (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || (c >= 128 && c <= 255);
+	return (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || (c >= 16 && c <= 31) || (c >= 128 && c <= 255);
 }
 float p8p_is_id_cont(float c)
 {
@@ -459,13 +474,14 @@ void p8p_start(float lines)
 	p8p_lua_buf = buf_create();
 	p8p_tk_buf = buf_create();
 	p8p_tl_buf = buf_create();
+	p8p_te_buf = buf_create();
 	p8p_tv_buf = buf_create();
 	p8p_tb_buf = buf_create();
 	p8p_sec_idx = 0; p8p_sec_kind = 0; p8p_sec_any = 0;
 	p8p_gfx_r = 0; p8p_map_r = 0; p8p_sfx_r = 0; p8p_mus_r = 0;
 	strcpy(p8p_gff_acc, "");
 	p8p_nlua = 0; p8p_lex_row = 0; p8p_lex_col = 0; p8p_ntoks = 0; p8p_inc_lb = -1;
-	p8p_pos = 0; p8p_parse_depth = 0; p8p_short_line = 0;
+	p8p_pos = 0; p8p_parse_depth = 0; p8p_short_line = 0; p8p_last_short_end = 0;
 	p8_loading = 10;
 }
 
@@ -557,15 +573,20 @@ void p8p_step_sections(float budget)
 }
 
 // ---- Phase 11: incremental lexer
-void p8p_push_tok(float tk, float line, string val, float blen)
+void p8p_push_tok_span(float tk, float line, float end_line, string val, float blen)
 {
 	bufstr_set(p8p_tk_buf, p8p_ntoks, ftos(tk));
 	bufstr_set(p8p_tl_buf, p8p_ntoks, ftos(line));
+	bufstr_set(p8p_te_buf, p8p_ntoks, ftos(end_line));
 	if (val != "") bufstr_set(p8p_tv_buf, p8p_ntoks, val);
 	else bufstr_set(p8p_tv_buf, p8p_ntoks, "");
 	if (blen > 0) bufstr_set(p8p_tb_buf, p8p_ntoks, ftos(blen));
 	else bufstr_set(p8p_tb_buf, p8p_ntoks, "");
 	p8p_ntoks += 1;
+}
+void p8p_push_tok(float tk, float line, string val, float blen)
+{
+	p8p_push_tok_span(tk, line, line, val, blen);
 }
 
 float p8p_keyword(string w)
@@ -607,6 +628,61 @@ float p8p_long_bracket(string s, float pos, float slen)
 	return -1;
 }
 
+// Incremental string-literal builder that seamlessly promotes to an O(1) chunked p8_sbuf
+// on NUL or when length reaches P8_SBUF_MIN (avoiding DarkPlaces' 16383-byte VM_strcat limit).
+float p8p_sb_buf, p8p_sb_ci, p8p_sb_cc, p8p_sb_len, p8p_sb_segc;
+string p8p_sb_raw, p8p_sb_rseg, p8p_sb_chunk, p8p_sb_cseg;
+
+void p8p_sb_begin()
+{
+	p8p_sb_buf = -1; p8p_sb_ci = 0; p8p_sb_cc = 0; p8p_sb_len = 0; p8p_sb_segc = 0;
+	p8p_sb_raw = ""; p8p_sb_rseg = ""; p8p_sb_chunk = ""; p8p_sb_cseg = "";
+}
+void p8p_sb_emit_sbuf(float ch)
+{
+	p8p_sb_cseg = strcat(p8p_sb_cseg, p8_sbuf_enc[ch & 255]);
+	p8p_sb_cc += 1;
+	if ((p8p_sb_cc & 15) == 0) { p8p_sb_chunk = strcat(p8p_sb_chunk, p8p_sb_cseg); p8p_sb_cseg = ""; }
+	if (p8p_sb_cc >= 256) { bufstr_set(p8p_sb_buf, p8p_sb_ci, p8p_sb_chunk); p8p_sb_chunk = ""; p8p_sb_ci += 1; p8p_sb_cc = 0; }
+}
+void p8p_sb_promote()
+{
+	p8p_sb_buf = buf_create();
+	string prior = strcat(p8p_sb_raw, p8p_sb_rseg);
+	p8p_sb_raw = ""; p8p_sb_rseg = ""; p8p_sb_segc = 0;
+	float pn = strlen(prior);
+	for (float pk = 0; pk < pn; ++pk) p8p_sb_emit_sbuf(str2chr(prior, pk));
+}
+void p8p_sb_add(float ch)
+{
+	ch = floor(ch) & 255;
+	if (p8p_sb_buf < 0 && (ch == 0 || p8p_sb_len + 1 >= P8_SBUF_MIN)) p8p_sb_promote();
+	p8p_sb_len += 1;
+	if (p8p_sb_buf >= 0) { p8p_sb_emit_sbuf(ch); return; }
+	p8p_sb_rseg = strcat(p8p_sb_rseg, chr2str(ch));
+	p8p_sb_segc += 1;
+	if (p8p_sb_segc >= 64) { p8p_sb_raw = strcat(p8p_sb_raw, p8p_sb_rseg); p8p_sb_rseg = ""; p8p_sb_segc = 0; }
+}
+void p8p_sb_finish(float start_line, float end_line)
+{
+	if (p8p_sb_buf >= 0)
+	{
+		if (p8p_sb_cseg != "") p8p_sb_chunk = strcat(p8p_sb_chunk, p8p_sb_cseg);
+		if (p8p_sb_chunk != "") bufstr_set(p8p_sb_buf, p8p_sb_ci, p8p_sb_chunk);
+		p8p_push_tok_span(TK_STR, start_line, end_line, ftos(p8p_sb_buf), p8p_sb_len);
+	}
+	else
+	{
+		p8p_push_tok_span(TK_STR, start_line, end_line, strcat(p8p_sb_raw, p8p_sb_rseg), 0);
+	}
+	p8p_sb_buf = -1; p8p_sb_raw = ""; p8p_sb_rseg = ""; p8p_sb_chunk = ""; p8p_sb_cseg = "";
+}
+void p8p_sb_abort()
+{
+	if (p8p_sb_buf >= 0) { buf_del(p8p_sb_buf); p8p_sb_buf = -1; }
+	p8p_sb_raw = ""; p8p_sb_rseg = ""; p8p_sb_chunk = ""; p8p_sb_cseg = "";
+}
+
 // Scan long comment or long string across p8p_lua_buf starting right after [=[
 void p8p_lex_long(float eq, float is_str, float start_line)
 {
@@ -615,8 +691,7 @@ void p8p_lex_long(float eq, float is_str, float start_line)
 	close = strcat(close, "]");
 	float clen = strlen(close);
 	float first_nl = 1;
-	string raw = "", enc = "", rseg = "", eseg = "";
-	float blen = 0, has0 = 0, segc = 0;
+	if (is_str) p8p_sb_begin();
 	while (p8p_lex_row < p8p_nlua)
 	{
 		string s = bufstr_get(p8p_lua_buf, p8p_lex_row);
@@ -639,40 +714,25 @@ void p8p_lex_long(float eq, float is_str, float start_line)
 				float ch = p8p_next_ch(s, p, endp);
 				p = p8p_ch_next;
 				if (ch < 0) break;
-				blen += 1;
-				if (ch == 0) { has0 = 1; eseg = strcat(eseg, "\x01\x01"); }
-				else if (ch == 1) { rseg = strcat(rseg, "\x01"); eseg = strcat(eseg, "\x01\x02"); }
-				else { string cc = chr2str(ch); rseg = strcat(rseg, cc); eseg = strcat(eseg, cc); }
-				segc += 1;
-				if (segc >= 64) { raw = strcat(raw, rseg); enc = strcat(enc, eseg); rseg = ""; eseg = ""; segc = 0; }
+				p8p_sb_add(ch);
 			}
 		}
 		if (hit >= 0)
 		{
 			p8p_lex_col = hit + clen;
-			if (is_str)
-			{
-				raw = strcat(raw, rseg); enc = strcat(enc, eseg);
-				if (has0) p8p_push_tok(TK_STR, start_line, enc, blen);
-				else p8p_push_tok(TK_STR, start_line, raw, 0);
-			}
+			if (is_str) p8p_sb_finish(start_line, p8p_lex_row + 1);
 			return;
 		}
-		if (is_str)
-		{
-			blen += 1; rseg = strcat(rseg, "\n"); eseg = strcat(eseg, "\n"); segc += 1;
-			if (segc >= 64) { raw = strcat(raw, rseg); enc = strcat(enc, eseg); rseg = ""; eseg = ""; segc = 0; }
-		}
+		if (is_str) p8p_sb_add(10);
 		p8p_lex_row += 1; p8p_lex_col = 0;
 	}
-	if (is_str) p8p_fail("a long string not closed", start_line);
+	if (is_str) { p8p_sb_abort(); p8p_fail("a long string not closed", start_line); }
 }
 
-// Lex quoted string literal ("..." or '...') with P8SCII escapes, \z, \<newline>, and NUL safety
+// Lex quoted string literal ("..." or '...') with P8SCII escapes, \z, \<newline>, and NUL/long safety
 void p8p_lex_string(float quote, float start_line)
 {
-	string raw = "", enc = "", rseg = "", eseg = "";
-	float blen = 0, has0 = 0, segc = 0;
+	p8p_sb_begin();
 	while (p8p_lex_row < p8p_nlua)
 	{
 		float row_before = p8p_lex_row;
@@ -685,9 +745,7 @@ void p8p_lex_string(float quote, float start_line)
 			if (ch < 0) break;
 			if (ch == quote)
 			{
-				raw = strcat(raw, rseg); enc = strcat(enc, eseg);
-				if (has0) p8p_push_tok(TK_STR, start_line, enc, blen);
-				else p8p_push_tok(TK_STR, start_line, raw, 0);
+				p8p_sb_finish(start_line, p8p_lex_row + 1);
 				return;
 			}
 			if (ch == 92) // '\'
@@ -695,7 +753,7 @@ void p8p_lex_string(float quote, float start_line)
 				if (p8p_lex_col >= slen)
 				{
 					// Escaped newline across line break
-					blen += 1; rseg = strcat(rseg, "\n"); eseg = strcat(eseg, "\n"); segc += 1;
+					p8p_sb_add(10);
 					p8p_lex_row += 1; p8p_lex_col = 0;
 					break;
 				}
@@ -752,30 +810,19 @@ void p8p_lex_string(float quote, float start_line)
 					continue;
 				}
 				else outc = e;
-				if (outc >= 0)
-				{
-					blen += 1;
-					if (outc == 0) { has0 = 1; eseg = strcat(eseg, "\x01\x01"); }
-					else if (outc == 1) { rseg = strcat(rseg, "\x01"); eseg = strcat(eseg, "\x01\x02"); }
-					else { string cc = chr2str(outc); rseg = strcat(rseg, cc); eseg = strcat(eseg, cc); }
-					segc += 1;
-					if (segc >= 128) { raw = strcat(raw, rseg); enc = strcat(enc, eseg); rseg = ""; eseg = ""; segc = 0; }
-				}
+				if (outc >= 0) p8p_sb_add(outc);
 				continue;
 			}
-			blen += 1;
-			if (ch == 0) { has0 = 1; eseg = strcat(eseg, "\x01\x01"); }
-			else if (ch == 1) { rseg = strcat(rseg, "\x01"); eseg = strcat(eseg, "\x01\x02"); }
-			else { string cc = chr2str(ch); rseg = strcat(rseg, cc); eseg = strcat(eseg, cc); }
-			segc += 1;
-			if (segc >= 128) { raw = strcat(raw, rseg); enc = strcat(enc, eseg); rseg = ""; eseg = ""; segc = 0; }
+			p8p_sb_add(ch);
 		}
 		if (p8p_lex_row == row_before)
 		{
+			p8p_sb_abort();
 			p8p_fail("a string not closed", start_line);
 			return;
 		}
 	}
+	p8p_sb_abort();
 	p8p_fail("a string not closed", start_line);
 }
 
@@ -859,13 +906,13 @@ void p8p_step_lex(float budget)
 		if (p8p_is_id_start(c))
 		{
 			float p1 = p8p_ch_next;
-			if (c < 128)
+			if (c >= 32 && c < 128 && p1 == p + 1)
 			{
 				float pure_ascii = 1;
 				while (p1 < slen)
 				{
 					float nc = str2chr(s, p1);
-					if (nc >= 128) { pure_ascii = 0; break; }
+					if (nc >= 128 || (nc >= 16 && nc <= 31)) { pure_ascii = 0; break; }
 					if (!p8p_is_id_cont(nc)) break;
 					p1 += 1;
 				}
@@ -1021,14 +1068,56 @@ float p8p_intern(string s, float blen)
 {
 	float n = strlen(s), h = 0;
 	for (float k = 0; k < n; ++k) { h = h * 31 + str2chr(s, k); h = h - 65521 * floor(h / 65521); }
-	if (blen > 0) h = (h * 31 + 17) - 65521 * floor((h * 31 + 17) / 65521);
 	float b = floor(h) & 255;
 	for (entity c = p8p_sh[b]; c; c = c.p8_hnx)
 	{
-		if (c.p8_bin == blen && c.p8_str == s) return c.p8_is;
+		if (!c.p8_sbuf && c.p8_str == s) return c.p8_is;
 	}
 	entity e = p8_new();
-	e.p8_kind = 2; e.p8_str = strzone(s); e.p8_hash = -1; e.p8_bin = blen;
+	e.p8_kind = 2; e.p8_str = strzone(s); e.p8_hash = -1; e.p8_bin = 0; e.p8_sbuf = 0;
+	float id = p8_nstrings;
+	e.p8_is = id;
+	e.p8_hnx = p8p_sh[b]; p8p_sh[b] = e;
+	bufstr_set(p8_strings_buf, id, ftos(etof(e)));
+	p8_nstrings += 1;
+	return id;
+}
+
+float p8p_tk(float idx);
+float p8p_tl(float idx);
+float p8p_te(float idx);
+string p8p_tv(float idx);
+float p8p_tb(float idx);
+
+float p8p_intern_tok(float idx)
+{
+	float blen = p8p_tb(idx);
+	string val = p8p_tv(idx);
+	if (blen <= 0) return p8p_intern(val, 0);
+	float sbuf = stof(val);
+	// Transfer buffer ownership out of the lexer token so p8p_cleanup() will not free it.
+	if (p8p_tb_buf >= 0 && idx >= 0 && idx < p8p_ntoks) bufstr_set(p8p_tb_buf, idx, "");
+	float h = 0, step = ((blen > 256) ? floor(blen / 64) : 1);
+	for (float k = 0; k < blen; k += step)
+	{
+		float ch = p8_sbuf_byte(sbuf, k);
+		h = (h * 31 + ch) - 65521 * floor((h * 31 + ch) / 65521);
+	}
+	h = (h * 31 + blen) - 65521 * floor((h * 31 + blen) / 65521);
+	float b = floor(h) & 255;
+	float nc = ceil(blen / 256);
+	for (entity c = p8p_sh[b]; c; c = c.p8_hnx)
+	{
+		if (c.p8_sbuf > 0 && c.p8_bin == blen)
+		{
+			float cb = c.p8_sbuf - 1, eq = 1;
+			for (float ci = 0; ci < nc; ++ci)
+				if (bufstr_get(cb, ci) != bufstr_get(sbuf, ci)) { eq = 0; break; }
+			if (eq) { buf_del(sbuf); return c.p8_is; }
+		}
+	}
+	entity e = p8_new();
+	e.p8_kind = 2; e.p8_str = ""; e.p8_hash = h; e.p8_bin = blen; e.p8_sbuf = sbuf + 1;
 	float id = p8_nstrings;
 	e.p8_is = id;
 	e.p8_hnx = p8p_sh[b]; p8p_sh[b] = e;
@@ -1038,14 +1127,16 @@ float p8p_intern(string s, float blen)
 }
 
 // ---- Phase 12: recursive-descent parser (exact grammar of pico-8.js)
-float p8p_tk(float idx) { return stof(bufstr_get(p8p_tk_buf, idx)); }
-float p8p_tl(float idx) { return stof(bufstr_get(p8p_tl_buf, idx)); }
-string p8p_tv(float idx) { return bufstr_get(p8p_tv_buf, idx); }
-float p8p_tb(float idx) { return stof(bufstr_get(p8p_tb_buf, idx)); }
+float p8p_tk(float idx) { if (p8p_tk_buf < 0 || idx < 0 || idx >= p8p_ntoks) return TK_EOF; return stof(bufstr_get(p8p_tk_buf, idx)); }
+float p8p_tl(float idx) { if (p8p_tl_buf < 0 || idx < 0 || idx >= p8p_ntoks) return 0; return stof(bufstr_get(p8p_tl_buf, idx)); }
+float p8p_te(float idx) { if (p8p_te_buf < 0 || idx < 0 || idx >= p8p_ntoks) return 0; return stof(bufstr_get(p8p_te_buf, idx)); }
+string p8p_tv(float idx) { if (p8p_tv_buf < 0 || idx < 0 || idx >= p8p_ntoks) return ""; return bufstr_get(p8p_tv_buf, idx); }
+float p8p_tb(float idx) { if (p8p_tb_buf < 0 || idx < 0 || idx >= p8p_ntoks) return 0; return stof(bufstr_get(p8p_tb_buf, idx)); }
 
-float p8p_cur() { return p8p_tk(p8p_pos); }
-float p8p_cur_line() { return p8p_tl(p8p_pos); }
-float p8p_accept(float tk) { if (p8p_cur() == tk) { p8p_pos += 1; return 1; } return 0; }
+float p8p_cur() { if (p8p_err) return TK_EOF; return p8p_tk(p8p_pos); }
+float p8p_cur_line() { if (p8p_err) return 0; return p8p_tl(p8p_pos); }
+float p8p_prev_end_line() { if (p8p_err || p8p_pos <= 0) return 0; return p8p_te(p8p_pos - 1); }
+float p8p_accept(float tk) { if (p8p_err) return 0; if (p8p_cur() == tk) { p8p_pos += 1; return 1; } return 0; }
 void p8p_expect(float tk, string what)
 {
 	if (p8p_err) return;
@@ -1228,7 +1319,7 @@ entity p8p_call_args()
 	if (t == TK_STR)
 	{
 		entity sn = p8p_mknode(O_STR);
-		sn.p8_is = p8p_intern(p8p_tv(p8p_pos), p8p_tb(p8p_pos));
+		sn.p8_is = p8p_intern_tok(p8p_pos);
 		p8p_pos += 1;
 		return sn;
 	}
@@ -1317,17 +1408,22 @@ entity p8p_quest_call()
 	float line = p8p_cur_line();
 	p8p_pos += 1;
 	entity ahead = NULL, atail = NULL;
-	if (!p8p_err && p8p_cur() != TK_EOF && p8p_cur_line() == line)
+	float active_line = line;
+	if (!p8p_err && p8p_cur() != TK_EOF && p8p_cur_line() == active_line)
 	{
 		ahead = p8p_expr(0); atail = ahead;
-		while (!p8p_err && p8p_cur() == TK_COMMA && p8p_cur_line() == line)
+		active_line = p8p_prev_end_line();
+		while (!p8p_err && p8p_cur() == TK_COMMA && p8p_cur_line() == active_line)
 		{
 			p8p_pos += 1;
 			entity an = p8p_expr(0);
+			if (p8p_err) return NULL;
 			if (atail) atail.p8_nx = an; else ahead = an;
 			atail = an;
+			active_line = p8p_prev_end_line();
 		}
 	}
+	if (p8p_err) return NULL;
 	entity pfn = p8p_mknode(O_GLOBAL); pfn.p8_is = p8p_intern("print", 0);
 	entity cl = p8p_mknode(O_CALL); cl.p8_a = pfn; cl.p8_b = ahead;
 	return cl;
@@ -1335,6 +1431,7 @@ entity p8p_quest_call()
 
 entity p8p_simple()
 {
+	if (p8p_err) return NULL;
 	float t = p8p_cur();
 	if (t == TK_NUM)
 	{
@@ -1345,7 +1442,7 @@ entity p8p_simple()
 	if (t == TK_STR)
 	{
 		entity s = p8p_mknode(O_STR);
-		s.p8_is = p8p_intern(p8p_tv(p8p_pos), p8p_tb(p8p_pos));
+		s.p8_is = p8p_intern_tok(p8p_pos);
 		p8p_pos += 1;
 		return s;
 	}
@@ -1418,67 +1515,56 @@ entity p8p_expr(float limit)
 	return e;
 }
 
-// PICO-8 one-line shorthand detection: if (cond) stmt [else stmt], while (cond) stmt
-float p8p_short_form(float word_tk)
-{
-	float k = p8p_pos;
-	if (p8p_tk(k) == TK_NOT) k += 1;
-	if (p8p_tk(k) != TK_LPAREN) return 0;
-	float depth = 0;
-	while (p8p_tk(k) != TK_EOF)
-	{
-		float tk = p8p_tk(k);
-		if (tk == TK_LPAREN) depth += 1;
-		else if (tk == TK_RPAREN) { depth -= 1; if (depth == 0) break; }
-		k += 1;
-	}
-	if (p8p_tk(k) != TK_RPAREN) return 0;
-	float after = p8p_tk(k + 1);
-	if (after == TK_EOF || after == word_tk) return 0;
-	if (word_tk == TK_THEN && after == TK_DO) return 0;
-	if (p8p_tl(k + 1) != p8p_tl(k)) return 0;
-	if (p8p_prec_l(after) > 0) return 0;
-	if (after == TK_DOT || after == TK_COLON || after == TK_LBRACK || after == TK_LPAREN || after == TK_STR || after == TK_LBRACE) return 0;
-	return 1;
-}
-
 entity p8p_parse_if()
 {
+	if (p8p_err) return NULL;
+	float start_line = p8p_cur_line();
 	p8p_pos += 1; // consume 'if' or 'elseif'
-	if (p8p_short_form(TK_THEN))
+	float starts_paren = (p8p_cur() == TK_LPAREN) || (p8p_cur() == TK_NOT && p8p_tk(p8p_pos + 1) == TK_LPAREN);
+	entity cond = p8p_expr(0);
+	if (p8p_err) return NULL;
+	float cond_end = p8p_prev_end_line();
+	if (!p8p_accept(TK_THEN) && !p8p_accept(TK_DO))
 	{
-		entity cond = p8p_expr(0);
-		float sl = p8p_tl(p8p_pos - 1);
-		entity tb = p8p_block(sl);
-		entity eb = NULL;
-		float has_else = 0;
-		if (p8p_cur() == TK_ELSE && p8p_cur_line() == sl)
+		if (starts_paren && cond_end == start_line && p8p_cur_line() == start_line && !p8p_block_end())
 		{
-			p8p_pos += 1;
-			eb = p8p_block(sl);
-			has_else = 1;
+			entity tb = p8p_block(start_line);
+			if (p8p_err) return NULL;
+			float after_then = p8p_last_short_end;
+			entity eb = NULL;
+			float has_else = 0;
+			if (p8p_cur() == TK_ELSE && p8p_cur_line() == after_then)
+			{
+				p8p_pos += 1;
+				eb = p8p_block(after_then);
+				if (p8p_err) return NULL;
+				has_else = 1;
+			}
+			entity node = p8p_mknode(O_IF);
+			node.p8_a = cond; node.p8_b = tb; node.p8_c = eb; node.p8_x = has_else;
+			return node;
 		}
-		entity node = p8p_mknode(O_IF);
-		node.p8_a = cond; node.p8_b = tb; node.p8_c = eb; node.p8_x = has_else;
-		return node;
+		p8p_expect(TK_THEN, "'then' after if");
+		if (p8p_err) return NULL;
 	}
-	entity cond2 = p8p_expr(0);
-	if (!p8p_accept(TK_THEN) && !p8p_accept(TK_DO)) p8p_expect(TK_THEN, "'then' after if");
 	entity tb2 = p8p_block(0);
+	if (p8p_err) return NULL;
 	entity eb2 = NULL;
 	float has_else2 = 0;
 	if (p8p_cur() == TK_ELSEIF)
 	{
 		eb2 = p8p_parse_if();
+		if (p8p_err) return NULL;
 		has_else2 = 1;
 		entity node2 = p8p_mknode(O_IF);
-		node2.p8_a = cond2; node2.p8_b = tb2; node2.p8_c = eb2; node2.p8_x = has_else2;
+		node2.p8_a = cond; node2.p8_b = tb2; node2.p8_c = eb2; node2.p8_x = has_else2;
 		return node2;
 	}
-	if (p8p_accept(TK_ELSE)) { eb2 = p8p_block(0); has_else2 = 1; }
+	if (p8p_accept(TK_ELSE)) { eb2 = p8p_block(0); if (p8p_err) return NULL; has_else2 = 1; }
 	p8p_expect(TK_END, "'end' to close if");
+	if (p8p_err) return NULL;
 	entity node3 = p8p_mknode(O_IF);
-	node3.p8_a = cond2; node3.p8_b = tb2; node3.p8_c = eb2; node3.p8_x = has_else2;
+	node3.p8_a = cond; node3.p8_b = tb2; node3.p8_c = eb2; node3.p8_x = has_else2;
 	return node3;
 }
 
@@ -1490,18 +1576,27 @@ entity p8p_statement(float stop_line)
 	if (t == TK_WHILE)
 	{
 		p8p_pos += 1;
-		if (p8p_short_form(TK_DO))
+		float w_starts_paren = (p8p_cur() == TK_LPAREN) || (p8p_cur() == TK_NOT && p8p_tk(p8p_pos + 1) == TK_LPAREN);
+		entity cond = p8p_expr(0);
+		if (p8p_err) return NULL;
+		float w_cond_end = p8p_prev_end_line();
+		if (!p8p_accept(TK_DO))
 		{
-			entity cond = p8p_expr(0);
-			entity body = p8p_block(p8p_tl(p8p_pos - 1));
-			entity w = p8p_mknode(O_WHILE); w.p8_a = cond; w.p8_b = body;
-			return w;
+			if (w_starts_paren && w_cond_end == line && p8p_cur_line() == line && !p8p_block_end())
+			{
+				entity body = p8p_block(line);
+				if (p8p_err) return NULL;
+				entity w = p8p_mknode(O_WHILE); w.p8_a = cond; w.p8_b = body;
+				return w;
+			}
+			p8p_expect(TK_DO, "'do'");
+			if (p8p_err) return NULL;
 		}
-		entity cond2 = p8p_expr(0);
-		p8p_expect(TK_DO, "'do'");
 		entity body2 = p8p_block(0);
+		if (p8p_err) return NULL;
 		p8p_expect(TK_END, "'end' to close while");
-		entity w2 = p8p_mknode(O_WHILE); w2.p8_a = cond2; w2.p8_b = body2;
+		if (p8p_err) return NULL;
+		entity w2 = p8p_mknode(O_WHILE); w2.p8_a = cond; w2.p8_b = body2;
 		return w2;
 	}
 	if (t == TK_DO)
@@ -1666,27 +1761,36 @@ entity p8p_statement(float stop_line)
 entity p8p_block(float stop_line)
 {
 	float prev_short = p8p_short_line;
-	p8p_short_line = stop_line;
+	float active_line = stop_line;
+	p8p_short_line = active_line;
 	entity head = NULL, tail = NULL;
 	while (!p8p_err && !p8p_block_end())
 	{
-		if (stop_line > 0 && p8p_cur_line() != stop_line) break;
+		if (active_line > 0 && p8p_cur_line() != active_line) break;
 		if (p8p_accept(TK_SEMI)) continue;
 		if (p8p_cur() == TK_RETURN)
 		{
 			p8p_pos += 1;
 			entity exprs = NULL;
-			if (!p8p_block_end() && p8p_cur() != TK_SEMI && !(stop_line > 0 && p8p_cur_line() != stop_line))
+			if (!p8p_block_end() && p8p_cur() != TK_SEMI && !(active_line > 0 && p8p_cur_line() != active_line))
 				exprs = p8p_expr_list();
+			if (p8p_err) { p8p_last_short_end = active_line; p8p_short_line = prev_short; return head; }
 			p8p_accept(TK_SEMI);
 			entity ret = p8p_mknode(O_RETURN); ret.p8_a = exprs;
 			if (tail) tail.p8_nx = ret; else head = ret;
+			if (active_line > 0) active_line = max(active_line, p8p_prev_end_line());
 			break;
 		}
-		entity st = p8p_statement(stop_line);
-		if (p8p_err) { p8p_short_line = prev_short; return head; }
+		entity st = p8p_statement(active_line);
+		if (p8p_err) { p8p_last_short_end = active_line; p8p_short_line = prev_short; return head; }
 		if (st) { if (tail) tail.p8_nx = st; else head = st; tail = st; }
+		if (active_line > 0)
+		{
+			active_line = max(active_line, p8p_prev_end_line());
+			p8p_short_line = active_line;
+		}
 	}
+	p8p_last_short_end = active_line;
 	p8p_short_line = prev_short;
 	return head;
 }
@@ -1727,8 +1831,10 @@ void p8p_step_parse(float budget)
 		// Free lexer buffers now; keep only AST + string table
 		buf_del(p8p_tk_buf); p8p_tk_buf = -1;
 		buf_del(p8p_tl_buf); p8p_tl_buf = -1;
+		buf_del(p8p_te_buf); p8p_te_buf = -1;
 		buf_del(p8p_tv_buf); p8p_tv_buf = -1;
 		buf_del(p8p_tb_buf); p8p_tb_buf = -1;
+		p8p_ntoks = 0;
 		for (float h = 0; h < 256; ++h) p8p_sh[h] = NULL;
 		p8_loading = 13;
 	}

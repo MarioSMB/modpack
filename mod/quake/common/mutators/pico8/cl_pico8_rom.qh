@@ -382,7 +382,7 @@ void p8_rom_builtin(float id, entity args, float argc)
 	string name = active;
 	if (args.p8_s3t != P8_NIL)
 	{
-		if (args.p8_s3t != P8_STR || args.p8_s3e.p8_bin) { p8_retn(0); return; }
+		if (args.p8_s3t != P8_STR || args.p8_s3e.p8_sbuf) { p8_retn(0); return; }
 		name = p8_rom_name(args.p8_s3e.p8_str);
 		if (name == "") { p8_retn(0); return; }
 		string resolved = gb_find_cart(name);

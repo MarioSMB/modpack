@@ -163,7 +163,7 @@ export function machine(prog, opt = {}) {
 	const st = { tomb: new Set() };
 	const out = [];
 	const sfxLog = [];
-	let dpal, palt, spal, camx = 0, camy = 0, clip, pen = 6, curx = 0, cury = 0, frame = 0, buttons = 0, held = new Array(6).fill(0), steps = 0;
+	let dpal, palt, spal, camx = 0, camy = 0, clip, pen = 6, curx = 0, cury = 0, frame = 0, buttons = 0, buttons1 = 0, held = new Array(6).fill(0), held1 = new Array(6).fill(0), steps = 0, pcmQueued = 0, pcmFrac = 0;
 	const rngRam = new DataView(new ArrayBuffer(RNG_BYTES));
 	let fillpMask = 0, fillpTrans = false, lineValid = false, lineX = 0, lineY = 0;
 	let fillpFlags = 0, colorFlags = 0, rpal;
@@ -614,6 +614,8 @@ export function machine(prog, opt = {}) {
 		if (a === 0x5f32) return fillpMask >> 8;
 		if (a === 0x5f33) return fillpFlags;
 		if (a === 0x5f34) return colorFlags;
+		if (a === 0x5f4c) return buttons & 255;
+		if (a === 0x5f4d) return buttons1 & 255;
 		if (a >= RNG_BASE && a < RNG_BASE + RNG_BYTES) return rngRam.getUint8(a - RNG_BASE);
 		if (a === 0x5f54) return gfxPage;
 		if (a === 0x5f55) return scrPage;
@@ -647,6 +649,8 @@ export function machine(prog, opt = {}) {
 		else if (a === 0x5f32) fillpMask = (fillpMask & 255) | (v << 8);
 		else if (a === 0x5f33) setFillPattern(fillpMask, v);
 		else if (a === 0x5f34) colorFlags = v;
+		else if (a === 0x5f4c) buttons = v & 255;
+		else if (a === 0x5f4d) buttons1 = v & 255;
 		else if (a >= RNG_BASE && a < RNG_BASE + RNG_BYTES) rngRam.setUint8(a - RNG_BASE, v);
 		else if (a === 0x5f54) gfxPage = v;
 		else if (a === 0x5f55) scrPage = v;
@@ -716,13 +720,17 @@ export function machine(prog, opt = {}) {
 				return new Closure(n.a, ups);
 			}
 			case OP.TABLE: {
-				const t = new Table(); let k = 1;
+				const t = new Table(); let k = 1, lastSeq = 0;
 				for (let it = n.a; it >= 0; it = N[it].next) {
 					const I = N[it];
 					if (I.op === OP.KEYITEM) { const key = evalE(I.a, fr), v = evalE(I.b, fr); tset(t, key, v, st); }
-					else if (I.next < 0 && [OP.CALL, OP.METHOD, OP.VARARG].includes(N[I.a].op)) for (const v of evalMulti(I.a, fr)) tset(t, k++, v, st);
-					else tset(t, k++, evalE(I.a, fr), st);
+					else if (I.next < 0 && [OP.CALL, OP.METHOD, OP.VARARG].includes(N[I.a].op)) {
+						for (const v of evalMulti(I.a, fr)) { if (v !== undefined) lastSeq = k; tset(t, k++, v, st); }
+					} else {
+						const v = evalE(I.a, fr); if (v !== undefined) lastSeq = k; tset(t, k++, v, st);
+					}
 				}
+				if (lastSeq > t.len) t.len = lastSeq;
 				return t;
 			}
 			case OP.PAREN: return evalE(n.a, fr);
@@ -834,54 +842,56 @@ export function machine(prog, opt = {}) {
 	tset(G, '_G', G, st);
 
 	def('cls', (a) => { drawBuf().fill(flr(N0(A(a, 0, 0))) & 15); curx = cury = 0; return []; });
-	def('pset', (a) => { pset(N0(a[0]), N0(a[1]), a[2] === undefined ? pen : (pen = N0(a[2]))); return []; });
+	def('pset', (a) => { pset(N0(a[0]), N0(a[1]), a.length < 3 ? pen : (pen = N0(a[2]))); return []; });
 	def('pget', (a) => { const x = flr(N0(a[0])) - camx, y = flr(N0(a[1])) - camy; return one(x < 0 || y < 0 || x > 127 || y > 127 ? 0 : scr[y * 128 + x]); });
-	def('rectfill', (a) => { if (a[4] !== undefined) pen = N0(a[4]); rectfill(N0(a[0]), N0(a[1]), N0(a[2]), N0(a[3]), pen); return []; });
+	def('rectfill', (a) => { if (a.length >= 5) pen = N0(a[4]); rectfill(N0(a[0]), N0(a[1]), N0(a[2]), N0(a[3]), pen); return []; });
 	def('rect', (a) => {
-		if (a[4] !== undefined) pen = N0(a[4]);
+		if (a.length >= 5) pen = N0(a[4]);
 		const x0 = N0(a[0]), y0 = N0(a[1]), x1 = N0(a[2]), y1 = N0(a[3]);
 		rectfill(x0, y0, x1, y0, pen); rectfill(x0, y1, x1, y1, pen); rectfill(x0, y0, x0, y1, pen); rectfill(x1, y0, x1, y1, pen); return [];
 	});
 	for (const [name, filled] of [['rrect', false], ['rrectfill', true]]) def(name, (a) => {
-		const invert = a[5] !== undefined && setShapePen(N0(a[5]));
+		const invert = a.length >= 6 && setShapePen(N0(a[5]));
 		roundRect(N0(a[0]), N0(a[1]), flr(N0(a[2])), flr(N0(a[3])), flr(N0(a[4])), filled, filled && invert);
 		return [];
 	});
 	def('line', (a) => {
 		if (a.length === 0) { lineValid = false; return []; }
+		if (a.length === 1) { pen = N0(a[0]); lineValid = false; return []; }
 		if (a.length <= 3) {
-			if (a[2] !== undefined) pen = N0(a[2]);
+			if (a.length >= 3) pen = N0(a[2]);
 			const nx = N0(a[0]), ny = N0(a[1]);
 			if (lineValid) line(lineX, lineY, nx, ny, pen);
 			else { lineX = flr(nx); lineY = flr(ny); lineValid = true; }
 			return [];
 		}
-		if (a[4] !== undefined) pen = N0(a[4]);
+		if (a.length >= 5) pen = N0(a[4]);
 		line(N0(a[0]), N0(a[1]), N0(a[2]), N0(a[3]), pen);
 		return [];
 	});
-	def('circ', (a) => { if (a[3] !== undefined) pen = N0(a[3]); circle(N0(a[0]), N0(a[1]), N0(A(a, 2, 4)), pen, false); return []; });
-	def('circfill', (a) => { if (a[3] !== undefined) pen = N0(a[3]); circle(N0(a[0]), N0(a[1]), N0(A(a, 2, 4)), pen, true); return []; });
-	def('oval', (a) => { if (a[4] !== undefined) pen = N0(a[4]); oval(N0(a[0]), N0(a[1]), N0(a[2]), N0(a[3]), pen, false); return []; });
-	def('ovalfill', (a) => { if (a[4] !== undefined) pen = N0(a[4]); oval(N0(a[0]), N0(a[1]), N0(a[2]), N0(a[3]), pen, true); return []; });
+	def('circ', (a) => { if (a.length >= 4) pen = N0(a[3]); circle(N0(a[0]), N0(a[1]), N0(A(a, 2, 4)), pen, false); return []; });
+	def('circfill', (a) => { if (a.length >= 4) pen = N0(a[3]); circle(N0(a[0]), N0(a[1]), N0(A(a, 2, 4)), pen, true); return []; });
+	def('oval', (a) => { if (a.length >= 5) pen = N0(a[4]); oval(N0(a[0]), N0(a[1]), N0(a[2]), N0(a[3]), pen, false); return []; });
+	def('ovalfill', (a) => { if (a.length >= 5) pen = N0(a[4]); oval(N0(a[0]), N0(a[1]), N0(a[2]), N0(a[3]), pen, true); return []; });
 	def('spr', (a) => { spr(N0(a[0]), N0(a[1]), N0(a[2]), N0(A(a, 3, 1)), N0(A(a, 4, 1)), truthy(a[5]), truthy(a[6])); return []; });
 	def('sspr', (a) => { const sw = N0(a[2]), sh = N0(a[3]); blit(N0(a[0]), N0(a[1]), sw, sh, N0(a[4]), N0(a[5]), N0(A(a, 6, sw)), N0(A(a, 7, sh)), truthy(a[8]), truthy(a[9])); return []; });
 	def('map', (a) => { drawMap(N0(A(a, 0, 0)), N0(A(a, 1, 0)), N0(A(a, 2, 0)), N0(A(a, 3, 0)), N0(A(a, 4, 128)), N0(A(a, 5, 32)), N0(A(a, 6, 0))); return []; });
 	tset(G, 'mapdraw', tget(G, 'map'), st);
 	def('mget', (a) => one(mget(N0(a[0]), N0(a[1]))));
 	def('mset', (a) => { mset(N0(a[0]), N0(a[1]), N0(a[2])); return []; });
-	def('fget', (a) => { const v = gff[flr(N0(a[0])) & 255]; return one(a[1] === undefined ? v : (v & (1 << (flr(N0(a[1])) & 7))) !== 0); });
-	def('fset', (a) => { const n = flr(N0(a[0])) & 255; if (a[2] === undefined) gff[n] = flr(N0(a[1])) & 255; else { const b = 1 << (flr(N0(a[1])) & 7); gff[n] = truthy(a[2]) ? gff[n] | b : gff[n] & ~b; } return []; });
+	def('fget', (a) => { if (a.length === 0) return one(undefined); const v = gff[flr(N0(a[0])) & 255]; return one(a.length < 2 ? v : (v & (1 << (flr(N0(a[1])) & 7))) !== 0); });
+	def('fset', (a) => { const n = flr(N0(a[0])) & 255; if (a.length < 3) gff[n] = flr(N0(a[1])) & 255; else { const b = 1 << (flr(N0(a[1])) & 7); gff[n] = truthy(a[2]) ? gff[n] | b : gff[n] & ~b; } return []; });
 	def('sget', (a) => { const x = flr(N0(a[0])), y = flr(N0(a[1])); return one(x < 0 || y < 0 || x > 127 || y > 127 ? 0 : gfx[y * 128 + x]); });
-	def('sset', (a) => { const x = flr(N0(a[0])), y = flr(N0(a[1])); if (x >= 0 && y >= 0 && x < 128 && y < 128) gfx[y * 128 + x] = flr(N0(A(a, 2, pen))) & 15; return []; });
+	def('sset', (a) => { const x = flr(N0(a[0])), y = flr(N0(a[1])); if (x >= 0 && y >= 0 && x < 128 && y < 128) gfx[y * 128 + x] = flr(a.length < 3 ? pen : N0(a[2])) & 15; return []; });
 	def('print', (a) => {
+		if (a.length === 0) return [];
 		const s = tostr(a[0]);
-		if (a[1] !== undefined && a[2] !== undefined) { curx = flr(N0(a[1])); cury = flr(N0(a[2])); if (a[3] !== undefined) pen = N0(a[3]); const e = print(s, curx, cury, pen); return one(e); }
-		if (a[1] !== undefined) pen = N0(a[1]);
+		if (a.length >= 3) { curx = flr(N0(a[1])); cury = flr(N0(a[2])); if (a.length >= 4) pen = N0(a[3]); const e = print(s, curx, cury, pen); return one(e); }
+		if (a.length >= 2) pen = N0(a[1]);
 		const e = print(s, curx, cury, pen); cury += 6 * (1 + (s.match(/\n/g) || []).length); return one(e);
 	});
-	def('color', (a) => { const old = pen; setShapePen(N0(A(a, 0, 6))); return one(old); });
-	def('cursor', (a) => { const ox = curx, oy = cury; curx = flr(N0(A(a, 0, 0))); cury = flr(N0(A(a, 1, 0))); if (a[2] !== undefined) pen = N0(a[2]); return [ox, oy]; });
+	def('color', (a) => { const old = pen; setShapePen(a.length === 0 ? 6 : N0(a[0])); return one(old); });
+	def('cursor', (a) => { const ox = curx, oy = cury; curx = flr(N0(A(a, 0, 0))); cury = flr(N0(A(a, 1, 0))); if (a.length >= 3) pen = N0(a[2]); return [ox, oy]; });
 	def('camera', (a) => { const ox = camx, oy = camy; camx = flr(N0(A(a, 0, 0))); camy = flr(N0(A(a, 1, 0))); return [ox, oy]; });
 	def('clip', (a) => {
 		if (a[0] === undefined) clip = [0, 0, 128, 128];
@@ -889,7 +899,7 @@ export function machine(prog, opt = {}) {
 		return [];
 	});
 	def('pal', (a) => {
-		if (a[0] === undefined) { dpal = Array.from({ length: 16 }, (_, k) => k); spal = Array.from({ length: 16 }, (_, k) => k); palt = Array.from({ length: 16 }, (_, k) => k === 0); rpal = defaultRpal.slice(); return []; }
+		if (a.length === 0) { dpal = Array.from({ length: 16 }, (_, k) => k); spal = Array.from({ length: 16 }, (_, k) => k); palt = Array.from({ length: 16 }, (_, k) => k === 0); rpal = defaultRpal.slice(); return []; }
 		if (a[0] instanceof Table) {
 			const palette = N0(A(a, 1, 0));
 			for (const [k, v] of a[0].m) if (typeof k === 'number' && v !== undefined) {
@@ -900,7 +910,7 @@ export function machine(prog, opt = {}) {
 			}
 			return [];
 		}
-		if (a[1] === undefined) {
+		if (a.length === 1) {
 			if (N0(a[0]) === 1) spal = Array.from({ length: 16 }, (_, k) => k);
 			else if (N0(a[0]) === 2) rpal = defaultRpal.slice();
 			else { dpal = Array.from({ length: 16 }, (_, k) => k); palt = Array.from({ length: 16 }, (_, k) => k === 0); }
@@ -913,8 +923,8 @@ export function machine(prog, opt = {}) {
 		return [];
 	});
 	def('palt', (a) => {
-		if (a[0] === undefined) { palt = Array.from({ length: 16 }, (_, k) => k === 0); return []; }
-		if (a[1] === undefined) { const m = flr(N0(a[0])); for (let k = 0; k < 16; k++) palt[k] = (m & (1 << (15 - k))) !== 0; return []; }
+		if (a.length === 0) { palt = Array.from({ length: 16 }, (_, k) => k === 0); return []; }
+		if (a.length === 1) { const m = flr(N0(a[0])); for (let k = 0; k < 16; k++) palt[k] = (m & (1 << (15 - k))) !== 0; return []; }
 		palt[flr(N0(a[0])) & 15] = truthy(a[1]); return [];
 	});
 	def('fillp', (a) => {
@@ -923,11 +933,21 @@ export function machine(prog, opt = {}) {
 		setFillPattern(hi, ((lo & 0x8000) ? 1 : 0) | ((lo & 0x4000) ? 2 : 0) | ((lo & 0x2000) ? 4 : 0));
 		return [];
 	});
-	def('btn', (a) => { if (a[0] === undefined) return one(buttons); const i = flr(N0(a[0])); return one(i >= 0 && i < 6 && N0(A(a, 1, 0)) === 0 ? (buttons & (1 << i)) !== 0 : false); });
+	def('btn', (a) => {
+		if (a.length === 0) return one(buttons + buttons1 * 256);
+		const i = flr(N0(a[0])), pl = flr(N0(A(a, 1, 0)));
+		const mask = pl === 0 ? buttons : pl === 1 ? buttons1 : 0;
+		return one(i >= 0 && i < 6 ? (mask & (1 << i)) !== 0 : false);
+	});
 	def('btnp', (a) => {
-		const press = (i) => held[i] === 1 || (btnpDelay !== 255 && held[i] > (btnpDelay || 15) && (held[i] - (btnpDelay || 15)) % (btnpInterval || 4) === 1);
-		if (a[0] === undefined) { let m = 0; for (let i = 0; i < 6; i++) if (press(i)) m |= 1 << i; return one(m); }
-		const i = flr(N0(a[0])); return one(i >= 0 && i < 6 && N0(A(a, 1, 0)) === 0 ? press(i) : false);
+		const press = (arr, i) => arr[i] === 1 || (btnpDelay !== 255 && arr[i] > (btnpDelay || 15) && (arr[i] - (btnpDelay || 15)) % (btnpInterval || 4) === 1);
+		if (a.length === 0) {
+			let m = 0;
+			for (let i = 0; i < 6; i++) { if (press(held, i)) m |= 1 << i; if (press(held1, i)) m |= 1 << (i + 8); }
+			return one(m);
+		}
+		const i = flr(N0(a[0])), pl = flr(N0(A(a, 1, 0)));
+		return one(i >= 0 && i < 6 && (pl === 0 || pl === 1) ? press(pl === 0 ? held : held1, i) : false);
 	});
 	def('rnd', (a) => {
 		const value = a[0];
@@ -981,7 +1001,9 @@ export function machine(prog, opt = {}) {
 	def('tonum', (a) => one(tonum(a[0], a[1])));
 	def('chr', (a) => one(a.map((v) => String.fromCharCode(flr(N0(v)) & 255)).join('')));
 	def('ord', (a) => {
-		const s = tostr(a[0]), i = flr(N0(A(a, 1, 1))), cnt = a[2] === undefined ? 1 : Math.max(0, flr(N0(a[2])));
+		if (a[0] === undefined) return one(undefined);
+		const s = tostr(a[0]), i = flr(a.length < 2 ? 1 : N0(a[1])), cnt = a.length < 3 ? 1 : Math.max(0, flr(N0(a[2])));
+		if (cnt === 0) return [];
 		const r = [];
 		for (let k = 0; k < cnt; k++) { const p = i + k; if (p >= 1 && p <= s.length) r.push(s.charCodeAt(p - 1)); }
 		return r.length ? r : one(undefined);
@@ -993,7 +1015,7 @@ export function machine(prog, opt = {}) {
 	});
 	def('split', (a) => {
 		if (a[0] === undefined) return one(undefined);
-		const s = tostr(a[0]), sep = a[1] === undefined ? ',' : a[1], conv = a[2] === undefined ? true : truthy(a[2]), t = new Table();
+		const s = tostr(a[0]), sep = a[1] === undefined ? ',' : a[1], conv = a.length < 3 ? true : truthy(a[2]), t = new Table();
 		let parts;
 		if (typeof sep === 'number') { parts = []; for (let k = 0; k < s.length; k += Math.max(1, flr(sep))) parts.push(s.slice(k, k + Math.max(1, flr(sep)))); }
 		else parts = sep === '' ? [...s] : s.split(sep);
@@ -1008,8 +1030,8 @@ export function machine(prog, opt = {}) {
 	});
 	const removeAt = (t, at) => { const v = tget(t, at), n = t.len; for (let k = at; k < n; k++) tset(t, k, tget(t, k + 1), st); tset(t, n, undefined, st); return v; };
 	def('del', (a) => { const t = a[0]; if (!(t instanceof Table)) return []; for (let k = 1; k <= t.len; k++) if (tget(t, k) === a[1]) return one(removeAt(t, k)); return []; });
-	def('deli', (a) => { const t = a[0]; if (!(t instanceof Table) || !t.len) return []; const at = a[1] === undefined ? t.len : flr(N0(a[1])); if (at < 1 || at > t.len) return []; return one(removeAt(t, at)); });
-	def('count', (a) => { const t = a[0]; if (!(t instanceof Table)) return one(0); if (a[1] === undefined) return one(t.len); let c = 0; for (let k = 1; k <= t.len; k++) if (tget(t, k) === a[1]) c++; return one(c); });
+	def('deli', (a) => { const t = a[0]; if (!(t instanceof Table) || !t.len) return []; const at = a.length < 2 ? t.len : flr(N0(a[1])); if (at < 1 || at > t.len) return []; return one(removeAt(t, at)); });
+	def('count', (a) => { const t = a[0]; if (!(t instanceof Table)) return one(0); if (a.length < 2) return one(t.len); let c = 0; for (let k = 1; k <= t.len; k++) if (tget(t, k) === a[1]) c++; return one(c); });
 	def('all', (a) => {
 		const t = a[0]; if (!(t instanceof Table)) return one(new Builtin('all', () => []));
 		let i = 0, n = t.len;
@@ -1021,8 +1043,9 @@ export function machine(prog, opt = {}) {
 		return [undefined];
 	};
 	const nextB = new Builtin('next', (a) => { if (!(a[0] instanceof Table)) throw new LuaError('bad argument to next'); return nextOf(a[0], a[1]); });
+	const emptyIt = new Builtin('next', () => []);
 	tset(G, 'next', nextB, st);
-	def('pairs', (a) => { if (!(a[0] instanceof Table)) throw new LuaError(`bad argument to pairs (table expected, got ${typeOf(a[0])})`); return [nextB, a[0], undefined]; });
+	def('pairs', (a) => { if (a[0] === undefined) return [emptyIt, undefined, undefined]; if (!(a[0] instanceof Table)) throw new LuaError(`bad argument to pairs (table expected, got ${typeOf(a[0])})`); return [nextB, a[0], undefined]; });
 	const ipairsIt = new Builtin('ipairs', (a) => { const i = a[1] + 1, v = index(a[0], i); return v === undefined ? [undefined] : [i, v]; });
 	def('ipairs', (a) => [ipairsIt, a[0], 0]);
 	def('type', (a) => one(typeOf(a[0])));
@@ -1035,6 +1058,17 @@ export function machine(prog, opt = {}) {
 		if (s >= 46 && s <= 49) return one(chSfx[s - 46]);
 		if (s === 54) return one(musicPat);
 		if (s === 57) return one(musicPat >= 0);
+		if (s === 108) return one(pcmQueued);
+		if (s === 109) return one(256);
+		return one(0);
+	});
+	def('serial', (a) => {
+		const chan = flr(N0(a[0])), slen = Math.max(0, flr(N0(a[2])));
+		if (chan === 0x808) {
+			const wrote = Math.min(slen, Math.max(0, 8192 - pcmQueued));
+			pcmQueued += wrote;
+			return one(wrote);
+		}
 		return one(0);
 	});
 	def('sfx', (a) => {
@@ -1066,11 +1100,26 @@ export function machine(prog, opt = {}) {
 	def('pack', (a) => { const t = new Table(); a.forEach((v, k) => tset(t, k + 1, v, st)); tset(t, 'n', a.length, st); return one(t); });
 	def('assert', (a) => { if (!truthy(a[0])) throw new LuaError(a[1] === undefined ? 'assertion failed!' : tostr(a[1])); return a; });
 	def('error', (a) => { throw new LuaError(tostr(a[0])); });
-	def('peek', (a) => one(peek(N0(a[0]))));
+	def('peek', (a) => {
+		const at = N0(a[0]);
+		if (a.length < 2) return one(peek(at));
+		const n = Math.min(8192, Math.max(0, flr(N0(a[1]))));
+		const r = []; for (let k = 0; k < n; k++) r.push(peek(at + k)); return r;
+	});
 	def('poke', (a) => { const at = N0(a[0]); for (let k = 1; k < a.length; k++) poke(at + k - 1, N0(a[k])); return []; });
-	def('peek2', (a) => one(unop(6, N0(a[0]))));
+	def('peek2', (a) => {
+		const at = N0(a[0]);
+		if (a.length < 2) return one(unop(6, at));
+		const n = Math.min(8192, Math.max(0, flr(N0(a[1]))));
+		const r = []; for (let k = 0; k < n; k++) r.push(unop(6, at + k * 2)); return r;
+	});
 	def('poke2', (a) => { const at = N0(a[0]), v = flr(N0(a[1])) & 0xffff; poke(at, v & 255); poke(at + 1, v >> 8); return []; });
-	def('peek4', (a) => one(unop(7, N0(a[0]))));
+	def('peek4', (a) => {
+		const at = N0(a[0]);
+		if (a.length < 2) return one(unop(7, at));
+		const n = Math.min(8192, Math.max(0, flr(N0(a[1]))));
+		const r = []; for (let k = 0; k < n; k++) r.push(unop(7, at + k * 4)); return r;
+	});
 	def('poke4', (a) => { const at = N0(a[0]), [hi, lo] = toHiLo(N0(a[1])); poke(at, lo & 255); poke(at + 1, lo >> 8); poke(at + 2, hi & 255); poke(at + 3, hi >> 8); return []; });
 	def('memcpy', (a) => { const d = flr(N0(a[0])), s = flr(N0(a[1])), n = flr(N0(a[2])); const tmp = []; for (let k = 0; k < n; k++) tmp.push(peek(s + k)); tmp.forEach((v, k) => poke(d + k, v)); return []; });
 	def('memset', (a) => { const d = flr(N0(a[0])), v = N0(a[1]), n = flr(N0(a[2])); for (let k = 0; k < n; k++) poke(d + k, v); return []; });
@@ -1088,10 +1137,14 @@ export function machine(prog, opt = {}) {
 		for (const t of st.tomb) for (const [k, v] of t.m) if (v === undefined) t.m.delete(k);
 		st.tomb.clear();
 	}
-	function frameStep(mask) {
+	function frameStep(mask, mask1 = 0) {
 		if (error || stopped) return;
 		buttons = mask & 63;
-		for (let i = 0; i < 6; i++) held[i] = buttons & (1 << i) ? held[i] + 1 : 0;
+		buttons1 = mask1 & 63;
+		for (let i = 0; i < 6; i++) {
+			held[i] = buttons & (1 << i) ? held[i] + 1 : 0;
+			held1[i] = buttons1 & (1 << i) ? held1[i] + 1 : 0;
+		}
 		if (!started) {
 			started = true;
 			guarded(() => {
@@ -1104,6 +1157,12 @@ export function machine(prog, opt = {}) {
 		const up60 = tget(G, '_update60');
 		targetFps = up60 !== undefined ? 60 : 30;
 		timeTicks = (timeTicks + 60 / targetFps) % 3932160;
+		if (pcmQueued > 0) {
+			pcmFrac += targetFps === 60 ? 91.875 : 183.75;
+			const drain = Math.floor(pcmFrac);
+			pcmFrac -= drain;
+			pcmQueued = Math.max(0, pcmQueued - drain);
+		}
 		const up = up60 ?? tget(G, '_update'), dr = tget(G, '_draw');
 		guarded(() => { if (up !== undefined) call(up, []); if (!error && !stopped && dr !== undefined) call(dr, []); });
 		frame++;
