@@ -73,7 +73,9 @@ void gb_menu_collect_cart_items()
 // Key capture state from CSQC_InputEvent
 float gb_key_mask;         // bits 0..5 (L,R,U,D,O,X) from direct arrow/Z/X keys (Player 1)
 float gb_key_p2_mask;      // bits 0..5 (L=S,R=F,U=E,D=D,O=Shift/Tab,X=Q/A) for Player 2
-bool gb_key_p2_shift, gb_key_p2_tab, gb_key_p2_q, gb_key_p2_a;
+bool gb_key_p2_shift, gb_key_p2_tab, gb_key_p2_q, gb_key_p2_a, gb_scancode_dirty;
+bool gb_draw_half;
+float gb_draw_half_odd, gb_step_ema, gb_draw_good_cnt;
 void gb_clear_p2_keys()
 {
 	gb_key_p2_mask = 0;
@@ -136,7 +138,7 @@ void gb_set_menu(bool opened)
 		gb_sync_devkit(false);
 		gb_pause_btn_pulse = 0;
 		gb_clear_p2_keys();
-		for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0;
+		if (gb_scancode_dirty) { for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0; gb_scancode_dirty = false; }
 	}
 }
 
@@ -1624,7 +1626,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 		gb_clear_p2_keys();
 		gb_key_menu = false;
 		gb_key_lr_edge = gb_key_up_edge = gb_key_down_edge = gb_key_ok_edge = gb_key_back_edge = gb_key_fav_edge = 0;
-		for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0;
+		if (gb_scancode_dirty) { for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0; gb_scancode_dirty = false; }
 	}
 	gb_sync_devkit(controls);
 
@@ -1751,6 +1753,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	{
 		if (p8_loading)
 		{
+			gb_draw_half = false; gb_draw_half_odd = 0; gb_step_ema = 0; gb_draw_good_cnt = 0;
 			p8_load_some(0.02);
 		}
 		else if (p8_gc_pending)
@@ -1761,13 +1764,15 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 		{
 			float t0 = gettime(GETTIME_HIRES);
 			float rate = p8_get_target_fps();
+			if (p8_started < 2) { gb_draw_half = false; gb_draw_half_odd = 0; gb_step_ema = 0; gb_draw_good_cnt = 0; }
 			// Throttle idle hip-preview to 10 Hz so running around with the Game Boy lowered keeps full FPS
-			if (!active && gb_raise < 0.05) rate = min(rate, 10);
+			if (!active && gb_raise < 0.05) { rate = min(rate, 10); gb_draw_half = false; }
+			float target_dt = 1 / rate;
 			gb_acc = min(gb_acc + dt, 0.1);
 			float mask = ((controls) ? gb_sample_pico_buttons() : 0);
 			float mask1 = ((controls) ? (gb_key_p2_mask & 63) : 0);
 			float ran = 0;
-			while ((p8_slicing || gb_acc >= 1 / rate) && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
+			while ((p8_slicing || gb_acc >= target_dt) && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
 			{
 				float step_mask = mask;
 				if (controls && gb_pause_btn_pulse)
@@ -1775,9 +1780,34 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 					step_mask |= 64;
 					gb_pause_btn_pulse = 0;
 				}
+				// Authentic PICO-8 combined-update fallback: when a 60Hz (or 30Hz) cart exceeds 100% CPU,
+				// alternate update-only and update+draw ticks so gameplay runs at full speed with half-rate draw.
+				bool skip_this = false;
+				bool track_pace = ((rate == 60 || rate == 30) && p8_started == 2 && !p8_slicing && !p8_co_stack);
+				if (track_pace && gb_draw_half)
+				{
+					skip_this = (gb_draw_half_odd != 0);
+					gb_draw_half_odd = !gb_draw_half_odd;
+					p8_skip_draw = skip_this;
+				}
+				float ts0 = ((track_pace) ? gettime(GETTIME_HIRES) : 0);
 				p8_step(step_mask, mask1);
+				if (track_pace && !p8_slicing && !p8_flipped)
+				{
+					float dts = gettime(GETTIME_HIRES) - ts0;
+					if (!gb_draw_half)
+					{
+						gb_step_ema = ((gb_step_ema > 0) ? (gb_step_ema * 0.8 + dts * 0.2) : dts);
+						if (gb_step_ema > target_dt * 0.93) { gb_draw_half = true; gb_draw_half_odd = 1; gb_draw_good_cnt = 0; }
+					}
+					else if (!skip_this)
+					{
+						if (dts < target_dt * 0.70) { gb_draw_good_cnt += 1; if (gb_draw_good_cnt >= 30) { gb_draw_half = false; gb_step_ema = dts; gb_draw_good_cnt = 0; } }
+						else gb_draw_good_cnt = 0;
+					}
+				}
 				ran += 1;
-				if (p8_apply_cart_request()) break;
+				if (p8_apply_cart_request()) { gb_draw_half = false; gb_draw_half_odd = 0; gb_step_ema = 0; gb_draw_good_cnt = 0; break; }
 				if (p8_pause_requested)
 				{
 					p8_pause_requested = false;
@@ -1785,7 +1815,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 					break;
 				}
 				if (p8_slicing) break;
-				gb_acc -= 1 / rate;
+				gb_acc -= target_dt;
 			}
 			if (gb_acc > 2 / rate) gb_acc = 2 / rate;
 			gb_fps_n += ran;
@@ -2050,7 +2080,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 	}
 
 	if (!raised) return false;
-	if (down && !gb_menu_open && sdl_sc >= 0) p8_scancode_held[sdl_sc] = 1;
+	if (down && !gb_menu_open && sdl_sc >= 0) { p8_scancode_held[sdl_sc] = 1; gb_scancode_dirty = true; }
 
 	if (nPrimary == K_TAB && (ctrl_held || gb_key_menu))
 	{

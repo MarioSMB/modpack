@@ -664,19 +664,33 @@ export function machine(prog, opt = {}) {
 
 	let depth = 0;
 	function call(fn, args) {
-		if (fn instanceof Builtin) return fn.fn(args);
-		if (fn instanceof Closure) {
-			if (++depth > 200) { depth = 0; throw new LuaError('stack overflow'); }
-			const P = N[fn.proto], slots = new Array(Math.max(P.x, 1));
-			for (let k = 0; k < P.num; k++) slots[k] = args[k];
-			for (let c = P.c; c >= 0; c = N[c].next) slots[N[c].num] = { v: slots[N[c].num] };
-			const fr = { slots, cl: fn, varargs: P.s === 1 ? args.slice(P.num) : [] };
-			const r = execBlock(P.a, fr);
-			depth--;
-			return r && r.ret ? r.vals : [];
+		while (true) {
+			if (fn instanceof Builtin) return fn.fn(args);
+			if (fn instanceof Closure) {
+				if (++depth > 200) { depth = 0; throw new LuaError('stack overflow'); }
+				while (true) {
+					const P = N[fn.proto], slots = new Array(Math.max(P.x, 1));
+					for (let k = 0; k < P.num; k++) slots[k] = args[k];
+					for (let c = P.c; c >= 0; c = N[c].next) slots[N[c].num] = { v: slots[N[c].num] };
+					const fr = { slots, cl: fn, varargs: P.s === 1 ? args.slice(P.num) : [] };
+					const r = execBlock(P.a, fr);
+					if (r && r.tail) {
+						fn = r.fn; args = r.args;
+						if (fn instanceof Closure) {
+							if (++steps > STEP_LIMIT) { depth--; throw new LuaError('the frame ran too long'); }
+							continue;
+						}
+						depth--;
+						break;
+					}
+					depth--;
+					return r && r.ret ? r.vals : [];
+				}
+				continue;
+			}
+			const h = meta(fn, '__call'); if (h !== undefined) { args = [fn, ...args]; fn = h; continue; }
+			throw new LuaError(`attempt to call a ${typeOf(fn)} value`);
 		}
-		const h = meta(fn, '__call'); if (h !== undefined) return call(h, [fn, ...args]);
-		throw new LuaError(`attempt to call a ${typeOf(fn)} value`);
 	}
 	function evalList(id, fr) {
 		const vals = [];
@@ -825,6 +839,12 @@ export function machine(prog, opt = {}) {
 			}
 			case OP.RETURN: {
 				const e = n.a;
+				if (e >= 0 && N[e].next < 0 && (N[e].op === OP.CALL || N[e].op === OP.METHOD)) {
+					const cn = N[e];
+					if (cn.op === OP.CALL) return { ret: true, tail: true, fn: evalE(cn.a, fr), args: evalList(cn.b, fr) };
+					const o = evalE(cn.a, fr);
+					return { ret: true, tail: true, fn: index(o, S[cn.s]), args: [o, ...evalList(cn.b, fr)] };
+				}
 				return { ret: true, vals: e >= 0 ? evalList(e, fr) : [] };
 			}
 			case OP.BREAK: return { brk: true };
@@ -1046,8 +1066,14 @@ export function machine(prog, opt = {}) {
 	const emptyIt = new Builtin('next', () => []);
 	tset(G, 'next', nextB, st);
 	def('pairs', (a) => { if (a[0] === undefined) return [emptyIt, undefined, undefined]; if (!(a[0] instanceof Table)) throw new LuaError(`bad argument to pairs (table expected, got ${typeOf(a[0])})`); return [nextB, a[0], undefined]; });
-	const ipairsIt = new Builtin('ipairs', (a) => { const i = a[1] + 1, v = index(a[0], i); return v === undefined ? [undefined] : [i, v]; });
-	def('ipairs', (a) => [ipairsIt, a[0], 0]);
+	const ipairsIt = new Builtin('ipairs', (a) => { if (!(a[0] instanceof Table)) throw new LuaError(`bad argument to ipairs (table expected, got ${typeOf(a[0])})`); const i = a[1] + 1, v = index(a[0], i); return v === undefined ? [undefined] : [i, v]; });
+	def('ipairs', (a) => {
+		const mm = a[0] instanceof Table ? meta(a[0], '__ipairs') : undefined;
+		if (mm !== undefined) return call(mm, [a[0]]);
+		if (a[0] === undefined) return [emptyIt, undefined, undefined];
+		if (!(a[0] instanceof Table)) throw new LuaError(`bad argument to ipairs (table expected, got ${typeOf(a[0])})`);
+		return [ipairsIt, a[0], 0];
+	});
 	def('type', (a) => one(typeOf(a[0])));
 	def('time', () => one(fix(timeTicks / 60)));
 	tset(G, 't', tget(G, 'time'), st);

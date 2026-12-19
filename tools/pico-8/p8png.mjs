@@ -46,7 +46,8 @@ export function p8sciiToUtf8(bytes) {
 				out += '\n';
 				lineComment = false;
 			} else if (b === 0) {
-				out += '\\0';
+				// C-string NUL terminates PICO-8 legacy/pxa source buffers outside quoted strings.
+				break;
 			} else {
 				out += p8sciiByteToStr(b);
 			}
@@ -61,7 +62,8 @@ export function p8sciiToUtf8(bytes) {
 				if (i + 1 < bytes.length && bytes[i + 1] === 10) i++;
 				out += '\n';
 			} else if (b === 0) {
-				out += '\\0';
+				// C-string NUL terminates PICO-8 legacy/pxa source buffers outside quoted strings.
+				break;
 			} else {
 				out += p8sciiByteToStr(b);
 			}
@@ -104,7 +106,9 @@ export function p8sciiToUtf8(bytes) {
 			if (i + 1 < bytes.length && bytes[i + 1] === 10) i++;
 			out += '\n';
 		} else if (b === 0) {
-			out += '\\0';
+			// Legacy :c: carts (e.g. Nanoman) store a trailing NUL terminator after Lua code;
+			// escaping it as `\0` outside a string creates invalid `end \ 0` integer division.
+			break;
 		} else if ((b === 45 && i + 1 < bytes.length && bytes[i + 1] === 45) || (b === 47 && i + 1 < bytes.length && bytes[i + 1] === 47)) {
 			out += b === 45 ? '--' : '//';
 			i++;

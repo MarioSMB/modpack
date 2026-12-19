@@ -235,6 +235,15 @@ export function lex(src) {
 		if (!sym) throw new CartError(`the character ${JSON.stringify(c)}`, line);
 		i += sym.length; toks.push({ t: sym === '!=' ? '~=' : sym, line: start });
 	}
+	// Strip a trailing `end\0` artifact produced by older .p8.png extractors that escaped a C-string NUL at EOF.
+	if (toks.length >= 3
+		&& toks[toks.length - 3].t === 'end'
+		&& toks[toks.length - 2].t === '\\'
+		&& toks[toks.length - 1].t === 'num' && toks[toks.length - 1].v === '0'
+		&& toks[toks.length - 3].line === toks[toks.length - 2].line
+		&& toks[toks.length - 2].line === toks[toks.length - 1].line) {
+		toks.length -= 2;
+	}
 	toks.push({ t: 'eof', line });
 	return toks;
 }

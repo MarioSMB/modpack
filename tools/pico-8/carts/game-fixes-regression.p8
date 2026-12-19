@@ -227,5 +227,92 @@ dq_sp[50] = 999
 local dv_sp = deli(dq_sp, 1)
 ok("deli_front_chunks", dv1 == 1 and dv2 == 2 and #dq == 258 and dq[1] == 3 and dq[31] == 33 and dq[32] == 34 and dq[95] == 97 and dq[96] == 98 and dq[258] == 260 and dv_sp == 1 and dq_sp[39] == 40 and dq_sp[40] == nil and dq_sp[50] == 999)
 
+-- 7. ipairs(nil) parity (verified against PICO-8 0.2.7; fixes Pegball & Walker)
+local icnt = 0
+for i, v in ipairs(nil) do icnt += 1 end
+local isum = 0
+for i, v in ipairs({10, 20, 30}) do isum += i * v end
+ok("ipairs_nil", icnt == 0 and isum == 140)
+
+-- 8. Proper tail call optimization (fixes PRAXIS FIGHTER X stack overflow in nu())
+local function tco_count(n, acc)
+ if n <= 0 then return acc end
+ return tco_count(n - 1, acc + 1)
+end
+local tco_a, tco_b
+function tco_a(n, acc)
+ if n <= 0 then return acc end
+ return tco_b(n - 1, acc + 2)
+end
+function tco_b(n, acc)
+ if n <= 0 then return acc end
+ return tco_a(n - 1, acc + 1)
+end
+local tco_obj = {
+ step = function(self, n, acc)
+  if n <= 0 then return acc end
+  return self:step(n - 1, acc + 1)
+ end
+}
+local function tco_multi() return 7, 8 end
+local function tco_call_multi() return tco_multi() end
+local function tco_paren_multi() return (tco_multi()) end
+local tm1 = pack(tco_call_multi())
+local tm2 = pack(tco_paren_multi())
+ok("tco_deep",
+ tco_count(2000, 0) == 2000 and
+ tco_a(1000, 0) == 1500 and
+ tco_obj:step(1000, 0) == 1000 and
+ tm1.n == 2 and tm1[1] == 7 and tm1[2] == 8 and
+ tm2.n == 1 and tm2[1] == 7)
+
+-- 9. GC hash-bucket dynamic key retention (fixes Stabby Crabby nil field after GC sweep)
+local htab = {}
+for i = 1, 30 do
+ htab["dyn_key_" .. i] = i * 3
+end
+for round = 1, 80 do
+ local junk = {}
+ for j = 1, 20 do junk["tmp_" .. round .. "_" .. j] = j end
+end
+local hok = true
+for i = 1, 30 do
+ if htab["dyn_key_" .. i] != i * 3 then hok = false end
+end
+ok("gc_hash_dyn_keys", hok)
+
+-- 10. Fast table literal constructor & palette/blit fast paths
+local ft1 = {a=1, b=2, c=nil, d="ok", e=true}
+local ft2 = {k1=1,k2=2,k3=3,k4=4,k5=5,k6=6,k7=7,k8=8,k9=9,k10=10,k11=11,k12=12,k13=13,k14=14,k15=15,k16=16}
+local ft_dup = {x=1, x=9}
+local ft_cnt = 0
+for k, v in pairs(ft1) do ft_cnt += 1 end
+ok("fast_table_ctor",
+ ft1.a == 1 and ft1.b == 2 and ft1.c == nil and ft1.d == "ok" and ft1.e == true and ft_cnt == 4 and
+ ft2.k1 == 1 and ft2.k16 == 16 and ft_dup.x == 9)
+
+-- Palette reset after poke(0x5f00, 0x20), opaque blit (palt(0,false)), 1-swap blit, clipped print
+cls(0)
+for px = 0, 7 do sset(px, 0, px) sset(px, 1, px + 8) end
+palt(0, false)
+spr(0, 10, 10)
+local op0, op1, op8 = pget(10, 10), pget(11, 10), pget(10, 11)
+palt()
+pal(1, 14)
+spr(0, 20, 10, 1, 1, true, false)
+local sw1, sw0 = pget(26, 10), pget(27, 10)
+pal(0)
+poke(0x5f00, 0x20)
+pal(0)
+local pk5f00 = peek(0x5f00)
+rectfill(30, 10, 32, 12, 9)
+line(35, 10, 35, 12, 11)
+print("a", 40, 10, 7)
+ok("pal_blit_opt",
+ op0 == 0 and op1 == 1 and op8 == 8 and
+ sw1 == 14 and sw0 == 0 and
+ pk5f00 == 0x10 and
+ pget(31, 11) == 9 and pget(35, 11) == 11 and pget(41, 10) == 7)
+
 printh("game-fixes-regression passed=" .. passed .. " failed=" .. failed)
 printh("p8d done")

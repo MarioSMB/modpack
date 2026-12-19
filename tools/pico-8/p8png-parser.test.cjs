@@ -119,5 +119,37 @@ test('game-fixes-regression.p8 compiles cleanly and passes all non-coroutine che
 	const m = mods.machine(mods.load(mods.compile(noCo).text));
 	m.frame(0);
 	assert.equal(m.error, null, `Cart error: ${m.error}`);
-	assert.ok(m.out.includes('game-fixes-regression passed=25 failed=0'), `Unexpected output:\n${m.out.join('\n')}`);
+	assert.ok(m.out.includes('game-fixes-regression passed=30 failed=0'), `Unexpected output:\n${m.out.join('\n')}`);
+});
+
+test('p8sciiToUtf8 stops at NUL outside strings and parser strips legacy EOF end\\0 artifact', async () => {
+	const mods = await loadModules();
+	// Raw code ending with NUL padding bytes (like PICO-8 .p8.png carts such as Nanoman)
+	const raw = 'local x = 1\nlocal function f()\n return x + 2\nend\x00\x00garbage()';
+	const lua = mods.p8sciiToUtf8(Uint8Array.from(raw, (c) => c.charCodeAt(0)));
+	assert.equal(lua, 'local x = 1\nlocal function f()\n return x + 2\nend');
+	assert.deepEqual(runCart(mods, lua + '\nprinth(f())').out, ['3']);
+
+	// Already-extracted legacy .p8 file containing literal `end\0` at EOF
+	const legacy = 'local function g() return 42 end\\0\n';
+	assert.deepEqual(runCart(mods, 'printh(1)\n' + legacy).out, ['1']);
+	// Exact Nanoman pattern: `function _draw() ... end\0` right at EOF
+	const nanomanLike = 'local v = 0\nfunction _init() v = 7 end\nfunction _draw() printh(v) end\\0';
+	assert.deepEqual(runCart(mods, nanomanLike).out, ['7']);
+});
+
+test('JS VM ipairs(nil) returns empty iterator and non-table throws, plus deep tail calls', async () => {
+	const mods = await loadModules();
+	const lua = [
+		'local n = 0',
+		'for k, v in ipairs(nil) do n += 1 end',
+		'local function down(k, acc) if k == 0 then return acc end return down(k - 1, acc + 1) end',
+		'printh(n .. "," .. down(2000, 0))',
+	].join('\n');
+	assert.deepEqual(runCart(mods, lua).out, ['0,2000']);
+
+	const badText = 'pico-8 cartridge // http://www.pico-8.com\nversion 42\n__lua__\nfor k, v in ipairs(123) do end\n';
+	const m = mods.machine(mods.load(mods.compile(badText).text));
+	m.frame(0);
+	assert.ok(m.error && /table expected/i.test(m.error), `Expected table error for ipairs(123), got: ${m.error}`);
 });
