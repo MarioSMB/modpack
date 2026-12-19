@@ -1,0 +1,127 @@
+pico-8 cartridge // http://www.pico-8.com
+version 42
+__lua__
+local failures=0
+local count=0
+
+local function check(name,ok)
+ count+=1
+ if not ok then failures+=1 end
+ printh("p8text "..name.." "..(ok and "ok" or "fail"))
+ poke(0x5f80+count,ok and 1 or 0)
+end
+
+local function position(x,y)
+ return peek(0x5f26)==x and peek(0x5f27)==y
+end
+
+function _init()
+ cls()
+ cursor(3,4,7)
+ local x,y=print("ab",10,20)
+ check("explicit",x==18 and y==26 and position(10,26) and peek(0x5f24)==10)
+ x,y=print("ab\0ignored")
+ check("termination",x==18 and y==26 and position(18,26))
+ x,y=print("c\nx")
+ check("margin",x==22 and y==38 and position(10,38))
+ local c
+ x,y,c=cursor(6,40,9)
+ check("cursor_results",x==10 and y==38 and c==7 and position(6,40))
+ x,y=print("abc\rx",6,40)
+ check("carriage_return",x==18 and y==46 and position(6,46))
+ x,y=print("a\^j55b\^j00",4,20)
+ check("return_maxima",x==24 and y==20 and position(4,6))
+ x,y=print("a\^hbc\ng",4,20)
+ check("local_home",x==16 and y==32 and position(8,32) and peek(0x5f24)==4)
+ x,y=print("a\^t\n\^-tb",4,20)
+ check("line_height",x==8 and y==32 and position(4,32))
+ x,y=print("\^r3\*3a",4,2)
+ check("repeat_wrap",x==12 and y==14 and position(4,14))
+ x,y=print("\^s5\tX",7,2)
+ check("tab",x==24 and y==8)
+ x,y=print("a"..chr(128).."\b\0",4,12)
+ check("wide_backspace",x==16 and y==12 and position(8,12))
+ poke(0x5f59,0x37,0xff,0)
+ local icons="a"..chr(142).."b"..chr(151).."c"
+ x,y=print(icons,20,20)
+ check("print_metrics_override",x==71 and y==23)
+ poke(0x5f36,16)
+ x,y=print(icons,20,30)
+ check("print_metrics_locked",x==48 and y==36 and peek(0x5f5a)==0xff)
+ poke(0x5f36,0)
+ poke(0x5f59,0,0,0)
+ x,y=print("x",nil,11)
+ check("optional_coordinates",x==4 and y==17 and position(0,17))
+ check("no_arguments",select("#",print())==0 and position(0,17))
+
+ cls(1)
+ x,y=print("\#2\faa",3,3)
+ check("colors",pget(2,2)==2 and pget(3,3)==10 and peek(0x5f25)==10)
+ x,y=print("\#2\^-ba",13,3,7)
+ check("padding_toggle",pget(12,2)==1 and pget(16,3)==2)
+ x,y=print("\^p.",20,3,7)
+ check("pinball",x==28 and y==15 and pget(23,11)==7 and pget(22,11)==1 and pget(23,12)==1)
+ x,y=print("\^ia",20,20,7)
+ check("inverse",pget(20,20)==1 and pget(19,19)==7 and pget(23,20)==7)
+ x,y=print("\^ua",30,3,7)
+ check("underline",pget(30,9)==7 and pget(33,9)==7 and pget(34,9)==1)
+ x,y=print("\^o2ffa",40,3,7)
+ check("outline",pget(39,2)==2 and pget(40,3)==7 and pget(41,4)==2)
+ x,y=print("a\vb.",40,20,7)
+ check("decoration",x==44 and y==26 and pget(42,18)==7 and pget(44,20)==1)
+ x,y=print("\^:0100000000000000",50,3,7)
+ check("hex_bitmap",x==58 and y==11 and pget(50,3)==7 and pget(51,3)==1)
+ x,y=print("\^."..chr(1,0,0,0,0,0,0,128),60,3,7)
+ check("binary_bitmap",x==68 and y==11 and pget(60,3)==7 and pget(67,10)==7)
+ x,y=print("a\^@42000002"..chr(0,1).."b",70,3,7)
+ check("counted_write",x==78 and y==9 and peek(0x4200)==0 and peek(0x4201)==1)
+ x,y=print("a\^!4200"..chr(1,0,255),70,3,7)
+ check("write_to_end",x==74 and y==3 and position(74,3) and
+       peek(0x4200)==1 and peek(0x4201)==0 and peek(0x4202)==255)
+
+ clip(10,10,16,16)
+ x,y=print("ab\^c2a",10,10,7)
+ check("clear_control",x==18 and y==10 and position(10,6) and
+       peek(0x6000)==0x11 and peek(0x6285)==0x22 and peek(0x5f20)==10)
+
+ cls()
+ poke(0x5600,4,7,5,1,2,3,9)
+ poke(0x5620,0xf0,0x0a)
+ poke(0x5600+8*65,255,0,0,0,0,255,255,255)
+ poke(0x5600+8*66,255,0,0,0,0,255,255,255)
+ x,y=print("\014AB",10,10,7)
+ check("custom_metrics",x==19 and y==15 and pget(11,11)==7 and pget(19,11)==7 and
+       pget(20,11)==0 and pget(11,16)==0)
+ x,y=print("\014A\015B",10,20,7)
+ check("font_switch",x==17 and y==26)
+ x,y=print("\014\tA",11,30,7)
+ check("custom_relative_tab",x==23 and y==35)
+ poke(0x5f58,129,0x36,0x32,0)
+ x,y=print("AB",10,40,7)
+ check("default_attributes",x==23 and y==43)
+ poke(0x5f58,0,0,0,0)
+ x,y=print("AB",10,50,7)
+ check("font_reset",x==18 and y==56)
+ poke(0x5600,12,9,5,0,0,0,0)
+ poke(0x5600+8*128,255)
+ x,y=print("\014"..chr(128),10,60,7)
+ check("custom_extended",x==19 and y==65 and pget(17,60)==7 and pget(18,60)==0)
+
+ cls()
+ pset(100,6,11)
+ cursor(0,120)
+ x,y=print("a")
+ check("console_scroll",x==4 and y==120 and position(0,120) and
+       pget(100,0)==11 and pget(100,127)==0)
+ pset(100,6,12)
+ poke(0x5f36,64)
+ x,y=print("a")
+ check("scroll_disable",x==4 and y==126 and position(0,126) and pget(100,6)==12)
+ poke(0x5f36,0)
+ cursor(0,127)
+ x,y=print("a",0,127)
+ check("explicit_no_scroll",x==4 and y==133 and pget(100,6)==12)
+ printh("p8text "..count.." checks, "..failures.." failed")
+ poke(0x5ffe,count)
+ poke(0x5fff,42)
+end

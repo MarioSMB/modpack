@@ -1795,6 +1795,8 @@ void player_touch(entity this, entity toucher);
 float autocvar_sv_quake_rejoin_delay = 3;
 void ObserverThink(entity this)
 {
+	if (MUTATOR_CALLHOOK(ObserverThink, this))
+		return;
 	if (this.flags & FL_JUMPRELEASED) {
 		if (PHYS_INPUT_BUTTON_JUMP(this)) {
 			this.flags &= ~FL_JUMPRELEASED;
@@ -1882,6 +1884,8 @@ void PutClientInServer(entity this)
 		PutObserverInServer(this);
 	else
 		PutPlayerInServer(this);
+
+	MUTATOR_CALLHOOK(PutClientInServer, this);
 }
 
 void PutObserverInServer(entity this)
@@ -2634,6 +2638,8 @@ void PlayerPreThink(entity this)
 		return;					// the think tics
 	}
 
+	MUTATOR_CALLHOOK(PlayerPreThink, this);
+
 	if(IS_OBSERVER(this))
 	{
 		ObserverThink(this);
@@ -2949,6 +2955,8 @@ void PlayerPostThink(entity this)
 
 	earthquake_postthink(this); // !deathmatch?
 
+	MUTATOR_CALLHOOK(PlayerPostThink, this);
+
 	if (autocvar_sv_maxidle > 0)
 	if (frametime) // WORKAROUND: only use dropclient in server frames (frametime set). Never use it in cl_movement frames (frametime zero).
 	if (IS_REAL_CLIENT(this))
@@ -3248,6 +3256,8 @@ void ClientConnect(entity this)
 	CSQCMODEL_AUTOINIT(this);
 
 	Physics_UpdateStats(this);
+
+	MUTATOR_CALLHOOK(ClientConnect, this);
 }
 
 
@@ -3322,6 +3332,8 @@ void ClientDisconnect(entity this)
 	sphere_remove(this);
 
 	cannon_clear(this);
+
+	MUTATOR_CALLHOOK(ClientDisconnect, this);
 
 	chimes_clear(this);
 
@@ -4026,6 +4038,9 @@ void SV_ParseClientCommand(entity this, string command)
 		sprint(this, strcat(cvar_changes, "\n"));
 		return;
 	}
+
+	if(MUTATOR_CALLHOOK(SV_ParseClientCommand, this, cmd_name, argc, command))
+		return;
 
 	if(cmd_name == "sentcvar")
 	{

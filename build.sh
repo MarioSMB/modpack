@@ -128,7 +128,11 @@ else
   echo "=> Version tag is: ${WATERMARK}"
 fi
 export QCCFLAGS_WATERMARK="${WATERMARK}"
-export PROGS_OUT=${PROGS_OUT:-"$(pwd)/build/${CURRENT_BRANCH}"}
+BUILD_OUT="$(pwd)/build/${CURRENT_BRANCH}"
+if [[ -z "${PROGS_OUT:-}" ]]; then
+  PROGS_OUT="$(realpath --relative-to=xonotic/qcsrc "${BUILD_OUT}")"
+fi
+export PROGS_OUT
 
 if ! TMP_MOD="$(realpath --relative-to=xonotic/qcsrc "$(pwd)")"; then
   echo "-> Error: could not calculate BUILD_MOD... aborting"
@@ -142,19 +146,103 @@ fi
 
 export BUILD_MOD="${TMP_MOD}"
 
+MAKE_ARGS=()
+# Avoid xonotic/qcsrc/Makefile:21 (tab-indented $(warning) when zip/7z/7za are absent from PATH).
+if [[ -z "${ZIP:-}" ]]; then
+  if command -v zip >/dev/null 2>&1; then
+    ZIP="zip -9mD"
+  else
+    if ! command -v 7z >/dev/null 2>&1 && [[ -x "/c/Program Files/7-Zip/7z.exe" ]]; then
+      export PATH="/c/Program Files/7-Zip:${PATH}"
+    fi
+    if command -v 7z >/dev/null 2>&1; then
+      ZIP="7z a -tzip -mx=9 -sdel"
+    elif command -v 7za >/dev/null 2>&1; then
+      ZIP="7za a -tzip -mx=9 -sdel"
+    elif command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1; then
+      PY_ZIP="$(command -v python3 || command -v python)"
+      ZIP="${PY_ZIP} -c \"import os,sys,zipfile; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED,compresslevel=9); [z.write(f) for f in sys.argv[2:]]; z.close(); [os.remove(f) for f in sys.argv[2:]]\""
+    fi
+  fi
+fi
+if [[ -n "${ZIP:-}" ]]; then
+  export ZIP
+  MAKE_ARGS+=("ZIP=${ZIP}")
+fi
+
+# On Windows Git Bash without cc on PATH, fall back to LLVM clang (or gcc) for QC preprocessing.
+if [[ -z "${CPP:-}" ]] && ! command -v cc >/dev/null 2>&1; then
+  if ! command -v clang >/dev/null 2>&1 && [[ -x "/c/Program Files/LLVM/bin/clang.exe" ]]; then
+    export PATH="/c/Program Files/LLVM/bin:${PATH}"
+  fi
+  if command -v clang >/dev/null 2>&1; then
+    MAKE_ARGS+=("CPP=clang --target=x86_64-linux-gnu -std=c23 -xc -E")
+  elif command -v gcc >/dev/null 2>&1; then
+    MAKE_ARGS+=("CPP=gcc -xc -E")
+  fi
+fi
+
 if ((CLEAN_BUILD == 1)); then
   echo "=> Cleaning old build artifacts in build/${CURRENT_BRANCH}"
-  make -C xonotic clean
-  rm -f "${PROGS_OUT}/"csprogs-*.pk3
+  make -C xonotic "${MAKE_ARGS[@]}" clean
+  rm -f "${BUILD_OUT}/"csprogs-*.pk3
 fi
 
 echo "=> Starting Compilation..."
-if ! make -C xonotic "${MAKE_TARGETS[@]}"; then
+if ! make -C xonotic "${MAKE_ARGS[@]}" "${MAKE_TARGETS[@]}"; then
   echo " -> Modpack compilation failed... aborting"
   exit 1
 else
   if ((TARGET_ALL == 1)); then
-    cp xonotic/qcsrc/csprogs-*.pk3 "${PROGS_OUT}"
+    cp xonotic/qcsrc/csprogs-*.pk3 "${BUILD_OUT}" 2>/dev/null || true
+    if [[ -d "assets/gameboy" ]]; then
+      echo "=> Packaging companion Gameboy PICO-8 pk3..."
+      GAMEBOY_PK3="${BUILD_OUT}/zzz-gameboy-pico8.pk3"
+      GAMEBOY_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/gameboy-pk3.XXXXXX")"
+      cleanup_gameboy_stage() { rm -rf "${GAMEBOY_STAGE}"; }
+      trap cleanup_gameboy_stage EXIT
+      cp -R assets/gameboy/. "${GAMEBOY_STAGE}/"
+      # Auto-extract any .p8.png cartridges dropped into assets/gameboy/data/p8/
+      # (including category subfolders) into text .p8 files inside the packaged PK3
+      # (stock DarkPlaces CSQC cannot read binary PNG bytes). Leave explicit sibling
+      # .p8 files untouched and omit raw .p8.png copies from the final PK3.
+      p8_pngs=()
+      if [[ -d "${GAMEBOY_STAGE}/data/p8" ]]; then
+        while IFS= read -r -d '' png_cart; do
+          p8_pngs+=("${png_cart}")
+        done < <(find "${GAMEBOY_STAGE}/data/p8" -type f -name '*.p8.png' -print0 | sort -z)
+      fi
+      if (( ${#p8_pngs[@]} > 0 )); then
+        if ! command -v node >/dev/null 2>&1; then
+          echo " -> Found .p8.png cartridges in assets/gameboy/data/p8/, but 'node' is not on PATH."
+          echo "    Install Node.js 20+ or convert them manually with: node tools/pico-8/pico-8.mjs extract <file.p8.png>"
+          exit 1
+        fi
+        for png_cart in "${p8_pngs[@]}"; do
+          rel_name="${png_cart#${GAMEBOY_STAGE}/data/p8/}"
+          out_p8="${png_cart%.p8.png}.p8"
+          rel_out="${rel_name%.p8.png}.p8"
+          if [[ -f "${out_p8}" ]]; then
+            echo " -> Skipping ${rel_name} (explicit ${rel_out} already present)"
+          else
+            echo " -> Auto-extracting ${rel_name} -> ${rel_out}"
+            node tools/pico-8/pico-8.mjs extract "${png_cart}" "${out_p8}"
+          fi
+          rm -f "${png_cart}"
+        done
+      fi
+      rm -f "${GAMEBOY_PK3}"
+      if command -v zip >/dev/null 2>&1; then
+        (cd "${GAMEBOY_STAGE}" && zip -9r "${GAMEBOY_PK3}" .)
+      elif command -v 7z >/dev/null 2>&1; then
+        (cd "${GAMEBOY_STAGE}" && 7z a -tzip -mx=9 "${GAMEBOY_PK3}" .)
+      elif command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1; then
+        PY="$(command -v python3 || command -v python)"
+        "$PY" -c "import os, zipfile, sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,f), os.path.relpath(os.path.join(r,f), sys.argv[2]).replace(os.sep,'/')) for r,_,fs in os.walk(sys.argv[2]) for f in fs]; z.close()" "${GAMEBOY_PK3}" "${GAMEBOY_STAGE}"
+      fi
+      cleanup_gameboy_stage
+      trap - EXIT
+    fi
   fi
   exit 0
 fi

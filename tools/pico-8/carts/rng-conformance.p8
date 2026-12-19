@@ -1,0 +1,66 @@
+pico-8 cartridge // http://www.pico-8.com
+version 42
+__lua__
+-- The PICO-8 Wiki's srand(1) example displays 7.081, 1.989, and 16.593.
+-- Exact results checked in Lexaloffle PICO-8 Education Edition 0.2.7.
+function _init()
+ srand(1)
+ assert(peek4(0x5f44)==0x06cd.517c,"seed state a")
+ assert(peek4(0x5f48)==0x88fb.0dea,"seed state b")
+ assert(rnd(20)==0x0007.14b7,"range 20 draw 1")
+ assert(peek4(0x5f44)==0xda77.14b7,"draw state a")
+ assert(peek4(0x5f48)==0x6372.22a1,"draw state b")
+ assert(rnd(20)==0x0001.fd18,"range 20 draw 2")
+ assert(rnd(20)==0x0010.97e2,"range 20 draw 3")
+
+ srand(1)
+ assert(rnd(0)==0,"zero range")
+ assert(rnd(nil)==0,"explicit nil range")
+ assert(rnd(true)==0,"boolean range")
+ assert(rnd({})==nil,"empty sequence")
+ assert(rnd()==0x0000.14b7,"zero and empty preserve state")
+ assert(rnd(1.5)==0x0001.7d18,"fractional range above one")
+ assert(rnd(0.5)==0x0000.17e2,"fractional range below one")
+ assert(rnd(0x0.0003)==0x0.0002,"three fixed-point units")
+ assert(rnd(-1)==0x90d3.941d,"negative range")
+ assert(rnd(-1.5)==0x2575.6cda,"negative fractional range")
+ assert(rnd(0x7fff.ffff)==0x23a7.6e56,"largest positive range")
+ assert(rnd(0xffff.ffff)==0x48ca.dade,"unsigned full range")
+ assert(rnd(-32768)==0x7e1d.dadf,"lowest signed limit")
+
+ srand(0x0.8001)
+ assert(rnd()==0x0.147d,"fractional seed")
+ assert(rnd(0x0.9999)==0x0.0068,"fractional remainder")
+ local entries={11,22,33,44,55,66,77}
+ assert(rnd(entries)==44,"sequence index 4")
+ assert(rnd(entries)==77,"sequence index 7")
+ assert(rnd(entries)==44,"sequence index 4 again")
+ assert(rnd(entries)==33,"sequence index 3")
+ assert(rnd(entries)==11,"sequence index 1")
+
+ srand(0)
+ assert(rnd()==0x0.8474,"zero seed fallback")
+ srand(-32768)
+ assert(rnd()==0x0.8474,"sign bit masked to zero")
+ srand(0x7fff.8001)
+ assert(rnd()==0x0.54a6,"large fractional seed")
+ srand(0xffff.8001)
+ assert(rnd()==0x0.54a6,"fractional seed sign bit masked")
+
+ srand(1)
+ assert(peek(0x5f44)==0x7c,"first byte")
+ assert(peek(0x5f4b)==0x88,"last byte")
+ memcpy(0x4300,0x5f44,8)
+ rnd()
+ srand(0)
+ memcpy(0x5f44,0x4300,8)
+ assert(rnd(20)==0x0007.14b7,"memcpy restores the stream")
+ poke4(0x5f44,0x0.0000)
+ poke4(0x5f48,0x0.0002)
+ poke(0x5f48,0x12)
+ assert(rnd(0x0.0003)==0,"byte poke drives the stream")
+ assert(peek4(0x5f44)==0x0.0012,"first carried word")
+ assert(peek4(0x5f48)==0x0.0024,"second carried word")
+
+ printh("rng golden vectors passed")
+end
