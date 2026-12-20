@@ -83,7 +83,7 @@ void delayed_weaponstart(entity this)
 
 void delayed_itemstat(entity this)
 {
-	StartItem(this, this.itemdef);
+	StartItem(this);
 }
 
 entity itemplacer_SpawnItem(entity itemdata)
