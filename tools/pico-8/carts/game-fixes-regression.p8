@@ -161,7 +161,20 @@ for i = 1, #big do
 end
 local expected_chunk_sum = 0
 for i = 1, 64 do expected_chunk_sum += ord(chunk64, i) end
-ok("big_bin_ord", #big == 4480 and ord_sum == expected_chunk_sum * 70)
+-- Zero-based unpack loops read through ord(s, i+1). Check both string representations.
+do
+ local short = "abc"
+ local i = 0
+ local same = ord(short, i+1) == 97
+ i = 16
+ same = same and ord(big, i+1) == 0 and ord(chunk64, i+1) == 0
+ i = 63
+ same = same and ord(big, i+1) == 102 and ord(chunk64, i+1) == 102
+ i = 64
+ same = same and ord(big, i+1) == 48 and ord(chunk64, i+1) == nil
+ i = 32767
+ ok("big_bin_ord", #big == 4480 and ord_sum == expected_chunk_sum * 70 and same and ord(big, i+1) == nil)
+end
 
 local sub_mid = sub(big, 65, 128)
 ok("big_bin_sub_eq", #sub_mid == 64 and sub_mid == chunk64 and rawequal(sub_mid, chunk64) and ord(big[17]) == 0 and ord(big[33]) == 1 and ord(big[49]) == 255)
