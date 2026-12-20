@@ -5,4 +5,5 @@
 #include "art.qc"
 #include "nim.qc"
 #include "sg.qc"
+#include "asteroids.qc"
 //#include "vr.qc"
