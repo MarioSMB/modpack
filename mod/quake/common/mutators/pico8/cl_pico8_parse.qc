@@ -1069,7 +1069,7 @@ entity p8p_mknode(float op)
 	e.p8_kind = 1; e.p8_op = op; e.p8_num = 0; e.p8_is = -1; e.p8_x = 0;
 	e.p8_src_line = ((p8p_tl_buf >= 0 && p8p_pos < p8p_ntoks) ? p8p_tl(p8p_pos) : 0);
 	e.p8_a = e.p8_b = e.p8_c = e.p8_d = e.p8_nx = e.p8_k = e.p8_sl = NULL;
-	e.p8_multi = 0; e.p8_vararg = 0; e.p8_ib = -1; e.p8_ic = -1; e.p8_i0 = 0; e.p8_i2 = 0;
+	e.p8_multi = 0; e.p8_vararg = 0; e.p8_ib = -1; e.p8_ic = -1; e.p8_i0 = 0; e.p8_i1 = 0; e.p8_i2 = 0;
 	bufstr_set(p8_nodes_buf, p8_nnodes, ftos(etof(e)));
 	p8_nnodes += 1;
 	return e;
@@ -2163,6 +2163,7 @@ void p8p_load_some(float budget)
 			p8_resolving = to;
 			if (p8_resolving >= p8_nnodes)
 			{
+				p8_opt_nodes(0, p8_nnodes);
 				p8_main = p8p_main_proto;
 				p8p_cleanup();
 				p8_loading = 0; p8_loaded = 1;
