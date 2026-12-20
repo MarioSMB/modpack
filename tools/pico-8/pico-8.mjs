@@ -168,6 +168,7 @@ export function machine(prog, opt = {}) {
 	let fillpMask = 0, fillpTrans = false, lineValid = false, lineX = 0, lineY = 0;
 	let fillpFlags = 0, colorFlags = 0, rpal;
 	const defaultRpal = [0, 1, 18, 19, 36, 21, 214, 103, 72, 73, 154, 59, 220, 93, 142, 239];
+	let mapPage = 0x20, mapWidth = 128;
 	let gfxPage = 0x00, scrPage = 0x60, printAttr = 0, btnpDelay = 15, btnpInterval = 4;
 	let stopped = false, targetFps = 30, timeTicks = 2;
 	let musicPat = -1, chSfx = [-1, -1, -1, -1];
@@ -344,14 +345,33 @@ export function machine(prog, opt = {}) {
 		}
 	}
 	function spr(n, x, y, w = 1, h = 1, fx, fy) { n = flr(n); if (n < 0 || n > 255) return; blit((n % 16) * 8, flr(n / 16) * 8, w * 8, h * 8, x, y, w * 8, h * 8, fx, fy); }
+	// 0x5f56 / 0x5f57 move the map (for example into upper RAM at 0x8000 for a 256-wide "big map").
+	// Same addressing as p8_map_address() in cl_pico8.qc; 0x20 / 128 is the standard map.
+	function mapAddress(x, y) {
+		const width = mapWidth || 256, base = (mapPage < 0x20 ? mapPage + 0x20 : mapPage) * 256;
+		const height = flr(((base >= 0x8000 ? 0x10000 : 0x4000) - base) / width);
+		return x < 0 || y < 0 || x >= width || y >= height ? -1 : base + y * width + x;
+	}
 	function mget(x, y) {
-		x = flr(x); y = flr(y); if (x < 0 || y < 0 || x >= 128 || y >= 64) return 0;
+		x = flr(x); y = flr(y);
+		if (mapPage !== 0x20 || mapWidth !== 128) {
+			const addr = mapAddress(x, y);
+			if (addr < 0) return 0;
+			return addr >= 0x3000 && addr < 0x4000 ? peek(addr - 0x2000) : peek(addr);
+		}
+		if (x < 0 || y < 0 || x >= 128 || y >= 64) return 0;
 		if (y < 32) return map[y * 128 + x];
 		const i = (y - 32) * 128 + x, px = (i % 64) * 2, py = 64 + flr(i / 64);
 		return gfx[py * 128 + px] + 16 * gfx[py * 128 + px + 1];
 	}
 	function mset(x, y, v) {
-		x = flr(x); y = flr(y); v = flr(v) & 255; if (x < 0 || y < 0 || x >= 128 || y >= 64) return;
+		x = flr(x); y = flr(y); v = flr(v) & 255;
+		if (mapPage !== 0x20 || mapWidth !== 128) {
+			const addr = mapAddress(x, y);
+			if (addr >= 0) poke(addr >= 0x3000 && addr < 0x4000 ? addr - 0x2000 : addr, v);
+			return;
+		}
+		if (x < 0 || y < 0 || x >= 128 || y >= 64) return;
 		if (y < 32) { map[y * 128 + x] = v; return; }
 		const i = (y - 32) * 128 + x, px = (i % 64) * 2, py = 64 + flr(i / 64);
 		gfx[py * 128 + px] = v & 15; gfx[py * 128 + px + 1] = v >> 4;
@@ -595,7 +615,7 @@ export function machine(prog, opt = {}) {
 	function peek(a) {
 		a = flr(a) & 0xffff;
 		if (a < 0x2000) return gfx[flr(a / 64) * 128 + (a % 64) * 2] + 16 * gfx[flr(a / 64) * 128 + (a % 64) * 2 + 1];
-		if (a < 0x3000) { const i = a - 0x2000; return i < 4096 ? map[i] : mget(i % 128, flr(i / 128)); }
+		if (a < 0x3000) { const i = a - 0x2000; return i < 4096 ? map[i] : peek(i - 4096 + 0x1000); }
 		if (a < 0x3100) return gff[a - 0x3000];
 		if (a < 0x3200) return musicRam[a - 0x3100];
 		if (a < 0x4300) return sfxRam[a - 0x3200];
@@ -619,6 +639,8 @@ export function machine(prog, opt = {}) {
 		if (a >= RNG_BASE && a < RNG_BASE + RNG_BYTES) return rngRam.getUint8(a - RNG_BASE);
 		if (a === 0x5f54) return gfxPage;
 		if (a === 0x5f55) return scrPage;
+		if (a === 0x5f56) return mapPage;
+		if (a === 0x5f57) return mapWidth;
 		if (a === 0x5f58) return printAttr;
 		if (a === 0x5f5c) return btnpDelay;
 		if (a === 0x5f5d) return btnpInterval;
@@ -654,6 +676,8 @@ export function machine(prog, opt = {}) {
 		else if (a >= RNG_BASE && a < RNG_BASE + RNG_BYTES) rngRam.setUint8(a - RNG_BASE, v);
 		else if (a === 0x5f54) gfxPage = v;
 		else if (a === 0x5f55) scrPage = v;
+		else if (a === 0x5f56) mapPage = (v >= 0x10 && v <= 0x3f) || v >= 0x80 ? v : 0x20;
+		else if (a === 0x5f57) mapWidth = v;
 		else if (a === 0x5f58) printAttr = v;
 		else if (a === 0x5f5c) btnpDelay = v;
 		else if (a === 0x5f5d) btnpInterval = v;
@@ -664,19 +688,33 @@ export function machine(prog, opt = {}) {
 
 	let depth = 0;
 	function call(fn, args) {
-		if (fn instanceof Builtin) return fn.fn(args);
-		if (fn instanceof Closure) {
-			if (++depth > 200) { depth = 0; throw new LuaError('stack overflow'); }
-			const P = N[fn.proto], slots = new Array(Math.max(P.x, 1));
-			for (let k = 0; k < P.num; k++) slots[k] = args[k];
-			for (let c = P.c; c >= 0; c = N[c].next) slots[N[c].num] = { v: slots[N[c].num] };
-			const fr = { slots, cl: fn, varargs: P.s === 1 ? args.slice(P.num) : [] };
-			const r = execBlock(P.a, fr);
-			depth--;
-			return r && r.ret ? r.vals : [];
+		while (true) {
+			if (fn instanceof Builtin) return fn.fn(args);
+			if (fn instanceof Closure) {
+				if (++depth > 200) { depth = 0; throw new LuaError('stack overflow'); }
+				while (true) {
+					const P = N[fn.proto], slots = new Array(Math.max(P.x, 1));
+					for (let k = 0; k < P.num; k++) slots[k] = args[k];
+					for (let c = P.c; c >= 0; c = N[c].next) slots[N[c].num] = { v: slots[N[c].num] };
+					const fr = { slots, cl: fn, varargs: P.s === 1 ? args.slice(P.num) : [] };
+					const r = execBlock(P.a, fr);
+					if (r && r.tail) {
+						fn = r.fn; args = r.args;
+						if (fn instanceof Closure) {
+							if (++steps > STEP_LIMIT) { depth--; throw new LuaError('the frame ran too long'); }
+							continue;
+						}
+						depth--;
+						break;
+					}
+					depth--;
+					return r && r.ret ? r.vals : [];
+				}
+				continue;
+			}
+			const h = meta(fn, '__call'); if (h !== undefined) { args = [fn, ...args]; fn = h; continue; }
+			throw new LuaError(`attempt to call a ${typeOf(fn)} value`);
 		}
-		const h = meta(fn, '__call'); if (h !== undefined) return call(h, [fn, ...args]);
-		throw new LuaError(`attempt to call a ${typeOf(fn)} value`);
 	}
 	function evalList(id, fr) {
 		const vals = [];
@@ -825,6 +863,12 @@ export function machine(prog, opt = {}) {
 			}
 			case OP.RETURN: {
 				const e = n.a;
+				if (e >= 0 && N[e].next < 0 && (N[e].op === OP.CALL || N[e].op === OP.METHOD)) {
+					const cn = N[e];
+					if (cn.op === OP.CALL) return { ret: true, tail: true, fn: evalE(cn.a, fr), args: evalList(cn.b, fr) };
+					const o = evalE(cn.a, fr);
+					return { ret: true, tail: true, fn: index(o, S[cn.s]), args: [o, ...evalList(cn.b, fr)] };
+				}
 				return { ret: true, vals: e >= 0 ? evalList(e, fr) : [] };
 			}
 			case OP.BREAK: return { brk: true };
@@ -1046,14 +1090,23 @@ export function machine(prog, opt = {}) {
 	const emptyIt = new Builtin('next', () => []);
 	tset(G, 'next', nextB, st);
 	def('pairs', (a) => { if (a[0] === undefined) return [emptyIt, undefined, undefined]; if (!(a[0] instanceof Table)) throw new LuaError(`bad argument to pairs (table expected, got ${typeOf(a[0])})`); return [nextB, a[0], undefined]; });
-	const ipairsIt = new Builtin('ipairs', (a) => { const i = a[1] + 1, v = index(a[0], i); return v === undefined ? [undefined] : [i, v]; });
-	def('ipairs', (a) => [ipairsIt, a[0], 0]);
+	const ipairsIt = new Builtin('ipairs', (a) => { if (!(a[0] instanceof Table)) throw new LuaError(`bad argument to ipairs (table expected, got ${typeOf(a[0])})`); const i = a[1] + 1, v = index(a[0], i); return v === undefined ? [undefined] : [i, v]; });
+	def('ipairs', (a) => {
+		const mm = a[0] instanceof Table ? meta(a[0], '__ipairs') : undefined;
+		if (mm !== undefined) return call(mm, [a[0]]);
+		if (a[0] === undefined) return [emptyIt, undefined, undefined];
+		if (!(a[0] instanceof Table)) throw new LuaError(`bad argument to ipairs (table expected, got ${typeOf(a[0])})`);
+		return [ipairsIt, a[0], 0];
+	});
 	def('type', (a) => one(typeOf(a[0])));
 	def('time', () => one(fix(timeTicks / 60)));
 	tset(G, 't', tget(G, 'time'), st);
 	def('stat', (a) => {
 		const s = flr(N0(a[0]));
 		if (s === 4 || s === 6) return one('');
+		// Flags are booleans, as in cl_pico8.qc: 0 would be truthy in Lua and spin `while stat(30) do`.
+		if (s === 28 || s === 30 || s === 120 || s === 121) return one(false); // key held, key waiting, serial/GPIO data
+		if (s === 31) return one(''); // no typed key
 		if (s === 7 || s === 8) return one(targetFps);
 		if (s >= 46 && s <= 49) return one(chSfx[s - 46]);
 		if (s === 54) return one(musicPat);
@@ -1083,6 +1136,10 @@ export function machine(prog, opt = {}) {
 		return [];
 	});
 	def('flip', () => []);
+	// Undocumented PICO-8 call. Like cl_pico8.qc (B_SET_FPS), it only changes the rate until the next
+	// frame picks 30 or 60 again from whether _update60 exists.
+	def('_set_fps', (a) => { const fps = flr(N0(a[0])); if (fps >= 60) targetFps = 60; else if (fps > 0) targetFps = 30; return []; });
+	for (const name of ['holdframe', 'set_draw_slice', '_mark_cpu']) def(name, () => []); // no-ops, as in cl_pico8.qc
 	def('menuitem', () => []);
 	def('extcmd', () => []);
 	def('cstore', () => []);
@@ -1096,7 +1153,7 @@ export function machine(prog, opt = {}) {
 	def('rawequal', (a) => one(a[0] === a[1]));
 	def('rawlen', (a) => one(a[0] instanceof Table ? a[0].len : tostr(a[0]).length));
 	def('select', (a) => { if (a[0] === '#') return one(a.length - 1); const i = flr(N0(a[0])); return a.slice(i < 0 ? a.length + i : i); });
-	def('unpack', (a) => { const t = a[0], i = flr(N0(A(a, 1, 1))), j = a[2] === undefined ? t.len : flr(N0(a[2])); const r = []; for (let k = i; k <= j; k++) r.push(tget(t, k)); return r; });
+	def('unpack', (a) => { if (!(a[0] instanceof Table)) throw new LuaError('bad argument to unpack'); /* same text as cl_pico8.qc */ const t = a[0], i = flr(N0(A(a, 1, 1))), j = a[2] === undefined ? t.len : flr(N0(a[2])); const r = []; for (let k = i; k <= j; k++) r.push(tget(t, k)); return r; });
 	def('pack', (a) => { const t = new Table(); a.forEach((v, k) => tset(t, k + 1, v, st)); tset(t, 'n', a.length, st); return one(t); });
 	def('assert', (a) => { if (!truthy(a[0])) throw new LuaError(a[1] === undefined ? 'assertion failed!' : tostr(a[1])); return a; });
 	def('error', (a) => { throw new LuaError(tostr(a[0])); });

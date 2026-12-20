@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PICO-8 Cart Converter</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+	<div class="brand">
+		<img src="icon.svg" alt="" class="logo" width="36" height="36">
+		<div>
+			<h1>PICO-8 Cart Converter</h1>
+			<p class="tagline"><code>.p8.png</code> image carts → <code>.p8</code> text carts for the SMB Game Boy</p>
+		</div>
+	</div>
+	<div class="topbar-actions">
+		<button class="ghost" id="helpBtn" title="How this works">Help</button>
+		<button class="ghost" id="quitBtn" title="Stop the converter">Quit</button>
+	</div>
+</header>
+
+<main class="layout">
+	<section class="workspace">
+		<div class="dropzone" id="dropzone" tabindex="0">
+			<div class="drop-art" aria-hidden="true">
+				<span class="cart c1"></span><span class="cart c2"></span><span class="cart c3"></span>
+			</div>
+			<div class="drop-text">
+				<strong>Drop cartridges or folders here</strong>
+				<span><code>.p8.png</code> carts from the PICO-8 BBS, or <code>.p8</code> carts to check and install</span>
+			</div>
+			<div class="drop-buttons">
+				<button class="primary" id="pickFilesBtn">Choose files…</button>
+				<button id="pickDirBtn">Choose a folder…</button>
+			</div>
+			<input type="file" id="fileInput" multiple accept=".png,.p8" hidden>
+			<input type="file" id="dirInput" webkitdirectory multiple hidden>
+		</div>
+
+		<div class="listbar" id="listbar" hidden>
+			<div class="counts" id="counts"></div>
+			<div class="listbar-actions">
+				<label class="check small"><input type="checkbox" id="selectAll" checked> Select all</label>
+				<button class="ghost small" id="clearSavedBtn">Clear saved</button>
+				<button class="ghost small" id="clearAllBtn">Clear all</button>
+			</div>
+		</div>
+
+		<div class="cards" id="cards"></div>
+
+		<div class="empty" id="empty">
+			<p>No cartridges yet. Each cart you add is converted right away, checked with the Game Boy's compiler,
+			and can be test-run here before you save it.</p>
+		</div>
+	</section>
+
+	<aside class="sidebar">
+		<div class="panel">
+			<h2>Save to</h2>
+			<div class="presets" id="presets"></div>
+			<label class="field">
+				<span>Folder</span>
+				<div class="row">
+					<input type="text" id="destInput" spellcheck="false" placeholder="Full path to a data/p8 folder">
+					<button id="browseBtn" title="Choose a folder">Browse…</button>
+				</div>
+			</label>
+			<label class="field">
+				<span>Category <em>(optional sub-folder, shown as a menu category)</em></span>
+				<input type="text" id="categoryInput" list="categoryList" spellcheck="false" placeholder="e.g. platformers or action/shmups">
+				<datalist id="categoryList"></datalist>
+			</label>
+			<label class="field">
+				<span>If a cart with the same name exists</span>
+				<select id="policySelect">
+					<option value="skip">Skip it (keep the existing file)</option>
+					<option value="rename">Save as a new name (name_2.p8)</option>
+					<option value="overwrite">Replace the existing file</option>
+				</select>
+			</label>
+			<label class="check"><input type="checkbox" id="foldersAsCats"> Use dropped folder names as categories</label>
+		</div>
+
+		<div class="panel library" id="libraryPanel">
+			<div class="panel-head">
+				<h2>In this folder</h2>
+				<div class="row tight">
+					<button class="ghost small" id="refreshLibBtn" title="Refresh">↻</button>
+					<button class="ghost small" id="openFolderBtn">Open folder</button>
+				</div>
+			</div>
+			<div id="libSummary" class="lib-summary">—</div>
+			<ul id="libList" class="lib-list"></ul>
+		</div>
+
+		<div class="savebar">
+			<button class="primary big" id="saveBtn" disabled>Save carts</button>
+			<p class="savehint" id="saveHint">Add some carts to get started.</p>
+		</div>
+	</aside>
+</main>
+
+<dialog id="previewDlg" class="dlg">
+	<div class="dlg-head">
+		<div>
+			<h2 id="previewTitle">Test run</h2>
+			<p class="muted" id="previewSub">Runs in the converter's reference PICO-8 interpreter — the same rules as the Game Boy.</p>
+		</div>
+		<button class="ghost" data-close>✕</button>
+	</div>
+	<div class="preview-body">
+		<div class="screen-wrap">
+			<canvas id="screen" width="128" height="128"></canvas>
+			<div class="screen-overlay" id="screenOverlay">Running…</div>
+		</div>
+		<div class="preview-side">
+			<div class="row">
+				<button id="playBtn" class="primary">Pause</button>
+				<button id="rerunBtn">Run again</button>
+			</div>
+			<label class="field">
+				<span>Length</span>
+				<select id="framesSelect">
+					<option value="90">3 seconds</option>
+					<option value="150" selected>5 seconds</option>
+					<option value="300">10 seconds</option>
+					<option value="600">20 seconds</option>
+				</select>
+			</label>
+			<label class="check"><input type="checkbox" id="tapButtons" checked> Tap 🅾️/❎ now and then (gets past title screens)</label>
+			<input type="range" id="scrub" min="0" max="0" value="0" aria-label="Frame">
+			<div class="muted small" id="frameInfo"></div>
+			<div class="log-head">Console output (<code>printh</code> / errors)</div>
+			<pre class="log" id="previewLog"></pre>
+		</div>
+	</div>
+</dialog>
+
+<dialog id="codeDlg" class="dlg wide">
+	<div class="dlg-head">
+		<div>
+			<h2 id="codeTitle">Code</h2>
+			<p class="muted" id="codeSub"></p>
+		</div>
+		<div class="row tight">
+			<button id="copyCodeBtn">Copy</button>
+			<button class="ghost" data-close>✕</button>
+		</div>
+	</div>
+	<pre class="code" id="codeView"></pre>
+</dialog>
+
+<dialog id="helpDlg" class="dlg">
+	<div class="dlg-head">
+		<h2>How this works</h2>
+		<button class="ghost" data-close>✕</button>
+	</div>
+	<div class="help">
+		<p>The Game Boy weapon only reads plain-text <code>.p8</code> cartridges, because stock DarkPlaces cannot decode PNG bytes from QuakeC.
+		Most games on the PICO-8 BBS are shared as <code>.p8.png</code> images with the cartridge hidden in the pixels. This tool pulls the cart
+		out of the image using the same extractor as <code>node tools/pico-8/pico-8.mjs extract</code> and <code>./build.sh -a</code>, so the result is identical.</p>
+		<ol>
+			<li><strong>Add carts.</strong> Drop <code>.p8.png</code> files (or whole folders) onto the window. Each one is converted and checked with the Game Boy's compiler.</li>
+			<li><strong>Check them.</strong> <em>Test run</em> plays the first seconds of the cart in the reference interpreter. <em>Code</em> shows the extracted Lua.</li>
+			<li><strong>Pick where to save.</strong>
+				<ul>
+					<li><em>Xonotic user folder</em> — <code>data/p8</code> in your Xonotic user directory. Playable straight away, no rebuild.</li>
+					<li><em>Mod source</em> — <code>assets/gameboy/data/p8</code> in this repo, packed into <code>zzz-gameboy-pico8.pk3</code> by the next <code>./build.sh -a</code>.</li>
+				</ul>
+			</li>
+			<li><strong>Categories</strong> are sub-folders. The Game Boy menu turns each one into a category (up to 5 levels deep).</li>
+			<li><strong>Play.</strong> Raise the Game Boy and open the cartridge menu (<kbd>Alt-Fire</kbd>, or <kbd>Ctrl</kbd>+<kbd>Tab</kbd>), or type <code>cl_cmd p8_load name</code> in the console.</li>
+		</ol>
+		<p><strong>Multi-cart games</strong> load their other carts by name, so convert every cart of the set and save them into the same folder without renaming them.
+		Carts that use <code>#include</code> need the included files copied next to them.</p>
+		<p class="muted">Shortcuts: <kbd>Ctrl</kbd>+<kbd>O</kbd> add files · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Esc</kbd> close a dialog.</p>
+	</div>
+</dialog>
+
+<div class="toasts" id="toasts"></div>
+<div class="dragveil" id="dragveil"><div>Drop to convert</div></div>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>

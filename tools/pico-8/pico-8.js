@@ -235,6 +235,15 @@ export function lex(src) {
 		if (!sym) throw new CartError(`the character ${JSON.stringify(c)}`, line);
 		i += sym.length; toks.push({ t: sym === '!=' ? '~=' : sym, line: start });
 	}
+	// Strip a trailing `end\0` artifact produced by older .p8.png extractors that escaped a C-string NUL at EOF.
+	if (toks.length >= 3
+		&& toks[toks.length - 3].t === 'end'
+		&& toks[toks.length - 2].t === '\\'
+		&& toks[toks.length - 1].t === 'num' && toks[toks.length - 1].v === '0'
+		&& toks[toks.length - 3].line === toks[toks.length - 2].line
+		&& toks[toks.length - 2].line === toks[toks.length - 1].line) {
+		toks.length -= 2;
+	}
 	toks.push({ t: 'eof', line });
 	return toks;
 }
@@ -381,7 +390,14 @@ export function parse(src) {
 				if (toks[p].t in COMPOUND) {
 					const op = COMPOUND[next().t]; const val = expr();
 					if (e.k !== 'name' && e.k !== 'index') throw new CartError('cannot assign to this', line);
-					return { k: 'opset', target: e, op, val, line };
+					const set = { k: 'opset', target: e, op, val, line };
+					// PICO-8 accepts trailing expressions after a compound assignment, as in
+					// `if (btnp(0)) x-=1, sfx(2)`: like `x = x-1, sfx(2)`, the extras run and their values
+					// are dropped. Calls are kept as statements; other extras have no side effects.
+					if (!check(',')) return set;
+					const body = [set];
+					while (accept(',')) { const x = expr(); if (x.k === 'call' || x.k === 'method') body.push({ k: 'call', call: x, line }); }
+					return { k: 'do', body, line };
 				}
 				if (e.k !== 'call' && e.k !== 'method') throw new CartError(`a statement expected near ${t.t === 'name' ? t.v : t.t}`, line);
 				return { k: 'call', call: e, line };

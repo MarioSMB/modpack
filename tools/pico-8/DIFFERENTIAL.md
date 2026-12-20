@@ -70,6 +70,22 @@ The reproduction used the Education bundle with SHA-256 `e657e14c1cda226bf1c9875
 
 The official command-line interface and cartridge logging are documented in the [PICO-8 manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html).
 
+## Run the local Poom regression tests
+
+Set the following paths in PowerShell. The build directory needs the three DAT files and `zzz-gameboy-pico8.pk3`. The Xonotic base directory needs the `dance` map.
+
+```powershell
+$env:POOM_ARCHIVE = "$HOME/Downloads/lexaloffle-archive"
+$env:P8_BUILD = "C:/path/to/gameboy-build"
+$env:P8_DARKPLACES = "C:/path/to/darkplaces-sdl.exe"
+$env:P8_BASEDIR = "C:/path/to/xonotic"
+node --test tools/pico-8/poom-replay.test.mjs
+```
+
+The tests skip unless `POOM_ARCHIVE` is set. Once enabled they require the exact local files `carts/poom_0-9.p8.png`, `multicart_deps/poom_1.p8.png` and `multicart_deps/poom_e1.p8.png`. The runner verifies each file's SHA-256 digest, extracts temporary copies and removes the profiles on test exit. Keep the archive outside the repository. No downloads are required. Allow about two minutes for both runs. Set `P8_STARTUP_SECONDS` above 25 if the client needs longer to load the map.
+
+The first replay walks, turns and fires in the unmodified Hangar level. The second forces the game-over condition after four seconds of cartridge time in the temporary level copy. It selects retry and exercises the lookup of the versioned title cart. Both compare frame counts, framebuffer checksums and all 128 rows of the displayed image against digests from the Game Boy build at `e17f5015`. The checks detect changes from that build. Frame timings are diagnostic and depend on the host.
+
 ## Replay a cart near the token limit
 
 Pass `--canvas --education PATH_TO_PICO8_EDU_JS` to `differential.mjs` with `--patched`, `--assets`, `--basedir`, `--darkplaces` and a fresh `--out` directory to compare the original games directly. Optionally supply `--celeste` and `--terra` with local copies of those carts. This mode runs the original cartridge code in both players, drives player-zero input through the host and compares the full Education RGB image to the Game Boy LCD. The report records the RGB hash, number of different pixels and first difference per checkpoint. For example, `--case smb-play` tests World 1-1 at frame 285, and `--case terra-play` compares Terra update 280 after its three startup flips. The adapter checks the official 0.2.7 bundle hash before setting the initial RNG state to 1.

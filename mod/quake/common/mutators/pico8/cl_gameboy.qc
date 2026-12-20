@@ -73,7 +73,9 @@ void gb_menu_collect_cart_items()
 // Key capture state from CSQC_InputEvent
 float gb_key_mask;         // bits 0..5 (L,R,U,D,O,X) from direct arrow/Z/X keys (Player 1)
 float gb_key_p2_mask;      // bits 0..5 (L=S,R=F,U=E,D=D,O=Shift/Tab,X=Q/A) for Player 2
-bool gb_key_p2_shift, gb_key_p2_tab, gb_key_p2_q, gb_key_p2_a;
+bool gb_key_p2_shift, gb_key_p2_tab, gb_key_p2_q, gb_key_p2_a, gb_scancode_dirty;
+bool gb_draw_half, gb_frame_skip_draw;
+float gb_draw_half_odd, gb_step_ema, gb_draw_good_cnt, gb_frame_work_secs;
 void gb_clear_p2_keys()
 {
 	gb_key_p2_mask = 0;
@@ -136,7 +138,7 @@ void gb_set_menu(bool opened)
 		gb_sync_devkit(false);
 		gb_pause_btn_pulse = 0;
 		gb_clear_p2_keys();
-		for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0;
+		if (gb_scancode_dirty) { for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0; gb_scancode_dirty = false; }
 	}
 }
 
@@ -729,7 +731,7 @@ void gb_scan_carts()
 		if (!gb_buf_has_ci(gb_warned_buf, stem))
 		{
 			bufstr_add(gb_warned_buf, stem, true);
-			LOG_INFOF("p8: skipped unextracted '%s.p8.png' (stock DarkPlaces cannot read binary PNGs; run 'node tools/pico-8/pico-8.mjs extract %s.p8.png' or rebuild with build.sh -a)", stem, stem);
+			LOG_INFOF("p8: skipped unextracted '%s.p8.png' (stock DarkPlaces cannot read binary PNGs; convert it with the PICO-8 Cart Converter app, tools/pico-8/p8-converter.cmd or p8-converter.sh, or run 'node tools/pico-8/pico-8.mjs extract %s.p8.png', or rebuild with build.sh -a)", stem, stem);
 		}
 	}
 	buf_del(raw_pngs);
@@ -740,6 +742,18 @@ void gb_scan_carts()
 	gb_rebuild_categories();
 	if (gb_menu_cat_idx >= 0)
 		gb_sync_open_cat_by_key(prev_cat_key);
+}
+
+bool gb_is_digits(string s)
+{
+	float n = strlen(s);
+	if (n <= 0 || n > 6) return false;
+	for (float i = 0; i < n; ++i)
+	{
+		float c = str2chr(s, i);
+		if (c < 48 || c > 57) return false;
+	}
+	return true;
 }
 
 string gb_find_cart(string filename)
@@ -777,17 +791,38 @@ string gb_find_cart(string filename)
 			}
 		}
 		// 3. Fallback: unique basename match across all folders.
-		string match = "";
+		// 4. BBS downloads keep a version suffix ("poom_0-9.p8.png") that the
+		//    cart's own load("#poom_0") leaves out. Take the newest version,
+		//    preferring the active cart's folder.
+		string match = "", vmatch = "";
+		float vbest = -1, flen = strlen(filename);
 		for (float i = 0; i < gb_cart_count; ++i)
 		{
 			string entry = bufstr_get(gb_carts_buf, i);
-			if (strcasecmp(gb_path_base(entry), filename) == 0)
+			string base = gb_path_base(entry);
+			if (strcasecmp(base, filename) == 0)
 			{
 				if (match != "") return "";
 				match = entry;
 			}
+			else if (strlen(base) > flen + 1 && str2chr(base, flen) == 45 && strcasecmp(substring(base, 0, flen), filename) == 0)
+			{
+				string vs = substring(base, flen + 1, -1);
+				if (gb_is_digits(vs))
+				{
+					float rank = stof(vs) + ((p8_cart != "" && gb_path_dir(entry) == cur_dir) ? 1000000 : 0);
+					if (rank > vbest) { vbest = rank; vmatch = entry; }
+				}
+			}
 		}
-		return match;
+		if (match != "") return match;
+		if (vmatch != "") return vmatch;
+		// A versioned request ("poom_0-9") can still find a cart saved without it.
+		float dash = flen - 1;
+		while (dash > 0 && str2chr(filename, dash) != 45) --dash;
+		if (dash > 0 && gb_is_digits(substring(filename, dash + 1, -1)))
+			return gb_find_cart(substring(filename, 0, dash));
+		return "";
 	}
 	return "";
 }
@@ -1624,7 +1659,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 		gb_clear_p2_keys();
 		gb_key_menu = false;
 		gb_key_lr_edge = gb_key_up_edge = gb_key_down_edge = gb_key_ok_edge = gb_key_back_edge = gb_key_fav_edge = 0;
-		for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0;
+		if (gb_scancode_dirty) { for (float sc_i = 0; sc_i < 256; ++sc_i) p8_scancode_held[sc_i] = 0; gb_scancode_dirty = false; }
 	}
 	gb_sync_devkit(controls);
 
@@ -1751,6 +1786,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 	{
 		if (p8_loading)
 		{
+			gb_draw_half = false; gb_draw_half_odd = 0; gb_step_ema = 0; gb_draw_good_cnt = 0; gb_frame_work_secs = 0; gb_frame_skip_draw = false;
 			p8_load_some(0.02);
 		}
 		else if (p8_gc_pending)
@@ -1761,13 +1797,15 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 		{
 			float t0 = gettime(GETTIME_HIRES);
 			float rate = p8_get_target_fps();
+			if (p8_started < 2) { gb_draw_half = false; gb_draw_half_odd = 0; gb_step_ema = 0; gb_draw_good_cnt = 0; gb_frame_work_secs = 0; gb_frame_skip_draw = false; }
 			// Throttle idle hip-preview to 10 Hz so running around with the Game Boy lowered keeps full FPS
-			if (!active && gb_raise < 0.05) rate = min(rate, 10);
+			if (!active && gb_raise < 0.05) { rate = min(rate, 10); gb_draw_half = false; }
+			float target_dt = 1 / rate;
 			gb_acc = min(gb_acc + dt, 0.1);
 			float mask = ((controls) ? gb_sample_pico_buttons() : 0);
 			float mask1 = ((controls) ? (gb_key_p2_mask & 63) : 0);
-			float ran = 0;
-			while ((p8_slicing || gb_acc >= 1 / rate) && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
+			float ran = 0, frames_done = 0;
+			while ((p8_slicing || gb_acc >= target_dt) && (ran == 0 || gettime(GETTIME_HIRES) - t0 < 0.012))
 			{
 				float step_mask = mask;
 				if (controls && gb_pause_btn_pulse)
@@ -1775,25 +1813,62 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, DrawWorld)
 					step_mask |= 64;
 					gb_pause_btn_pulse = 0;
 				}
+				// Authentic PICO-8 combined-update fallback: when a 60Hz (or 30Hz) cart exceeds 100% CPU,
+				// alternate update-only and update+draw ticks so gameplay runs at full speed with half-rate draw.
+				bool pace_ok = ((rate == 60 || rate == 30) && p8_started == 2);
+				if (pace_ok && !p8_slicing && !p8_co_stack)
+				{
+					gb_frame_work_secs = 0;
+					gb_frame_skip_draw = false;
+					if (gb_draw_half)
+					{
+						gb_frame_skip_draw = (gb_draw_half_odd != 0);
+						gb_draw_half_odd = !gb_draw_half_odd;
+						p8_skip_draw = gb_frame_skip_draw;
+					}
+				}
+				float ts0 = ((pace_ok) ? gettime(GETTIME_HIRES) : 0);
 				p8_step(step_mask, mask1);
+				if (pace_ok) gb_frame_work_secs += gettime(GETTIME_HIRES) - ts0;
 				ran += 1;
-				if (p8_apply_cart_request()) break;
+				if (!p8_slicing)
+				{
+					frames_done += 1;
+					if (pace_ok && !p8_flipped)
+					{
+						float dts = gb_frame_work_secs;
+						if (!gb_draw_half)
+						{
+							gb_step_ema = ((gb_step_ema > 0) ? (gb_step_ema * 0.8 + dts * 0.2) : dts);
+							if (gb_step_ema > target_dt * 0.93) { gb_draw_half = true; gb_draw_half_odd = 1; gb_draw_good_cnt = 0; }
+						}
+						else if (!gb_frame_skip_draw)
+						{
+							if (dts < target_dt * 0.70) { gb_draw_good_cnt += 1; if (gb_draw_good_cnt >= 30) { gb_draw_half = false; gb_step_ema = dts; gb_draw_good_cnt = 0; } }
+							else gb_draw_good_cnt = 0;
+						}
+					}
+					gb_frame_work_secs = 0;
+					gb_frame_skip_draw = false;
+				}
+				if (p8_apply_cart_request()) { gb_draw_half = false; gb_draw_half_odd = 0; gb_step_ema = 0; gb_draw_good_cnt = 0; gb_frame_work_secs = 0; gb_frame_skip_draw = false; break; }
 				if (p8_pause_requested)
 				{
 					p8_pause_requested = false;
 					if (!gb_menu_open) gb_toggle_menu();
 					break;
 				}
-				if (p8_slicing) break;
-				gb_acc -= 1 / rate;
+				if (p8_haserr || p8_stopped) break;
+				if (!p8_slicing) gb_acc -= target_dt;
+				if (p8_flipped || p8_gc_pending) break;
 			}
 			if (gb_acc > 2 / rate) gb_acc = 2 / rate;
-			gb_fps_n += ran;
+			gb_fps_n += frames_done;
 			gb_fps_t += dt;
 			if (ran)
 			{
 				float dt_step = gettime(GETTIME_HIRES) - t0;
-				gb_ms = dt_step * 1000 / ran;
+				if (frames_done) gb_ms = dt_step * 1000 / frames_done;
 				if (gb_prof_on) gb_prof_step += dt_step;
 			}
 			if (gb_fps_t >= 1) { gb_fps = gb_fps_n / gb_fps_t; gb_fps_n = 0; gb_fps_t = 0; }
@@ -2050,7 +2125,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_InputEvent)
 	}
 
 	if (!raised) return false;
-	if (down && !gb_menu_open && sdl_sc >= 0) p8_scancode_held[sdl_sc] = 1;
+	if (down && !gb_menu_open && sdl_sc >= 0) { p8_scancode_held[sdl_sc] = 1; gb_scancode_dirty = true; }
 
 	if (nPrimary == K_TAB && (ctrl_held || gb_key_menu))
 	{
@@ -2283,7 +2358,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 		}
 		if (gb_unextracted_png_count > 0)
 		{
-			LOG_INFOF("p8: %d unextracted .p8.png file(s) skipped (convert with 'node tools/pico-8/pico-8.mjs extract <file.p8.png>' or package via build.sh -a):", gb_unextracted_png_count);
+			LOG_INFOF("p8: %d unextracted .p8.png file(s) skipped (convert them with the PICO-8 Cart Converter app, tools/pico-8/p8-converter.cmd or p8-converter.sh, or 'node tools/pico-8/pico-8.mjs extract <file.p8.png>', or package via build.sh -a):", gb_unextracted_png_count);
 			for (float j = 0; j < gb_unextracted_png_count; ++j)
 				LOG_INFOF("  %s.p8.png", bufstr_get(gb_unextracted_buf, j));
 		}

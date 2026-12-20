@@ -70,6 +70,7 @@ void p8_load_some(float budget);
 float p8p_open(string cart);
 void p8p_start(float lines);
 void p8p_load_some(float budget);
+void p8_opt_nodes(float from, float to);
 void p8p_cleanup();
 void p8_newmachine();
 void p8_flush_cartdata();

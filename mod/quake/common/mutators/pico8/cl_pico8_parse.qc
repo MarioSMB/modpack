@@ -1041,6 +1041,17 @@ void p8p_step_lex(float budget)
 	}
 	if (!p8p_err && p8p_lex_row >= p8p_nlua)
 	{
+		// Strip a trailing `end\0` artifact produced by older .p8.png extractors that escaped a C-string NUL at EOF.
+		if (p8p_ntoks >= 3
+			&& stof(bufstr_get(p8p_tk_buf, p8p_ntoks - 3)) == TK_END
+			&& stof(bufstr_get(p8p_tk_buf, p8p_ntoks - 2)) == TK_IDIV
+			&& stof(bufstr_get(p8p_tk_buf, p8p_ntoks - 1)) == TK_NUM
+			&& bufstr_get(p8p_tv_buf, p8p_ntoks - 1) == "0"
+			&& bufstr_get(p8p_tl_buf, p8p_ntoks - 3) == bufstr_get(p8p_tl_buf, p8p_ntoks - 2)
+			&& bufstr_get(p8p_tl_buf, p8p_ntoks - 2) == bufstr_get(p8p_tl_buf, p8p_ntoks - 1))
+		{
+			p8p_ntoks -= 2;
+		}
 		p8p_push_tok(TK_EOF, p8p_nlua + 1, "", 0);
 		buf_del(p8p_lua_buf); p8p_lua_buf = -1;
 		p8p_pos = 0;
@@ -1058,7 +1069,7 @@ entity p8p_mknode(float op)
 	e.p8_kind = 1; e.p8_op = op; e.p8_num = 0; e.p8_is = -1; e.p8_x = 0;
 	e.p8_src_line = ((p8p_tl_buf >= 0 && p8p_pos < p8p_ntoks) ? p8p_tl(p8p_pos) : 0);
 	e.p8_a = e.p8_b = e.p8_c = e.p8_d = e.p8_nx = e.p8_k = e.p8_sl = NULL;
-	e.p8_multi = 0; e.p8_vararg = 0; e.p8_ib = -1; e.p8_ic = -1;
+	e.p8_multi = 0; e.p8_vararg = 0; e.p8_ib = -1; e.p8_ic = -1; e.p8_i0 = 0; e.p8_i1 = 0; e.p8_i2 = 0;
 	bufstr_set(p8_nodes_buf, p8_nnodes, ftos(etof(e)));
 	p8_nnodes += 1;
 	return e;
@@ -1345,6 +1356,9 @@ entity p8p_primary()
 	{
 		entity e = p8p_expr(0);
 		p8p_expect(TK_RPAREN, "')'");
+		// Parentheses only matter when they truncate a multi-value expression.
+		// The tree already holds precedence, so drop the others to save an eval.
+		if (e && e.p8_op != O_CALL && e.p8_op != O_METHOD && e.p8_op != O_VARARG) return e;
 		entity par = p8p_mknode(O_PAREN);
 		par.p8_a = e;
 		return par;
@@ -1751,7 +1765,22 @@ entity p8p_statement(float stop_line)
 		entity val = p8p_expr(0);
 		entity ops = p8p_mknode(O_OPSET);
 		ops.p8_num = cop; ops.p8_a = e; ops.p8_b = val;
-		return ops;
+		// `if (btnp(0)) x-=1, sfx(2)`: trailing expressions run and their values are dropped
+		// (as in tools/pico-8/pico-8.js). Calls become statements; other extras have no side effects.
+		if (p8p_cur() != TK_COMMA) return ops;
+		entity otail = ops;
+		while (p8p_accept(TK_COMMA))
+		{
+			entity extra = p8p_expr(0);
+			if (p8p_err || !extra) return NULL;
+			if (extra.p8_op == O_CALL || extra.p8_op == O_METHOD)
+			{
+				entity xst = p8p_mknode(O_CALLST); xst.p8_a = extra;
+				otail.p8_nx = xst; otail = xst;
+			}
+		}
+		entity odo = p8p_mknode(O_DO); odo.p8_a = ops;
+		return odo;
 	}
 	if (e.p8_op != O_CALL && e.p8_op != O_METHOD) { p8p_fail("a statement expected", line); return NULL; }
 	entity cst = p8p_mknode(O_CALLST); cst.p8_a = e;
@@ -2134,6 +2163,7 @@ void p8p_load_some(float budget)
 			p8_resolving = to;
 			if (p8_resolving >= p8_nnodes)
 			{
+				p8_opt_nodes(0, p8_nnodes);
 				p8_main = p8p_main_proto;
 				p8p_cleanup();
 				p8_loading = 0; p8_loaded = 1;

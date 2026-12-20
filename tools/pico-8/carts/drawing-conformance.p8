@@ -154,6 +154,13 @@ local function textured_lines()
  poke(0x5f38,0)
  tline(0,16,2,16,0,0,1,0,3)
  check("tline_any_layer",pixels(0,16,3)=="111")
+ poke(0x5f38,1,1)
+ tline(9,20,0,20,0,0,-0.0625,0)
+ check("tline_reverse_half_step",pixels(0,20,10)=="4556677881")
+ for j=0,7 do sset(8,j,j+1) end
+ tline(119,21,130,21,0,0,0,-0.125)
+ check("tline_wrap_y_clip_right",pixels(119,21,9)=="187654321")
+ poke(0x5f38,0,0)
 end
 
 local function palette_arguments()
