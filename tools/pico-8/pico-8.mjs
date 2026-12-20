@@ -1153,7 +1153,7 @@ export function machine(prog, opt = {}) {
 	def('rawequal', (a) => one(a[0] === a[1]));
 	def('rawlen', (a) => one(a[0] instanceof Table ? a[0].len : tostr(a[0]).length));
 	def('select', (a) => { if (a[0] === '#') return one(a.length - 1); const i = flr(N0(a[0])); return a.slice(i < 0 ? a.length + i : i); });
-	def('unpack', (a) => { const t = a[0], i = flr(N0(A(a, 1, 1))), j = a[2] === undefined ? t.len : flr(N0(a[2])); const r = []; for (let k = i; k <= j; k++) r.push(tget(t, k)); return r; });
+	def('unpack', (a) => { if (!(a[0] instanceof Table)) throw new LuaError('bad argument to unpack'); /* same text as cl_pico8.qc */ const t = a[0], i = flr(N0(A(a, 1, 1))), j = a[2] === undefined ? t.len : flr(N0(a[2])); const r = []; for (let k = i; k <= j; k++) r.push(tget(t, k)); return r; });
 	def('pack', (a) => { const t = new Table(); a.forEach((v, k) => tset(t, k + 1, v, st)); tset(t, 'n', a.length, st); return one(t); });
 	def('assert', (a) => { if (!truthy(a[0])) throw new LuaError(a[1] === undefined ? 'assertion failed!' : tostr(a[1])); return a; });
 	def('error', (a) => { throw new LuaError(tostr(a[0])); });

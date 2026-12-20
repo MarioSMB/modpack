@@ -184,3 +184,15 @@ test('0x5f56/0x5f57 move the map into upper RAM for a 256-wide big map', async (
 	].join('\n'));
 	assert.deepEqual(out, ['7,7,0,0,128,0', '5,0']);
 });
+
+test('unpack of a non-table is a cart error, as in cl_pico8.qc, not an interpreter crash', async () => {
+	const mods = await loadModules();
+	for (const arg of ['nil', '5', '"abc"']) {
+		const text = `pico-8 cartridge // http://www.pico-8.com\nversion 42\n__lua__\nunpack(${arg})\n`;
+		const m = mods.machine(mods.load(mods.compile(text).text));
+		m.frame(0);
+		assert.equal(m.error, 'bad argument to unpack', `unpack(${arg})`);
+	}
+	const { out } = runCart(mods, 'a,b,c=unpack({1,2,3}) printh(a..b..c) printh(select("#",unpack({},1,2)))');
+	assert.deepEqual(out, ['123', '2']);
+});
