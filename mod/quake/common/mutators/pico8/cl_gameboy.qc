@@ -744,6 +744,18 @@ void gb_scan_carts()
 		gb_sync_open_cat_by_key(prev_cat_key);
 }
 
+bool gb_is_digits(string s)
+{
+	float n = strlen(s);
+	if (n <= 0 || n > 6) return false;
+	for (float i = 0; i < n; ++i)
+	{
+		float c = str2chr(s, i);
+		if (c < 48 || c > 57) return false;
+	}
+	return true;
+}
+
 string gb_find_cart(string filename)
 {
 	gb_scan_carts();
@@ -779,17 +791,38 @@ string gb_find_cart(string filename)
 			}
 		}
 		// 3. Fallback: unique basename match across all folders.
-		string match = "";
+		// 4. BBS downloads keep a version suffix ("poom_0-9.p8.png") that the
+		//    cart's own load("#poom_0") leaves out. Take the newest version,
+		//    preferring the active cart's folder.
+		string match = "", vmatch = "";
+		float vbest = -1, flen = strlen(filename);
 		for (float i = 0; i < gb_cart_count; ++i)
 		{
 			string entry = bufstr_get(gb_carts_buf, i);
-			if (strcasecmp(gb_path_base(entry), filename) == 0)
+			string base = gb_path_base(entry);
+			if (strcasecmp(base, filename) == 0)
 			{
 				if (match != "") return "";
 				match = entry;
 			}
+			else if (strlen(base) > flen + 1 && str2chr(base, flen) == 45 && strcasecmp(substring(base, 0, flen), filename) == 0)
+			{
+				string vs = substring(base, flen + 1, -1);
+				if (gb_is_digits(vs))
+				{
+					float rank = stof(vs) + ((cur_dir != "" && gb_path_dir(entry) == cur_dir) ? 1000000 : 0);
+					if (rank > vbest) { vbest = rank; vmatch = entry; }
+				}
+			}
 		}
-		return match;
+		if (match != "") return match;
+		if (vmatch != "") return vmatch;
+		// A versioned request ("poom_0-9") can still find a cart saved without it.
+		float dash = flen - 1;
+		while (dash > 0 && str2chr(filename, dash) != 45) --dash;
+		if (dash > 0 && gb_is_digits(substring(filename, dash + 1, -1)))
+			return gb_find_cart(substring(filename, 0, dash));
+		return "";
 	}
 	return "";
 }
