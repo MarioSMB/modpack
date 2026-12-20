@@ -1356,6 +1356,9 @@ entity p8p_primary()
 	{
 		entity e = p8p_expr(0);
 		p8p_expect(TK_RPAREN, "')'");
+		// Parentheses only matter when they truncate a multi-value expression.
+		// The tree already holds precedence, so drop the others to save an eval.
+		if (e && e.p8_op != O_CALL && e.p8_op != O_METHOD && e.p8_op != O_VARARG) return e;
 		entity par = p8p_mknode(O_PAREN);
 		par.p8_a = e;
 		return par;

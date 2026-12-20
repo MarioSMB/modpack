@@ -541,6 +541,10 @@ void p8_palt_set(float index, float transparent)
 float p8_dmem[128];
 string p8_cartdata_id;
 bool p8_save_dirty;
+// Benchmarks never touch save files. Keep cartdata in memory instead, so a
+// multi-cart game sees what the previous cart wrote, as it would in play.
+float p8_bench_dmem[128];
+string p8_bench_did;
 
 void p8_flush_cartdata()
 {
@@ -685,8 +689,16 @@ float p8_fix(float x)
 	return floor(x * 65536) / 65536;
 }
 float p8_hi, p8_lo;
+// For a non-negative float below 2^24 the bitwise operators truncate, which is
+// floor(), without the cost of a builtin call. The hot paths below use that.
 void p8_tohilo(float x)
 {
+	if (x >= 0 && x < 32768)
+	{
+		float ph = x & 32767;
+		p8_hi = ph; p8_lo = ((x - ph) * 65536) & 65535;
+		return;
+	}
 	if (!(x >= -32768 && x < 32768)) x = p8_fix(x);
 	float h = floor(x);
 	p8_lo = floor((x - h) * 65536) & 65535;
@@ -695,6 +707,12 @@ void p8_tohilo(float x)
 void p8_tohilo_e(float x, entity e)
 {
 	if (e && e.p8_kind == 9) { p8_hi = e.p8_i0; p8_lo = e.p8_i1; return; }
+	if (x >= 0 && x < 32768)
+	{
+		float ph = x & 32767;
+		p8_hi = ph; p8_lo = ((x - ph) * 65536) & 65535;
+		return;
+	}
 	if (!(x >= -32768 && x < 32768)) x = p8_fix(x);
 	float h = floor(x);
 	p8_lo = floor((x - h) * 65536) & 65535;
@@ -813,6 +831,30 @@ float p8_calc_fast(float op, float a, float b)
 			else p8_set_hilo(r, 0);
 			return true;
 		}
+		if (fabs(r) < 32768)
+		{
+			// Dekker's product: a * b == r + e exactly, from a 12-bit split of
+			// each factor. Truncate that exact sum to 16 fraction bits.
+			float sc = a * 4097, a1 = sc - (sc - a), a2 = a - a1;
+			sc = b * 4097;
+			float b1 = sc - (sc - b), b2 = b - b1;
+			float e = ((a1 * b1 - r) + a1 * b2 + a2 * b1) + a2 * b2;
+			float rp = r * 65536, ep = e * 65536;
+			if (fabs(r) < 256)
+			{
+				// rp is below 2^24, so e can only matter when rp is whole.
+				float fp = floor(rp);
+				if (fp == rp && ep < 0) fp -= 1;
+				p8_retn(fp / 65536);
+				return true;
+			}
+			// rp is whole here and ep is under 64 in size.
+			float hh = floor(r), ll = rp - hh * 65536 + floor(ep);
+			if (ll < 0) { ll += 65536; hh -= 1; }
+			else if (ll >= 65536) { ll -= 65536; hh += 1; }
+			p8_set_hilo(hh, ll);
+			return true;
+		}
 	}
 	else if (op >= 4 && b != 0)
 	{
@@ -844,6 +886,31 @@ float p8_calc_fast(float op, float a, float b)
 			p8_retn(((op == 5) ? floor(q) : q));
 			return true;
 		}
+		if (op != 6)
+		{
+			// Fractional divisor. With a quotient below 256 the scaled float
+			// quotient is within half a unit of the exact one, so only a whole
+			// result can be one too high. Check that case with an exact product.
+			float aa = fabs(a), qf = aa / d;
+			if (qf < 256)
+			{
+				float qs = qf * 65536, fq = floor(qs);
+				if (fq == qs && qf)
+				{
+					float dc = qf * 4097, q1 = dc - (dc - qf), q2 = qf - q1;
+					dc = d * 4097;
+					float d1 = dc - (dc - d), d2 = d - d1;
+					float pr = qf * d;
+					float pe = ((q1 * d1 - pr) + q1 * d2 + q2 * d1) + q2 * d2;
+					// pr is within one rounding of aa, so aa - pr is exact.
+					if (aa - pr < pe) fq -= 1;
+				}
+				float qq = fq / 65536;
+				if ((a < 0) != (b < 0)) qq = -qq;
+				p8_retn(((op == 5) ? floor(qq) : qq));
+				return true;
+			}
+		}
 	}
 	return false;
 }
@@ -851,26 +918,28 @@ float p8_calc_fast(float op, float a, float b)
 // The upper half of an unsigned 16-bit product, using byte products that fit in a float.
 float p8_mul16_high(float a, float b)
 {
-	float a0 = a & 255, a1 = floor(a / 256), b0 = b & 255, b1 = floor(b / 256);
-	return a1 * b1 + floor((a0 * b1 + a1 * b0 + floor(a0 * b0 / 256)) / 256);
+	float a0 = a & 255, a1 = (a / 256) & 255, b0 = b & 255, b1 = (b / 256) & 255;
+	return a1 * b1 + (((a0 * b1 + a1 * b0 + ((a0 * b0 / 256) & 255)) / 256) & 1023);
 }
 
 // Append one byte to the unsigned remainder and divide by the two-limb divisor.
 // The float estimate is within one digit of the answer. Correct it with exact products.
 float p8_div_digit(float rh, float rl, float digit, float dh, float dl)
 {
-	float nh = rh * 256 + floor(rl / 256);
+	// Every limb here is a non-negative whole number below 2^24.
+	float nh = rh * 256 + ((rl / 256) & 255);
 	float nl = (rl & 255) * 256 + digit;
-	float q = min(255, floor((nh + nl / 65536) / (dh + dl / 65536)));
+	float qf = (nh + nl / 65536) / (dh + dl / 65536);
+	float q = ((qf >= 255) ? 255 : (qf & 255));
 	float prod = q * dl;
 	float lo = nl - (prod & 65535);
-	float hi = nh - q * dh - floor(prod / 65536) - (lo < 0);
+	float hi = nh - q * dh - ((prod / 65536) & 255) - (lo < 0);
 	lo = lo & 65535;
 	if (hi < 0)
 	{
 		q -= 1;
 		lo += dl;
-		hi += dh + floor(lo / 65536);
+		hi += dh + ((lo / 65536) & 1);
 	}
 	else if (hi > dh || (hi == dh && lo >= dl))
 	{
@@ -898,10 +967,10 @@ void p8_calc_hilo(float op, float ah, float al, float bh, float bl)
 		// The two cross products can carry into the integer limb. Signed byte
 		// sums stay inside 24 bits even at the endpoints.
 		float cross = sh * (bl & 255) + th * (al & 255);
-		float mid = sh * floor(bl / 256) + th * floor(al / 256) + floor(cross / 256);
+		float mid = sh * ((bl / 256) & 255) + th * ((al / 256) & 255) + floor(cross / 256);
 		float lo = p8_mul16_high(al, bl) + (cross & 255) + (mid & 255) * 256;
-		float hi = (ah & 255) * (bh & 255) + ((floor(ah / 256) * (bh & 255) + floor(bh / 256) * (ah & 255)) & 255) * 256;
-		p8_set_hilo(hi + floor(mid / 256) + floor(lo / 65536), lo);
+		float hi = (ah & 255) * (bh & 255) + ((((ah / 256) & 255) * (bh & 255) + ((bh / 256) & 255) * (ah & 255)) & 255) * 256;
+		p8_set_hilo(hi + floor(mid / 256) + ((lo / 65536) & 255), lo);
 		return;
 	}
 	if (op != 6 && bh == 1 && bl == 0)
@@ -925,14 +994,14 @@ void p8_calc_hilo(float op, float ah, float al, float bh, float bl)
 	float qh, rh, rl;
 	if (!bl)
 	{
-		qh = floor(ah / bh);
+		qh = (ah / bh) & 65535;
 		rh = ah - qh * bh;
 		rl = al;
 	}
 	else
 	{
-		float top = ((!bh) ? floor(ah / bl) : 0);
-		float q1 = p8_div_digit(0, ah - top * bl, floor(al / 256), bh, bl);
+		float top = ((!bh) ? ((ah / bl) & 65535) : 0);
+		float q1 = p8_div_digit(0, ah - top * bl, (al / 256) & 255, bh, bl);
 		float q0 = p8_div_digit(p8_hi, p8_lo, al & 255, bh, bl);
 		qh = top * 65536 + q1 * 256 + q0;
 		rh = p8_hi; rl = p8_lo;
@@ -6660,34 +6729,97 @@ void p8_tline(float x0, float y0, float x1, float y1, float mx, float my, float 
 	vector v = p8_tline_start(my * p8_tline_scale, dy, first);
 	dx = floor(dx) & 2047; dy = floor(dy) & 2047;
 	float ltx = -1, lty = -1, tid = 0;
-	if (y0 == y1 && !steep && drow && !(p8_fillp_flags & 2) && p8_gfx_page < 128)
+	// Fast paths for horizontal and vertical textured lines (floor spans and wall
+	// columns in raycasters such as Poom). u.x and v.x stay in 0..2047 and the
+	// fractions in 0..65535, so bitwise truncation equals floor() here. Pixels are
+	// read and written through the row's slot fields directly (pixel x is slot x / 2,
+	// t for even x, n for odd), caching the field, the sprite row and the palette
+	// lookup while they repeat, instead of a p8_pxg/p8_pxs search per pixel.
+	if (y0 == y1 && !steep && drow && !(p8_fillp_flags & 2) && (p8_gfx_page == 0 || p8_gfx_page == 0x60))
 	{
 		float std_map = (p8_map_page == 32 && p8_map_width == 128), std_g = (p8_gfx_page == 0);
-		float t_ok = 0, ts_x = 0, ts_y = 0, lsy = -1;
+		float t_ok = 0, ts_x = 0, ts_y = 0, lsy = -100, lsx = -1, lsrc = -1, lc = -1, ldslot = -1;
+		float hx = a0 + first * dir;
+		.float sfld = p8_s0t, dft = p8_s0t, dfn = p8_s0n;
 		entity srow = NULL;
 		for (float s = first; s <= last; ++s)
 		{
-			float tx = (floor(u.x / 8) & maskx) + p8_tline_ox;
-			float ty = (floor(v.x / 8) & masky) + p8_tline_oy;
+			float tx = ((u.x / 8) & maskx) + p8_tline_ox;
+			float ty = ((v.x / 8) & masky) + p8_tline_oy;
 			if (tx != ltx || ty != lty)
 			{
 				ltx = tx; lty = ty;
 				tid = ((std_map && tx >= 0 && tx < 128 && ty >= 0 && ty < 32) ? p8_pxg(p8_maprow[ty], tx) : p8_mget(tx, ty));
 				t_ok = ((tid || draw0) && (!layers || (p8_gff[tid] & layers)));
-				ts_x = (tid & 15) * 8; ts_y = floor(tid / 16) * 8;
-				lsy = -1;
+				ts_x = (tid & 15) * 8; ts_y = ((tid / 16) & 15) * 8;
+				lsy = -100; lsx = -1;
 			}
 			if (t_ok)
 			{
 				float sy_px = ts_y + (v.x & 7);
-				if (sy_px != lsy) { lsy = sy_px; srow = ((std_g) ? p8_gfx[sy_px] : p8_sprite_row(sy_px)); }
-				float c = p8_pmap[p8_pxg(srow, ts_x + (u.x & 7))];
-				if (c >= 0) p8_pxs(drow, a0 + s * dir, c);
+				if (sy_px != lsy)
+				{
+					srow = ((std_g && sy_px == lsy + 1) ? srow.p8_nx : ((std_g) ? p8_gfx[sy_px] : p8_sprite_row(sy_px)));
+					lsy = sy_px;
+				}
+				float sx_px = ts_x + (u.x & 7);
+				if (sx_px != lsx) { lsx = sx_px; p8_slotf((sx_px / 2) & 63); if (sx_px & 1) sfld = p8_gfn; else sfld = p8_gft; }
+				float src = srow.(sfld);
+				if (src != lsrc) { lsrc = src; lc = p8_pmap[src]; }
+				if (lc >= 0)
+				{
+					float dslot = (hx / 2) & 63;
+					if (dslot != ldslot) { ldslot = dslot; p8_slotf(dslot); dft = p8_gft; dfn = p8_gfn; }
+					if (hx & 1) drow.(dfn) = lc; else drow.(dft) = lc;
+				}
 			}
-			u.y += u.z; u.x = (u.x + dx + floor(u.y / 65536)) & 2047; u.y = u.y & 65535;
-			v.y += v.z; v.x = (v.x + dy + floor(v.y / 65536)) & 2047; v.y = v.y & 65535;
+			hx += dir;
+			u.y += u.z; u.x += dx; if (u.y >= 65536) { u.y -= 65536; u.x += 1; } u.x = u.x & 2047;
+			v.y += v.z; v.x += dy; if (v.y >= 65536) { v.y -= 65536; v.x += 1; } v.x = v.x & 2047;
 		}
 		p8_video_dirty(p8_scr_page);
+		return;
+	}
+	if (x0 == x1 && steep && !(p8_fillp_flags & 2) && p8_bitplane == 255 && p8_scr_page == 0x60 && !p8_mapped_display && (p8_gfx_page == 0 || p8_gfx_page == 0x60))
+	{
+		if (x0 < p8_clx0 || x0 >= p8_clx1) return;
+		float vstd_map = (p8_map_page == 32 && p8_map_width == 128), vstd_g = (p8_gfx_page == 0);
+		float vt_ok = 0, vts_x = 0, vts_y = 0, vlsy = -100, vlsx = -1, vlsrc = -1, vlc = -1;
+		float u_still = (!dx && !u.z);
+		p8_slotf((x0 / 2) & 63);
+		.float vdf = ((x0 & 1) ? p8_gfn : p8_gft), vsf = p8_s0t;
+		entity vsrow = NULL, vrow = p8_rows[a0 + first * dir];
+		for (float vs = first; vs <= last; ++vs)
+		{
+			float vtx = ((u.x / 8) & maskx) + p8_tline_ox;
+			float vty = ((v.x / 8) & masky) + p8_tline_oy;
+			if (vtx != ltx || vty != lty)
+			{
+				ltx = vtx; lty = vty;
+				tid = ((vstd_map && vtx >= 0 && vtx < 128 && vty >= 0 && vty < 32) ? p8_pxg(p8_maprow[vty], vtx) : p8_mget(vtx, vty));
+				vt_ok = ((tid || draw0) && (!layers || (p8_gff[tid] & layers)));
+				vts_x = (tid & 15) * 8; vts_y = ((tid / 16) & 15) * 8;
+				vlsy = -100; vlsx = -1;
+			}
+			if (vt_ok)
+			{
+				float vsy_px = vts_y + (v.x & 7);
+				if (vsy_px != vlsy)
+				{
+					vsrow = ((vstd_g && vsy_px == vlsy + 1) ? vsrow.p8_nx : ((vstd_g) ? p8_gfx[vsy_px] : p8_sprite_row(vsy_px)));
+					vlsy = vsy_px;
+				}
+				float vsx_px = vts_x + (u.x & 7);
+				if (vsx_px != vlsx) { vlsx = vsx_px; p8_slotf((vsx_px / 2) & 63); if (vsx_px & 1) vsf = p8_gfn; else vsf = p8_gft; }
+				float vsrc = vsrow.(vsf);
+				if (vsrc != vlsrc) { vlsrc = vsrc; vlc = p8_pmap[vsrc]; }
+				if (vlc >= 0) vrow.(vdf) = vlc;
+			}
+			if (!u_still) { u.y += u.z; u.x += dx; if (u.y >= 65536) { u.y -= 65536; u.x += 1; } u.x = u.x & 2047; }
+			v.y += v.z; v.x += dy; if (v.y >= 65536) { v.y -= 65536; v.x += 1; } v.x = v.x & 2047;
+			if (vs < last) vrow = ((dir > 0) ? vrow.p8_nx : p8_rows[a0 + (vs + 1) * dir]);
+		}
+		p8_scr_dirty = 1;
 		return;
 	}
 	for (float s = first; s <= last; ++s)
@@ -9560,6 +9692,11 @@ void p8_data_builtins(float id, entity st, entity a, float argc)
 				fclose(fh);
 			}
 		}
+		else if (p8_bench_did != "" && p8_bench_did == safe)
+		{
+			for (k = 0; k < 128; ++k) p8_dmem[k] = p8_bench_dmem[k];
+			loaded_data = true;
+		}
 		p8_retb(loaded_data); return;
 	}
 	if (id == B_DGET)
@@ -10487,6 +10624,11 @@ void p8_newmachine()   // the cart's world: globals, the API, the screen cleared
 	p8_qc_depth = 0; p8_trampoline = false;
 	for (k = 0; k < 256; ++k) p8_scancode_held[k] = 0;
 	p8_outn = p8_outh = 0; p8_started = 0; p8_init_total = 0; p8_frame_total = 0; p8_haserr = 0; p8_depth = 0; p8_flow = 0;
+	if (p8_benching && p8_cartdata_id != "")
+	{
+		for (k = 0; k < 128; ++k) p8_bench_dmem[k] = p8_dmem[k];
+		strcpy(p8_bench_did, p8_cartdata_id);
+	}
 	p8_flush_cartdata();
 	for (k = 0; k < 128; ++k) p8_dmem[k] = 0;
 	p8_save_dirty = false;
@@ -11052,6 +11194,9 @@ void p8_ensure_ready()
 
 // ---- the bench: n frames as fast as can be, with the buttons given; the same line as pico-8.mjs bench
 float p8_bench_n, p8_bench_secs, p8_bench_frames, p8_bench_transfers;
+// Every 30 bench frames, report the Lua time of just that window so steady
+// gameplay cost can be told apart from loading and decompression spikes.
+float p8_bench_win_secs, p8_bench_win_max, p8_bench_frame_secs;
 string p8_bench_keys;
 float p8_bench_key(float f)
 {
@@ -11077,6 +11222,9 @@ void p8_bench_end()
 	LOG_INFOF("p8 bench %d: frame %d screen %d out %d %d%s", p8_bench_n, p8_bench_frames, sum, p8_outn, p8_outh, tail);
 	LOG_INFOF("p8: %.2f s of Lua, %.2f ms a frame (edicts %d, live %d)", p8_bench_secs, p8_bench_secs * 1000 / max(1, p8_bench_frames), p8_edicts_spawned, p8_gcount);
 	p8_benching = 0;
+	// Scripted test runs can chain their next step (screen dump, quit) off the end of a bench.
+	string done_cmd = cvar_string("_p8_bench_done");
+	if (done_cmd != "") localcmd(strcat("\n", done_cmd, "\n"));
 }
 void p8_bench_start(float n, string keys)
 {
@@ -11089,9 +11237,13 @@ void p8_bench_start(float n, string keys)
 	p8_keep_ram = false;
 	p8_benching = 1;
 	if (p8_loaded) p8_newmachine();
+	strcpy(p8_bench_did, "");
 	p8_bench_secs = 0;
 	p8_bench_frames = 0;
 	p8_bench_transfers = 0;
+	p8_bench_win_secs = 0;
+	p8_bench_win_max = 0;
+	p8_bench_frame_secs = 0;
 }
 void p8_bench_step()
 {
@@ -11108,7 +11260,21 @@ void p8_bench_step()
 		if (advanced) p8_bench_transfers = 0;
 		if (advanced)
 			p8_audio_tick(1 / p8_target_fps, false);
-		p8_bench_secs += gettime(GETTIME_HIRES) - t0;
+		float dt_b = gettime(GETTIME_HIRES) - t0;
+		p8_bench_secs += dt_b;
+		p8_bench_frame_secs += dt_b;
+		if (advanced)
+		{
+			p8_bench_win_secs += p8_bench_frame_secs;
+			p8_bench_win_max = max(p8_bench_win_max, p8_bench_frame_secs);
+			p8_bench_frame_secs = 0;
+			if (p8_bench_frames % 30 == 0)
+			{
+				LOG_INFOF("p8 bench window %d: %.2f ms a frame, worst %.2f ms (%s)", p8_bench_frames, p8_bench_win_secs * 1000 / 30, p8_bench_win_max * 1000, p8_cart);
+				p8_bench_win_secs = 0;
+				p8_bench_win_max = 0;
+			}
+		}
 		if (p8_apply_cart_request())
 		{
 			if (++p8_bench_transfers > 32)
