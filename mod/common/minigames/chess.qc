@@ -1,13 +1,17 @@
 REGISTER_MINIGAME(chess, "Chess");
 
-const float CHESS_TURN_MOVE  = 0x0100; // player has to click on a piece on the board
-const float CHESS_TURN_WIN   = 0x0200; // player has won
-const float CHESS_TURN_DRAW  = 0x0400; // player can make no more moves
-const float CHESS_TURN_TYPE  = 0x0f00; // turn type mask
+const int CHESS_TURN_MOVE  = 0x0100; // player has to click on a piece on the board
+const int CHESS_TURN_WIN   = 0x0200; // player has won
+const int CHESS_TURN_DRAW  = 0x0400; // player can make no more moves
+const int CHESS_TURN_NEXT  = 0x0800; // a player wants to start a new match
+const int CHESS_TURN_TYPE  = 0x0f00; // turn type mask
 
-const float CHESS_TURN_TEAM1 = 0x0001;
-const float CHESS_TURN_TEAM2 = 0x0002;
-const float CHESS_TURN_TEAM  = 0x000f; // turn team mask
+const int CHESS_TURN_TEAM1 = 0x0001;
+const int CHESS_TURN_TEAM2 = 0x0002;
+const int CHESS_TURN_TEAM  = 0x000f; // turn team mask
+
+const int CHESS_SF_LASTMOVE = MINIG_SF_CUSTOM;
+const int CHESS_SF_TEAM     = MINIG_SF_CUSTOM << 1;
 
 const int CHESS_LET_CNT = 8;
 const int CHESS_NUM_CNT = 8;
@@ -21,6 +25,9 @@ const int CHESS_FINE = 0;
 const int CHESS_CHECK = 1;
 const int CHESS_CHECKMATE = 2;
 
+.string chess_last_from;
+.string chess_last_to;
+
 .int chess_id;
 
 .int chess_nexteam;
@@ -30,6 +37,7 @@ const int CHESS_CHECKMATE = 2;
 .bool chess_king_checked;
 
 .bool chess_passant;
+.entity chess_ai;
 
 #define board_pieces(X) \
 	X(Empty     ,   " ")    \
@@ -93,9 +101,11 @@ bool chess_check(entity minig, entity piece);
 int chess_kingstatus(entity minigame, int pteam);
 bool chess_king_checkspot(entity minigame, entity king, string topos);
 #define sgn(x) (x > 0 ? 1 : x < 0 ? -1 : 0)
-int chess_move_try(entity minigame, string thepiece, string pos, bool recurse_king, entity ignore)
+int chess_move_try(entity minigame, string thepiece, string pos, bool recurse_king, entity ignore, bool attack_only)
 {
 	entity p = chess_find_piece(minigame, thepiece, ignore);
+	if (!p) return response__Illegal;
+
 	entity to_p = chess_find_piece(minigame, pos, ignore);
 	int t = p.team;
 	int to_t = (to_p) ? to_p.team : 0;
@@ -122,24 +132,37 @@ int chess_move_try(entity minigame, string thepiece, string pos, bool recurse_ki
 		if (to_p && (!last || t == to_t)) return response__Obstructed; \
 	} while (!(x == tx && y == ty)); \
 } while (0)
+
 	switch (p.chess_id) {
 		case piece__Pawn: {
 			const int dir = (t == 1) ? 1 : -1;
 			if (sy != dir) return response__Illegal;
-			if (ady > 2) return response__Illegal;
+			if (ady >= 3) return response__Illegal;
+
+			// Attack-only mode: pawns threaten diagonal squares even when empty
+			if (attack_only)
+			{
+				if (adx == 1 && ady == 1)
+					return response__Ok;
+				return response__Illegal;
+			}
+
 			if (ady == 2) {
 				const int home = ((t == 1) ? 1 : 6);
 				if (fy != home) return response__Illegal;
+				// Check the intermediate square so pawns cannot jump over pieces
+				if (chess_find_piece(minigame, minigame_tile_buildname(fx, fy + dir), ignore))
+					return response__Obstructed;
 			}
+
 			bool want_capture = adx == 1 && ady == 1;
 			to_p = chess_find_piece(minigame, pos, ignore);
 			if(!to_p && want_capture)
 			{
-				int p_dir = 1; // default to right
-				if(sx == -1) p_dir = -1;
+				int p_dir = (sx == -1) ? -1 : 1;
 				to_p = chess_find_piece(minigame, minigame_tile_buildname(fx + p_dir, fy), ignore);
-				if(!to_p.chess_passant)
-					to_p = NULL; // nope
+				if(!to_p || !to_p.chess_passant)
+					to_p = NULL;
 			}
 			to_t = (to_p) ? to_p.team : 0;
 
@@ -180,48 +203,47 @@ int chess_move_try(entity minigame, string thepiece, string pos, bool recurse_ki
 			}
 			break;
 		case piece__King:
-			if(adx == 2 && !ady) // castling
+			if(adx == 2 && !ady && !attack_only) // castling
 			{
+				if(p.chess_moved || chess_check(minigame, p))
+					return response__Illegal;
+
 				if(sx == 1)
 				{
-					if(p.chess_moved || p.chess_king_checked)
+					if(chess_find_piece(minigame, minigame_tile_buildname(fx + 1, fy), ignore)) return response__Illegal;
+					if(chess_find_piece(minigame, minigame_tile_buildname(fx + 2, fy), ignore)) return response__Illegal;
+
+					entity cto = chess_find_piece(minigame, minigame_tile_buildname(fx + 3, fy), ignore);
+					if(!cto || cto.chess_id != piece__Rook || cto.team != t || cto.chess_moved)
 						return response__Illegal;
 
-					entity cto;
-					cto = chess_find_piece(minigame, minigame_tile_buildname(fx + 1, fy), ignore);
-					if(cto) { return response__Illegal; } // team doesn't matter, we don't want to go here
-					cto = chess_find_piece(minigame, minigame_tile_buildname(fx + 2, fy), ignore);
-					if(cto) { return response__Illegal; } // team doesn't matter, we don't want to go here
-					cto = chess_find_piece(minigame, minigame_tile_buildname(fx + 3, fy), ignore);
-
-					if(cto.chess_moved) { return response__Illegal; }
+					// King cannot pass through or land on an attacked square
+					if(chess_king_checkspot(minigame, p, minigame_tile_buildname(fx + 1, fy))) return response__Illegal;
+					if(chess_king_checkspot(minigame, p, minigame_tile_buildname(fx + 2, fy))) return response__Illegal;
 
 					return response__CastleK;
 				}
 				else if(sx == -1)
 				{
-					if(p.chess_moved || p.chess_king_checked)
+					if(chess_find_piece(minigame, minigame_tile_buildname(fx - 1, fy), ignore)) return response__Illegal;
+					if(chess_find_piece(minigame, minigame_tile_buildname(fx - 2, fy), ignore)) return response__Illegal;
+					if(chess_find_piece(minigame, minigame_tile_buildname(fx - 3, fy), ignore)) return response__Illegal;
+
+					entity cto = chess_find_piece(minigame, minigame_tile_buildname(fx - 4, fy), ignore);
+					if(!cto || cto.chess_id != piece__Rook || cto.team != t || cto.chess_moved)
 						return response__Illegal;
 
-					entity cto;
-					cto = chess_find_piece(minigame, minigame_tile_buildname(fx - 1, fy), ignore);
-					if(cto) { return response__Illegal; } // team doesn't matter, we don't want to go here
-					cto = chess_find_piece(minigame, minigame_tile_buildname(fx - 2, fy), ignore);
-					if(cto) { return response__Illegal; } // team doesn't matter, we don't want to go here
-					cto = chess_find_piece(minigame, minigame_tile_buildname(fx - 3, fy), ignore);
-					if(cto) { return response__Illegal; } // team doesn't matter, we don't want to go here
-					cto = chess_find_piece(minigame, minigame_tile_buildname(fx - 4, fy), ignore);
-
-					if(cto.chess_moved) { return response__Illegal; }
+					// King cannot pass through or land on an attacked square
+					if(chess_king_checkspot(minigame, p, minigame_tile_buildname(fx - 1, fy))) return response__Illegal;
+					if(chess_king_checkspot(minigame, p, minigame_tile_buildname(fx - 2, fy))) return response__Illegal;
 
 					return response__CastleQ;
 				}
-					
 			}
 			else if (adx <= 1 && ady <= 1) {
 				scan();
 				if(recurse_king)
-				if(chess_king_checkspot(minigame, p, pos)) // NOTE: doesn't listen to ignore entity
+				if(chess_king_checkspot(minigame, p, pos))
 					return response__Illegal;
 			} else {
 				return response__Illegal;
@@ -235,31 +257,65 @@ int chess_move_try(entity minigame, string thepiece, string pos, bool recurse_ki
 }
 #undef sgn
 
+bool chess_check_with_ignore(entity minig, entity king, entity ignore)
+{
+	int kteam = king.team;
+
+	entity e = NULL;
+	while ( ( e = findfloat(e,minigame_id,minig.minigame_id) ) )
+		if ( e.classname == "minigame_board_piece" && e.team != kteam && e != ignore )
+		{
+			int try = chess_move_try(minig, e.netname, king.netname, false, ignore, true);
+			if(CHESS_GOOD_MOVE(try))
+				return true;
+		}
+
+	return false;
+}
+
+bool chess_check(entity minig, entity king)
+{
+	return chess_check_with_ignore(minig, king, NULL);
+}
+
 bool chess_check_king_in_spot(entity minigame, string piece, string topos)
 {
 	entity thepiece = chess_find_piece(minigame, piece, NULL);
-	if(!thepiece || thepiece.chess_id == piece__King) return false; // no use even attempting to continue, or king (king does its own checks)
+	if(!thepiece || thepiece.chess_id == piece__King) return false;
 
-	entity oldpiece = chess_find_piece(minigame, topos, NULL);
-	entity ignore = oldpiece;
+	// Check both normal capture target and en-passant captured pawn
+	entity ignore = chess_find_piece(minigame, topos, NULL);
+	if(!ignore && thepiece.chess_id == piece__Pawn)
+	{
+		int fx = minigame_tile_letter(piece);
+		int fy = minigame_tile_number(piece);
+		int tx = minigame_tile_letter(topos);
+		int ty = minigame_tile_number(topos);
+		if(fx != tx && fy != ty)
+		{
+			entity ep = chess_find_piece(minigame, minigame_tile_buildname(tx, fy), NULL);
+			if(ep && ep.chess_passant && ep.team != thepiece.team)
+				ignore = ep;
+		}
+	}
 
 	string thepos = thepiece.netname;
 	thepiece.netname = topos;
 
+	bool in_check = false;
 	entity e = NULL;
 	while ( ( e = findfloat(e,minigame_id,minigame.minigame_id) ) )
-		if ( e.classname == "minigame_board_piece" && e.team == thepiece.team && e.chess_id == piece__King && e != ignore )
+		if ( e.classname == "minigame_board_piece" && e.team == thepiece.team && e.chess_id == piece__King )
 		{
-			if(chess_check(minigame, e))
+			if(chess_check_with_ignore(minigame, e, ignore))
 			{
-				thepiece.netname = thepos;
-				return true;
+				in_check = true;
+				break;
 			}
 		}
 
 	thepiece.netname = thepos;
-
-	return false;
+	return in_check;
 }
 
 bool chess_king_checkspot(entity minig, entity king, string topos)
@@ -268,43 +324,14 @@ bool chess_king_checkspot(entity minig, entity king, string topos)
 	string oldpos = king.netname;
 	entity oldpiece = chess_find_piece(minig, topos, NULL);
 
-	if(oldpiece && oldpiece.team == king.team)
-		return false; // can't move there!
+	if(oldpiece && oldpiece.team == kteam)
+		return false;
+
 	king.netname = topos;
-
-	entity ignore = oldpiece;
-
-	entity e = NULL;
-	while ( ( e = findfloat(e,minigame_id,minig.minigame_id) ) )
-		if ( e.classname == "minigame_board_piece" && e.team != kteam )
-		{
-			int try = chess_move_try(minig, e.netname, topos, false, ignore);
-			if(CHESS_GOOD_MOVE(try))
-			{
-				king.netname = oldpos;
-				return true;
-			}
-		}
-
+	bool attacked = chess_check_with_ignore(minig, king, oldpiece);
 	king.netname = oldpos;
 
-	return false;
-}
-
-bool chess_check(entity minig, entity king)
-{
-	int kteam = king.team;
-
-	entity e = NULL;
-	while ( ( e = findfloat(e,minigame_id,minig.minigame_id) ) )
-		if ( e.classname == "minigame_board_piece" && e.team != kteam && e.chess_id != piece__King )
-		{
-			int try = chess_move_try(minig, e.netname, king.netname, false, NULL);
-			if(CHESS_GOOD_MOVE(try))
-				return true;
-		}
-
-	return false;
+	return attacked;
 }
 
 // renamed, as it would be silly to check other pieces here
@@ -318,11 +345,11 @@ bool chess_king_canmove(entity minigame, entity piece)
 			if(newpos == piece.netname) continue;
 			if(chess_king_checkspot(minigame, piece, newpos))
 				continue;
-			int try = chess_move_try(minigame, piece.netname, newpos, true, NULL);
+			int try = chess_move_try(minigame, piece.netname, newpos, true, NULL, false);
 
 			if(CHESS_GOOD_MOVE(try))
 			{
-				LOG_INFO("Can move to ", newpos, ", apparently");
+				//LOG_INFO("Can move to ", newpos, ", apparently");
 				return true; // don't bother wasting more resources, we have a valid spot
 			}
 		}
@@ -338,7 +365,7 @@ bool chess_tryallmoves(entity minigame, entity piece)
 	{
 		string newpos = minigame_tile_buildname(j, i);
 		if(newpos == piece.netname) continue;
-		int r = chess_move_try(minigame, piece.netname, newpos, true, NULL);
+		int r = chess_move_try(minigame, piece.netname, newpos, true, NULL, false);
 
 		if(CHESS_GOOD_MOVE(r))
 		{
@@ -366,22 +393,56 @@ bool chess_king_canbesaved(entity minigame, entity king)
 	return false;
 }
 
+bool chess_team_has_moves(entity minigame, int pteam)
+{
+	entity e = NULL;
+	while ( ( e = findfloat(e,minigame_id,minigame.minigame_id) ) )
+	{
+		if(e.classname != "minigame_board_piece" || e.team != pteam) continue;
+		if(e.chess_id == piece__King)
+		{
+			if(chess_king_canmove(minigame, e))
+				return true;
+		}
+		else if(chess_tryallmoves(minigame, e))
+			return true;
+	}
+	return false;
+}
+
 int chess_kingstatus(entity minigame, int pteam)
 {
-	return = CHESS_FINE;
+	int status = CHESS_FINE;
+	bool has_moves = chess_team_has_moves(minigame, pteam);
 
 	entity e = NULL;
 	while ( ( e = findfloat(e,minigame_id,minigame.minigame_id) ) )
-		if ( e.classname == "minigame_board_piece" )
+		if ( e.classname == "minigame_board_piece" && e.team == pteam && e.chess_id == piece__King )
 		{
-			if(e.team != pteam || e.chess_id != piece__King) continue;
-			if(!chess_check(minigame, e)) continue;
-			return = CHESS_CHECK;
-			e.chess_king_checked = true;
-			if(!chess_king_canmove(minigame, e))
-			if(!chess_king_canbesaved(minigame, e))
-				return CHESS_CHECKMATE;
+			if(chess_check(minigame, e))
+			{
+				e.chess_king_checked = true;
+				status = has_moves ? CHESS_CHECK : CHESS_CHECKMATE;
+			}
+			else
+			{
+				e.chess_king_checked = false;
+			}
 		}
+
+	return status;
+}
+
+// performs a basic clear along with deletion
+// ensures there can be no dead references to the piece
+void chess_remove_piece(entity piece)
+{
+	if(!piece)
+		return;
+	strfree(piece.netname);
+	piece.classname = "";
+	piece.minigame_id = 0;
+	delete(piece);
 }
 
 bool chess_move_piece(entity minigame, entity piece, string pos, int promote)
@@ -397,8 +458,7 @@ bool chess_move_piece(entity minigame, entity piece, string pos, int promote)
 
 	if(thepiece)
 	{
-		strfree(thepiece.netname);
-		delete(thepiece);
+		chess_remove_piece(thepiece);
 		thepiece = NULL;
 	}
 
@@ -424,8 +484,8 @@ bool chess_move_piece(entity minigame, entity piece, string pos, int promote)
 
 	if(thepiece)
 	{
-		strfree(thepiece.netname);
-		delete(thepiece);
+		chess_remove_piece(thepiece);
+		thepiece = NULL;
 	}
 
 	FOREACH_ENTITY_FLOAT_ORDERED(minigame_id, minigame.minigame_id,
@@ -463,6 +523,10 @@ int chess_get_promotion_piece(string promote)
 	return piece__Queen;
 }
 
+#ifdef SVQC
+void chess_ai_think(entity this);
+#endif
+
 // make a move
 void chess_move(entity minigame, entity player, string thepiece, string pos, string promotion)
 {
@@ -477,7 +541,7 @@ void chess_move(entity minigame, entity player, string thepiece, string pos, str
 		if(piece.chess_id == piece__King)
 		if(chess_king_checkspot(minigame, piece, pos))
 			return;
-		int r = chess_move_try(minigame, thepiece, pos, true, NULL);
+		int r = chess_move_try(minigame, thepiece, pos, true, NULL, false);
 		int promote = piece__Empty;
 		int rletter = 0, rnumber = 0;
 		string thepos = string_null;
@@ -534,16 +598,29 @@ void chess_move(entity minigame, entity player, string thepiece, string pos, str
 				++theirpcount;
 		});
 
+		int next_status = chess_kingstatus(minigame, minigame.chess_nexteam);
 		if(mypcount <= 1 && theirpcount <= 1) // if both sides have no actual pieces, it's a draw (kings can't take eachother)
 			minigame.minigame_flags = CHESS_TURN_DRAW; // TODO: also end up in a draw if more than 20 checks have been made
 		else if(mypcount >= 1 && !theirpcount) // special rule: enemy has no pieces while we have some, call it a victory!
 			minigame.minigame_flags = CHESS_TURN_WIN | player.team;
-		else if(chess_kingstatus(minigame, minigame.chess_nexteam) == CHESS_CHECKMATE)
+		else if(next_status == CHESS_CHECKMATE)
 			minigame.minigame_flags = CHESS_TURN_WIN | player.team;
+		else if(!chess_team_has_moves(minigame, minigame.chess_nexteam))
+			minigame.minigame_flags = CHESS_TURN_DRAW; // stalemate!
 		else
 			minigame.minigame_flags = CHESS_TURN_MOVE | minigame.chess_nexteam;
 
-		minigame_server_sendflags(minigame,MINIG_SF_UPDATE);
+		strcpy(minigame.chess_last_from, thepiece);
+		strcpy(minigame.chess_last_to, pos);
+		minigame_server_sendflags(minigame,MINIG_SF_UPDATE | CHESS_SF_LASTMOVE);
+
+#ifdef SVQC
+		if(minigame.chess_ai && minigame.minigame_flags == (CHESS_TURN_MOVE | minigame.chess_ai.team))
+		{
+			setthink(minigame.chess_ai, chess_ai_think);
+			minigame.chess_ai.nextthink = time + 0.5;
+		}
+#endif
 	}
 }
 
@@ -590,6 +667,322 @@ void chess_setup_pieces(entity minigame)
 
 #ifdef SVQC
 
+int chess_ai_piece_value(int pid)
+{
+	switch(pid)
+	{
+		case piece__Pawn:   return 100;
+		case piece__Knight: return 320;
+		case piece__Bishop: return 330;
+		case piece__Rook:   return 500;
+		case piece__Queen:  return 900;
+		case piece__King:   return 20000;
+		default:            return 0;
+	}
+}
+
+// Positional bonus: encourages center control, knight/bishop development, and pawn advancement
+int chess_ai_pos_bonus(int pid, int pteam, int x, int y)
+{
+	int rank = (pteam == 1) ? y : (7 - y);
+	int center_dist = fabs(3.5 - x) + fabs(3.5 - y);
+
+	switch(pid)
+	{
+		case piece__Pawn:
+			return rank * 12 + (4 - fabs(3.5 - x)) * 4;
+		case piece__Knight:
+		case piece__Bishop:
+			return (7 - center_dist) * 8 + (rank >= 1 ? 15 : 0);
+		case piece__Rook:
+			return (rank == 6 ? 25 : 0) + (4 - fabs(3.5 - x)) * 3;
+		case piece__Queen:
+			return (7 - center_dist) * 3;
+		case piece__King:
+			// Keep king safe on back rank early/midgame
+			return (rank == 0) ? 20 : -rank * 10;
+		default:
+			return 0;
+	}
+}
+
+entity chess_ai_grid[64];
+entity chess_ai_pieces[32];
+int chess_ai_piece_count;
+
+// Populate a fast 64-square lookup table once at the start of the AI's turn
+void chess_ai_build_cache(entity minigame)
+{
+	for(int i = 0; i < 64; ++i)
+		chess_ai_grid[i] = NULL;
+	chess_ai_piece_count = 0;
+
+	entity e = NULL;
+	while ( ( e = findfloat(e, minigame_id, minigame.minigame_id) ) )
+	{
+		if(e.classname != "minigame_board_piece")
+			continue;
+		int x = minigame_tile_letter(e.netname);
+		int y = minigame_tile_number(e.netname);
+		chess_ai_grid[y * 8 + x] = e;
+		if(chess_ai_piece_count < 32)
+		{
+			chess_ai_pieces[chess_ai_piece_count] = e;
+			++chess_ai_piece_count;
+		}
+	}
+}
+
+// Fast geometry pre-filter so we don't allocate strings or call chess_move_try for impossible squares
+bool chess_ai_can_reach_geom(int pid, int pteam, int fx, int fy, int tx, int ty)
+{
+	int dx = tx - fx;
+	int dy = ty - fy;
+	if(!dx && !dy) return false;
+	int adx = fabs(dx);
+	int ady = fabs(dy);
+
+	switch(pid)
+	{
+		case piece__Pawn:
+		{
+			int dir = (pteam == 1) ? 1 : -1;
+			if(dy == dir && (adx == 0 || adx == 1)) return true;
+			if(dy == dir * 2 && adx == 0) return true;
+			return false;
+		}
+		case piece__Knight:
+			return (dx && dy && (adx + ady == 3));
+		case piece__Bishop:
+			return (adx == ady);
+		case piece__Rook:
+			return (!dx != !dy);
+		case piece__Queen:
+			return (adx == ady || !dx != !dy);
+		case piece__King:
+			return ((adx == 0 || adx == 1) && (ady == 0 || ady == 1)) || (adx == 2 && ady == 0);
+		default:
+			return false;
+	}
+}
+
+// Evaluate the worst immediate counter-capture the opponent could make after our move
+int chess_ai_best_enemy_capture(entity minigame, int my_team, entity ignore_captured)
+{
+	int max_loss = 0;
+
+	for(int i = 0; i < chess_ai_piece_count; ++i)
+	{
+		entity enemy_p = chess_ai_pieces[i];
+		if(enemy_p.team == my_team || enemy_p == ignore_captured)
+			continue;
+
+		int fx = minigame_tile_letter(enemy_p.netname);
+		int fy = minigame_tile_number(enemy_p.netname);
+
+		for(int j = 0; j < chess_ai_piece_count; ++j)
+		{
+			entity my_p = chess_ai_pieces[j];
+			if(my_p.team != my_team)
+				continue;
+
+			int val = chess_ai_piece_value(my_p.chess_id);
+			if(max_loss >= val)
+				continue;
+
+			int tx = minigame_tile_letter(my_p.netname);
+			int ty = minigame_tile_number(my_p.netname);
+
+			if(!chess_ai_can_reach_geom(enemy_p.chess_id, enemy_p.team, fx, fy, tx, ty))
+				continue;
+
+			int r = chess_move_try(minigame, enemy_p.netname, my_p.netname, false, ignore_captured, false);
+			if(CHESS_GOOD_MOVE(r))
+			{
+				max_loss = val;
+			}
+		}
+	}
+	return max_loss;
+}
+
+void chess_ai_think(entity this)
+{
+	entity minigame = this.owner;
+	if(!minigame || !(minigame.minigame_flags & CHESS_TURN_MOVE))
+		return;
+
+	if((minigame.minigame_flags & CHESS_TURN_TEAM) != this.team)
+		return;
+
+	chess_ai_build_cache(minigame);
+
+	// Locate enemy king once instead of looping inside every candidate move
+	entity enemy_king = NULL;
+	for(int i = 0; i < chess_ai_piece_count; ++i)
+	{
+		entity kp = chess_ai_pieces[i];
+		if(kp.team != this.team && kp.chess_id == piece__King)
+		{
+			enemy_king = kp;
+			break;
+		}
+	}
+
+	int best_score = -999999;
+	RandomSelection_Init();
+
+	for(int i = 0; i < chess_ai_piece_count; ++i)
+	{
+		entity p = chess_ai_pieces[i];
+		if(p.team != this.team)
+			continue;
+
+		int fx = minigame_tile_letter(p.netname);
+		int fy = minigame_tile_number(p.netname);
+
+		for(int ty = 0; ty < CHESS_NUM_CNT; ++ty)
+		for(int tx = 0; tx < CHESS_LET_CNT; ++tx)
+		{
+			// Fast pre-filter: skip ~85% of squares before building any strings
+			if(!chess_ai_can_reach_geom(p.chess_id, this.team, fx, fy, tx, ty))
+				continue;
+
+			entity occupant = chess_ai_grid[ty * 8 + tx];
+			if(occupant && occupant.team == this.team)
+				continue;
+
+			string dest = minigame_tile_buildname(tx, ty);
+
+			if(p.chess_id == piece__King && chess_king_checkspot(minigame, p, dest))
+				continue;
+
+			int r = chess_move_try(minigame, p.netname, dest, true, NULL, false);
+			if(!CHESS_GOOD_MOVE(r))
+				continue;
+
+			if(chess_check_king_in_spot(minigame, p.netname, dest))
+				continue;
+
+			int score = 0;
+
+			// 1. Capture value via O(1) grid lookup
+			entity victim = occupant;
+			if(victim)
+				score += chess_ai_piece_value(victim.chess_id);
+			else if(p.chess_id == piece__Pawn && fx != tx && fy != ty)
+			{
+				victim = chess_ai_grid[fy * 8 + tx];
+				if(victim)
+					score += chess_ai_piece_value(piece__Pawn);
+			}
+
+			// 2. Promotion & Castling bonuses
+			if(r == response__Promotion)
+				score += 800;
+			else if(r == response__CastleK || r == response__CastleQ)
+				score += 60;
+
+			// 3. Positional delta
+			score += chess_ai_pos_bonus(p.chess_id, this.team, tx, ty)
+			       - chess_ai_pos_bonus(p.chess_id, this.team, fx, fy);
+
+			// 4. Simulate move temporarily
+			string orig_pos = p.netname;
+			p.netname = dest;
+
+			score -= chess_ai_best_enemy_capture(minigame, this.team, victim);
+
+			if(enemy_king && chess_check_with_ignore(minigame, enemy_king, victim))
+				score += 45;
+
+			p.netname = orig_pos;
+
+			if(score >= best_score + 1)
+			{
+				best_score = score;
+				RandomSelection_Init();
+				RandomSelection_AddString(strcat(p.netname, " ", dest), 1, 1);
+			}
+			else if(score == best_score)
+			{
+				RandomSelection_AddString(strcat(p.netname, " ", dest), 1, 1);
+			}
+		}
+	}
+
+	if(RandomSelection_chosen_string != "")
+	{
+		tokenize_console(RandomSelection_chosen_string);
+		chess_move(minigame, this, argv(0), argv(1), "q");
+	}
+}
+
+entity chess_ai_spawn(entity minigame, int pteam)
+{
+	entity ai = msle_spawn(minigame, new(pong_ai));
+	ai.minigame_players = ai;
+	ai.team = pteam;
+	setthink(ai, chess_ai_think);
+	minigame.chess_ai = ai;
+	return ai;
+}
+
+void chess_next_match(entity minigame, entity player)
+{
+	// Only allow rematch after a win, draw, or pending rematch confirmation
+	if(!(minigame.minigame_flags & (CHESS_TURN_WIN | CHESS_TURN_DRAW | CHESS_TURN_NEXT)))
+		return;
+
+	// In multiplayer (no AI), require both players to click Next Match
+	if(!minigame.chess_ai)
+	{
+		if(minigame.minigame_flags & (CHESS_TURN_WIN | CHESS_TURN_DRAW))
+		{
+			minigame.minigame_flags = CHESS_TURN_NEXT | player.team;
+			minigame_server_sendflags(minigame, MINIG_SF_UPDATE);
+			return;
+		}
+		else if((minigame.minigame_flags & CHESS_TURN_NEXT) && (minigame.minigame_flags & player.team))
+		{
+			// Same player clicked twice; keep waiting for opponent
+			return;
+		}
+	}
+
+	// Clear existing board pieces immediately
+	entity e = NULL;
+	while( (e = findfloat(e, minigame_id, minigame.minigame_id)) )
+	{
+		if(e.classname == "minigame_board_piece")
+		{
+			chess_remove_piece(e);
+		}
+		else if(e.classname == "minigame_player" && e.team != CHESS_SPECTATOR_TEAM)
+		{
+			// Swap White (1) and Black (2) for the new match
+			e.team = minigame_next_team(e.team, CHESS_TEAMS);
+			minigame_server_sendflags(e, CHESS_SF_TEAM);
+		}
+	}
+
+	if(minigame.chess_ai)
+	{
+		minigame.chess_ai.team = minigame_next_team(minigame.chess_ai.team, CHESS_TEAMS);
+		minigame_server_sendflags(minigame.chess_ai, CHESS_SF_TEAM);
+	}
+
+	strfree(minigame.chess_last_from);
+	strfree(minigame.chess_last_to);
+
+	// White (Team 1) always moves first in Chess
+	minigame.minigame_flags = CHESS_TURN_MOVE | CHESS_TURN_TEAM1;
+	chess_setup_pieces(minigame);
+
+	// If the AI is now White (Team 1), trigger its opening move
+	if(minigame.chess_ai && minigame.chess_ai.team == CHESS_TURN_TEAM1)
+		minigame.chess_ai.nextthink = time + 0.5;
+}
 
 // required function, handle server side events
 int chess_server_event(entity minigame, string event, ...)
@@ -611,11 +1004,22 @@ int chess_server_event(entity minigame, string event, ...)
 				strfree(e.netname);
 				delete(e);
 			}
+			if(minigame.chess_ai)
+			{
+				delete(minigame.chess_ai);
+				minigame.chess_ai = NULL;
+			}
+			strfree(minigame.chess_last_from);
+			strfree(minigame.chess_last_to);
 			return false;
 		}
 		case "join":
 		{
 			int pl_num = minigame_count_players(minigame);
+
+			// Don't allow joining a singleplayer match as a player (allow spectating)
+			if(minigame.chess_ai && pl_num >= 1)
+				return CHESS_SPECTATOR_TEAM;
 
 			// Don't allow more than 2 players
 			if(pl_num >= CHESS_TEAMS) { return CHESS_SPECTATOR_TEAM; }
@@ -637,6 +1041,25 @@ int chess_server_event(entity minigame, string event, ...)
 					if(event_blocked)
 						return true;
 					chess_move(minigame, ...(0,entity), (...(1,int) >= 3 ? argv(1) : string_null), (...(1,int) >= 3 ? argv(2) : string_null), (...(1,int) >= 4 ? strtolower(argv(3)) : string_null));
+					return true;
+				case "next":
+					if(event_blocked)
+						return true;
+					chess_next_match(minigame, player);
+					return true;
+				case "singleplayer":
+					if(event_blocked)
+						return true;
+					if(!minigame.chess_ai && minigame_count_players(minigame) == 1)
+					{
+						int aiteam = minigame_next_team(minigame.minigame_players.team, CHESS_TEAMS);
+						entity ai = chess_ai_spawn(minigame, aiteam);
+						if(minigame.minigame_flags == (CHESS_TURN_MOVE | aiteam))
+						{
+							setthink(ai, chess_ai_think);
+							ai.nextthink = time + 0.5;
+						}
+					}
 					return true;
 			}
 
@@ -660,6 +1083,15 @@ int chess_server_event(entity minigame, string event, ...)
 						sendf |= BIT(2);
 					WriteByte(MSG_ENTITY,sendf);
 				}
+			}
+			if(sent.classname == "minigame" && (sf & CHESS_SF_LASTMOVE))
+			{
+				WriteString(MSG_ENTITY, sent.chess_last_from);
+				WriteString(MSG_ENTITY, sent.chess_last_to);
+			}
+			if((sent.classname == "minigame_player" || sent.classname == "pong_ai") && (sf & CHESS_SF_TEAM))
+			{
+				WriteByte(MSG_ENTITY, sent.team);
 			}
 			return false;
 		}
@@ -716,7 +1148,7 @@ void chess_set_curr_piece(entity minigame, entity piece)
 	{
 		string newpos = minigame_tile_buildname(j, i);
 		if(newpos == chess_curr_piece.netname) continue;
-		int r = chess_move_try(minigame, chess_curr_piece.netname, newpos, true, NULL);
+		int r = chess_move_try(minigame, chess_curr_piece.netname, newpos, true, NULL, false);
 
 		if(CHESS_GOOD_MOVE(r))
 		{
@@ -802,6 +1234,24 @@ void chess_hud_board(vector pos, vector mySize)
 					tile_size, '0.5 0.5 0.5', panel_fg_alpha, DRAWFLAG_NORMAL);
 	}
 
+	// Highlight the last move's origin and destination squares
+	if(chess_valid_tile(active_minigame.chess_last_from))
+	{
+		tile_pos = minigame_tile_pos(active_minigame.chess_last_from, CHESS_NUM_CNT, CHESS_LET_CNT);
+		tile_pos = minigame_hud_denormalize(tile_pos, pos, mySize);
+		minigame_drawpic_centered(tile_pos,
+			minigame_texture("chess/tile_selected"),
+			tile_size, '1 0.85 0.2', panel_fg_alpha * 0.45, DRAWFLAG_ADDITIVE);
+	}
+	if(chess_valid_tile(active_minigame.chess_last_to))
+	{
+		tile_pos = minigame_tile_pos(active_minigame.chess_last_to, CHESS_NUM_CNT, CHESS_LET_CNT);
+		tile_pos = minigame_hud_denormalize(tile_pos, pos, mySize);
+		minigame_drawpic_centered(tile_pos,
+			minigame_texture("chess/tile_selected"),
+			tile_size, '1 0.85 0.2', panel_fg_alpha * 0.65, DRAWFLAG_ADDITIVE);
+	}
+
 	FOREACH_ENTITY_FLOAT_ORDERED(minigame_id, active_minigame.minigame_id,
 	{
 		if ( it.classname == "minigame_board_piece" )
@@ -823,6 +1273,12 @@ void chess_hud_board(vector pos, vector mySize)
 			{
 				minigame_drawpic_centered( tile_pos,  
 						minigame_texture("chess/tile_selected"),
+						tile_size, tile_color, panel_fg_alpha, DRAWFLAG_ADDITIVE );
+			}
+			else if(it.chess_king_checked)
+			{
+				minigame_drawpic_centered( tile_pos,  
+						minigame_texture("chess/tile_active"),
 						tile_size, tile_color, panel_fg_alpha, DRAWFLAG_ADDITIVE );
 			}
 
@@ -861,9 +1317,9 @@ void chess_hud_board(vector pos, vector mySize)
 		string player_name = "";
 		FOREACH_ENTITY_FLOAT_ORDERED(minigame_id, active_minigame.minigame_id,
 		{
-			if ( it.classname == "minigame_player" && 
+			if ( (it.classname == "minigame_player" || it.classname == "pong_ai") && 
 					it.team == (active_minigame.minigame_flags & CHESS_TURN_TEAM) )
-				player_name = entcs_GetName(it.minigame_playerslot-1);
+				player_name = (it.minigame_playerslot ? entcs_GetName(it.minigame_playerslot-1) : _("AI"));
 		});
 		
 		vector win_pos = pos+eY*(mySize_y-winfs_y)/2;
@@ -911,13 +1367,13 @@ void chess_hud_status(vector pos, vector mySize)
 	entity e;
 	FOREACH_MINIGAME_ENTITY(e)
 	{
-		if ( e.classname == "minigame_player" && e.team != CHESS_SPECTATOR_TEAM )
+		if ( (e.classname == "minigame_player" || e.classname == "pong_ai") && e.team != CHESS_SPECTATOR_TEAM )
 		{
 			mypos = pos;
 			if ( e.team == 2 )
 				mypos_y  += player_fontsize_y + ts_y;
 			minigame_drawcolorcodedstring_trunc(mySize_x,mypos,
-				entcs_GetName(e.minigame_playerslot-1),
+				(e.minigame_playerslot ? entcs_GetName(e.minigame_playerslot-1) : _("AI")),
 				player_fontsize, panel_fg_alpha, DRAWFLAG_NORMAL);
 			
 			mypos_y += player_fontsize_y;
@@ -937,11 +1393,29 @@ string chess_turn_to_string(int turnflags)
 		return _("You are spectating");
 
 	if ( turnflags & CHESS_TURN_WIN )
-		return "Well done, you win!";
-	
+	{
+		if ( (turnflags & CHESS_TURN_TEAM) != minigame_self.team )
+			return _("You lost! Select \"^1Next Match^7\" on the menu for a rematch!");
+		return _("Well done, you win! Select \"^1Next Match^7\" for a rematch!");
+	}
+
+	if ( turnflags & CHESS_TURN_DRAW )
+		return _("Stalemate! Select \"^1Next Match^7\" on the menu for a rematch!");
+
+	if ( turnflags & CHESS_TURN_NEXT )
+	{
+		if ( (turnflags & CHESS_TURN_TEAM) != minigame_self.team )
+			return _("Select \"^1Next Match^7\" on the menu to confirm the rematch!");
+		return _("Wait for your opponent to confirm the rematch");
+	}
+
 	if ( turnflags & CHESS_TURN_MOVE )
-		return "Strategize!";
-	
+	{
+		if ( (turnflags & CHESS_TURN_TEAM) != minigame_self.team )
+			return _("Wait for your opponent to make their move");
+		return _("Strategize!");
+	}
+
 	return "";
 }
 
@@ -994,7 +1468,14 @@ int chess_client_event(entity minigame, string event, ...)
 			chess_set_curr_pos("");
 			chess_curr_promotion = piece__Queen;
 			chess_curr_piece = NULL;
-			minigame.message = chess_turn_to_string(minigame.minigame_flags);
+			strcpy(minigame.message, chess_turn_to_string(minigame.minigame_flags));
+			return false;
+		}
+		case "deactivate":
+		{
+			strfree(minigame.message);
+			strfree(minigame.chess_last_from);
+			strfree(minigame.chess_last_to);
 			return false;
 		}
 		case "key_pressed":
@@ -1095,11 +1576,20 @@ int chess_client_event(entity minigame, string event, ...)
 			{
 				if ( sf & MINIG_SF_UPDATE )
 				{
-					sent.message = chess_turn_to_string(sent.minigame_flags);
+					strcpy(sent.message, chess_turn_to_string(sent.minigame_flags));
 					if ( sent.minigame_flags & minigame_self.team )
+					{
+						if(sent.minigame_flags & CHESS_TURN_NEXT)
+							chess_set_curr_piece(minigame, NULL);
 						minigame_prompt();
+					}
 					else
 						chess_set_curr_piece(minigame, NULL);
+				}
+				if ( sf & CHESS_SF_LASTMOVE )
+				{
+					strcpy(sent.chess_last_from, ReadString());
+					strcpy(sent.chess_last_to, ReadString());
 				}
 			}
 			if(sent.classname == "minigame_board_piece")
@@ -1114,7 +1604,26 @@ int chess_client_event(entity minigame, string event, ...)
 					sent.chess_king_checked = (sendf & BIT(2));
 				}
 			}
+			if((sent.classname == "minigame_player" || sent.classname == "pong_ai") && (sf & CHESS_SF_TEAM))
+			{
+				sent.team = ReadByte();
+			}
 
+			return false;
+		}
+		case "menu_show":
+		{
+			HUD_MinigameMenu_CustomEntry(...(0,entity),_("Next Match"),"next");
+			HUD_MinigameMenu_CustomEntry(...(0,entity),_("Single Player"),"singleplayer");
+			return false;
+		}
+		case "menu_click":
+		{
+			string cmd = ...(0,string);
+			if(cmd == "next")
+				minigame_cmd("next");
+			else if(cmd == "singleplayer")
+				minigame_cmd("singleplayer");
 			return false;
 		}
 	}

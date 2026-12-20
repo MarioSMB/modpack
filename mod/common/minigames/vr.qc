@@ -461,8 +461,6 @@ int vr_client_event(entity minigame, string event, ...)
 				if(sf & MINIG_SF_UPDATE)
 				{
 					sent.cnt = ReadByte();
-					if(!sent.cnt)
-						minigame.vr_targ = sent;
 				}
 			}
 			else if ( sent.classname == "minigame_player" && (sf & VR_SF_PLAYERSCORE ) )

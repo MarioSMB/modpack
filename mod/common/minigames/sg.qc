@@ -24,12 +24,51 @@ const int SG_KEY_SHOOT    = 0x04; // Shooting
 const int SG_MAX_PLAYERS = 2;
 const int SG_SPECTATOR_TEAM = 255; // must be above max teams and equal to or below 255
 .int    pong_score;                    // (minigame_player) number of goals
-.int    sg_keys;                     // (client) pressed keys
 .entity sg_shooters[SG_MAX_PLAYERS];// (minigame) shooters
 .float  pong_length;                   // (sg_shooter/sg_bullet) size (0,1)
 .entity sg_ai_shooter;                // (sg_ai) controlled shooter entity
 .bool sg_invincible;                 // (sg_shooter) invincibility frame when spawning
 .float sg_delay;                     // (sg_shooter) delay between attacks
+.float sg_shooter_speed;             // (sg_shooter) configured movement speed
+
+// NOTE: reuses pong fields
+
+#ifdef SVQC
+float autocvar_sv_minigames_sg_bullet_refire = 0.25;
+
+void sg_bullet_spawn(entity minigame, entity shooter);
+#endif
+
+// Moves the shooter
+void sg_shooter_move(entity this, int keys, float dt)
+{
+	if ( keys & SG_KEY_INCREASE ||
+		 keys & SG_KEY_DECREASE )
+	{
+		float pmovement = this.sg_shooter_speed * dt;
+		float halflen = this.pong_length/2;
+
+		if ( keys & SG_KEY_DECREASE )
+			pmovement *= -1;
+
+		this.origin_x = bound(halflen, this.origin_x+pmovement, 1-halflen);
+
+#ifdef SVQC
+		this.sg_invincible = false;
+#endif
+		minigame_server_sendflags(this,MINIG_SF_UPDATE);
+	}
+
+#ifdef SVQC
+	if((keys & SG_KEY_SHOOT) && (time >= this.sg_delay))
+	{
+		entity minigame = this.owner;
+		this.sg_invincible = false;
+		sg_bullet_spawn(minigame, this);
+		this.sg_delay = time + autocvar_sv_minigames_sg_bullet_refire;
+	}
+#endif
+}
 
 #ifdef SVQC
 
@@ -41,7 +80,6 @@ float autocvar_sv_minigames_sg_shooter_speed = 1;
 
 float autocvar_sv_minigames_sg_bullet_speed = 1.5;
 float autocvar_sv_minigames_sg_bullet_radius = 0.015;
-float autocvar_sv_minigames_sg_bullet_refire = 0.25;
 float autocvar_sv_minigames_sg_bullet_offset = 0.05;
 
 float autocvar_sv_minigames_sg_ai_thinkspeed = 0.1;
@@ -92,13 +130,25 @@ bool sg_winner_team(entity minigame, entity bullet, int pteam)
 	return ( shooter.realowner.minigame_players && shooter.realowner.minigame_players.pong_score >= autocvar_sv_minigames_sg_maxscore );
 }
 
-vector sg_team_to_shooterpos(int nteam);
+entity sg_shooter_spawn(entity minigame, int pl_team, entity real_player);
 void sg_shooter_reset(entity shooter)
 {
-	shooter.origin = sg_team_to_shooterpos(shooter.team);
-	shooter.sg_invincible = true;
-	shooter.realowner.minigame_players.sg_keys = 0;
-	shooter.SendFlags |= MINIG_SF_UPDATE;
+	entity real_player = shooter.realowner;
+	if(!real_player)
+		return; // uhhh
+
+	entity minigame = shooter.owner;
+	int nteam = shooter.team;
+
+	// clear the old shooter (TODO: make it explode?)
+	strfree(shooter.netname);
+	delete(shooter);
+
+	entity piece = sg_shooter_spawn(minigame, nteam, real_player);
+
+	// restore the AI's reference
+	if(real_player.classname == "pong_ai")
+		real_player.sg_ai_shooter = piece;
 }
 
 // Checks for a goal, when that happes adds scores and resets the shooter
@@ -179,7 +229,6 @@ void sg_ai_think(entity this)
 	float think_speed = autocvar_sv_minigames_sg_ai_thinkspeed;
 	this.nextthink = time + think_speed;
 
-	this.sg_keys = 0;
 	if(!(minigame.minigame_flags & SG_STATUS_PLAY))
 		return;
 
@@ -192,29 +241,32 @@ void sg_ai_think(entity this)
 			break;
 		}
 
+	int keys = 0;
 	if(targ && !targ.sg_invincible)
 	{
 		if(targ.origin.x > this.sg_ai_shooter.origin.x)
 		{
-			this.sg_keys = SG_KEY_INCREASE;
+			keys = SG_KEY_INCREASE;
 			this.sg_invincible = false;
 		}
 		else if(targ.origin.x < this.sg_ai_shooter.origin.x)
 		{
-			this.sg_keys = SG_KEY_DECREASE;
+			keys = SG_KEY_DECREASE;
 			this.sg_invincible = false;
 		}
 
 		if((targ.origin.x - this.sg_ai_shooter.origin.x) <= autocvar_sv_minigames_sg_ai_tolerance)
 		{
-			this.sg_keys |= SG_KEY_SHOOT;
+			keys |= SG_KEY_SHOOT;
 			this.sg_invincible = false;
 		}
 		else
 		{
-			this.sg_keys &= ~SG_KEY_SHOOT;
+			keys &= ~SG_KEY_SHOOT;
 		}
 	}
+
+	sg_shooter_move(this.sg_ai_shooter, keys, think_speed);
 }
 
 entity sg_ai_spawn(entity shooter)
@@ -231,50 +283,17 @@ entity sg_ai_spawn(entity shooter)
 	return ai;
 }
 
-// Moves the shooter
-void sg_shooter_think(entity this)
-{
-	entity minigame = this.owner;
-	float think_speed = autocvar_sys_ticrate;
-	this.nextthink = time + think_speed;
-
-	if(!(minigame.minigame_flags & SG_STATUS_PLAY))
-		return;
-
-	if ( this.realowner.minigame_players.sg_keys & SG_KEY_INCREASE ||
-		 this.realowner.minigame_players.sg_keys & SG_KEY_DECREASE )
-	{
-		float pmovement = autocvar_sv_minigames_sg_shooter_speed * think_speed;
-		float halflen = this.pong_length/2;
-
-		if ( this.realowner.minigame_players.sg_keys & SG_KEY_DECREASE )
-			pmovement *= -1;
-
-		this.origin_x = bound(halflen, this.origin_x+pmovement, 1-halflen);
-
-		this.SendFlags |= MINIG_SF_UPDATE;
-		this.sg_invincible = false;
-	}
-
-	if((this.realowner.minigame_players.sg_keys & SG_KEY_SHOOT) && (time >= this.sg_delay))
-	{
-		this.sg_invincible = false;
-		sg_bullet_spawn(minigame, this);
-		this.sg_delay = time + autocvar_sv_minigames_sg_bullet_refire;
-	}
-}
-
 vector sg_team_to_box_halfsize(int nteam, float length, float width)
 {
 	return vec2(length/2, width/2);
 }
 
-vector sg_team_to_shooterpos(int nteam)
+vector sg_team_to_shooterpos(int nteam, float offset)
 {
 	switch(nteam)
 	{
-		case 1: return '0.5 0.99 0';
-		case 2: return '0.5 0.01 0';
+		case 1: return vec3(0.5, 0.99 - offset, 0);
+		case 2: return vec3(0.5, 0.01 + offset, 0);
 		default:return '0 0 0';
 	}
 }
@@ -285,15 +304,14 @@ entity sg_shooter_spawn(entity minigame, int pl_team, entity real_player)
 {
 	entity shooter = msle_spawn(minigame,new(pong_paddle));
 	shooter.pong_length = autocvar_sv_minigames_sg_shooter_size;
-	shooter.origin = sg_team_to_shooterpos(pl_team);
-	setthink(shooter, sg_shooter_think);
-	shooter.nextthink = time;
+	shooter.origin = sg_team_to_shooterpos(pl_team, shooter.pong_length * 0.5);
 	shooter.team = pl_team;
 	shooter.sg_invincible = true;
 	shooter.m_mins = sg_team_to_box_halfsize(pl_team,-shooter.pong_length,-1/16);
 	shooter.m_maxs = sg_team_to_box_halfsize(pl_team,shooter.pong_length,1/16);
+	shooter.sg_shooter_speed = autocvar_sv_minigames_sg_shooter_speed;
 
-	if ( real_player == NULL )
+	if ( !real_player )
 		sg_ai_spawn(shooter);
 	else
 		shooter.realowner = real_player;
@@ -416,6 +434,26 @@ int sg_server_event(entity minigame, string event, ...)
 			}
 			return false;
 		}
+		case "player_move":
+		{
+			entity player = ...(0,entity);
+			bool event_blocked = (player.team == SG_SPECTATOR_TEAM || !(minigame.minigame_flags & SG_STATUS_PLAY));
+			if (event_blocked)
+				return true;
+
+			vector move = vec3(...(1, float), ...(2, float), ...(3, float));
+			int keys = 0;
+			keys = BITSET(keys, SG_KEY_INCREASE, move.y > 0);
+			keys = BITSET(keys, SG_KEY_DECREASE, move.y < 0);
+			entity client;
+			client = ...(4,entity); // working around a compiler bug...
+			bool wants_fire = (PHYS_INPUT_BUTTON_JUMP(client) || PHYS_INPUT_BUTTON_ATCK(client));
+			keys = BITSET(keys, SG_KEY_SHOOT, wants_fire);
+			entity shooter = minigame.sg_shooters[player.team - 1];
+			if(shooter)
+				sg_shooter_move(shooter, keys, PHYS_INPUT_TIMELENGTH);
+			return true;
+		}
 		case "cmd":
 		{
 			entity player = ...(0,entity);
@@ -427,42 +465,6 @@ int sg_server_event(entity minigame, string event, ...)
 						return true;
 					sg_next_match(minigame,...(0,entity));
 					return true;
-				case "+movei":
-					if(event_blocked)
-						return true;
-					player.sg_keys |= SG_KEY_INCREASE;
-					return true;
-				case "+moved":
-					if(event_blocked)
-						return true;
-					player.sg_keys |= SG_KEY_DECREASE;
-					return true;
-				case "-movei":
-					if(event_blocked)
-						return true;
-					player.sg_keys &= ~SG_KEY_INCREASE;
-					return true;
-				case "-moved":
-					if(event_blocked)
-						return true;
-					player.sg_keys &= ~SG_KEY_DECREASE;
-					return true;
-				case "move":
-					if(event_blocked)
-						return true;
-					if(argv(1))
-						player.sg_keys = stoi(argv(1));
-					return true;
-				case "+shoot":
-					if(event_blocked)
-						return true;
-					player.sg_keys |= SG_KEY_SHOOT;
-					return true;
-				case "-shoot":
-					if(event_blocked)
-						return true;
-					player.sg_keys &= ~SG_KEY_SHOOT;
-					return true;
 			}
 			return false;
 		}
@@ -473,6 +475,10 @@ int sg_server_event(entity minigame, string event, ...)
 			if ( sent.classname == "minigame_player" && (sf & SG_SF_PLAYERSCORE ) )
 			{
 				WriteLong(MSG_ENTITY,sent.pong_score);
+			}
+			else if(sent.classname == "pong_paddle" && (sf & MINIG_SF_CREATE))
+			{
+				WriteFloat(MSG_ENTITY,sent.sg_shooter_speed);
 			}
 			return false;
 		}
@@ -505,16 +511,9 @@ vector sg_team_to_color(int nteam)
 	}
 }
 
-int sg_keys_pressed;
-int sg_keys_pressed_old;
-
 // Required function, draw the game board
 void sg_hud_board(vector pos, vector mySize)
 {
-	if(sg_keys_pressed != sg_keys_pressed_old)
-		minigame_cmd(strcat("move ", itos(sg_keys_pressed)));
-	sg_keys_pressed_old = sg_keys_pressed;
-
 	minigame_hud_fitsqare(pos, mySize);
 	minigame_hud_simpleboard(pos,mySize,minigame_texture("sg/board"));
 
@@ -525,9 +524,21 @@ void sg_hud_board(vector pos, vector mySize)
 	{
 		if ( e.classname == "pong_ball" )
 		{
+			float myping = playerslots[player_localnum].ping;
+			float half_rtt = bound(0, myping * 0.0005, 0.4);
+			vector targ = e.origin + e.velocity * half_rtt;
+
+			if(targ.y < e.pong_length)
+				targ.y = e.pong_length + (e.pong_length - targ.y);
+			else if(targ.y > 1 - e.pong_length)
+				targ.y = (1 - e.pong_length) - (targ.y - (1 - e.pong_length));
+
+			float lerp = 1.0 - exp(-30 * frametime);
+			e.pong_visual_pos += (targ - e.pong_visual_pos) * lerp;
+
 			// Note: 4*radius = 2*diameter because the image is large enough to fit the glow around the bullet
 			obj_size =  minigame_hud_denormalize_size('4 4 0'*e.pong_length,pos,mySize);
-			obj_pos = minigame_hud_denormalize(e.origin,pos,mySize);
+			obj_pos = minigame_hud_denormalize(e.pong_visual_pos,pos,mySize);
 
 			minigame_drawpic_centered( obj_pos, minigame_texture("sg/bullet"),
 					obj_size, '1 1 1', panel_fg_alpha, DRAWFLAG_NORMAL );
@@ -538,7 +549,26 @@ void sg_hud_board(vector pos, vector mySize)
 		}
 		else if ( e.classname == "pong_paddle" )
 		{
-			obj_pos = minigame_hud_denormalize(e.origin,pos,mySize);
+			bool is_local_paddle = (e.team == minigame_self.team);
+
+			if(!is_local_paddle)
+			{
+				// Smoothly lerp visual position toward the predicted e.origin
+				float lerp_speed = 20;
+				float lerp = 1.0 - exp(-lerp_speed * frametime);
+
+				vector diff = e.origin - e.pong_visual_pos;
+				if (vdist(diff, <, 0.0005))
+					e.pong_visual_pos = e.origin;
+				else
+					e.pong_visual_pos += diff * lerp;
+			}
+			else
+			{
+				e.pong_visual_pos = e.origin;
+			}
+
+			obj_pos = minigame_hud_denormalize(e.pong_visual_pos,pos,mySize);
 			obj_size = minigame_hud_denormalize_size(eX / 16 + eY*e.pong_length,pos,mySize);
 
 			drawrotpic(obj_pos, sg_team_to_angle(e.team), minigame_texture("sg/shooter"),
@@ -644,7 +674,6 @@ int sg_client_event(entity minigame, string event, ...)
 	{
 		case "activate":
 		{
-			sg_keys_pressed = sg_keys_pressed_old = 0;
 			return false;
 		}
 		case "deactivate":
@@ -652,55 +681,81 @@ int sg_client_event(entity minigame, string event, ...)
 			strfree(minigame.message);
 			return false;
 		}
-		case "key_pressed":
-		case "key_released":
-			if ((minigame.minigame_flags & SG_STATUS_PLAY) && minigame_self.team != SG_SPECTATOR_TEAM)
-				switch ( ...(0,int) )
+		case "player_move":
+		{
+			bool event_blocked = (minigame_self.team == SG_SPECTATOR_TEAM || !(minigame.minigame_flags & SG_STATUS_PLAY));
+			if (event_blocked)
+				return true;
+
+			vector move = vec3(...(1, float), ...(2, float), ...(3, float));
+			entity paddle = NULL; // TODO: cache
+			entity e;
+			FOREACH_MINIGAME_ENTITY(e)
+			{
+				if ( e.classname == "pong_paddle" && e.team == minigame_self.team )
 				{
-					case K_UPARROW:
-					case K_KP_UPARROW:
-					case K_LEFTARROW:
-					case K_KP_LEFTARROW:
-						if (event == "key_pressed")
-						{
-							//minigame_cmd("+moved");
-							sg_keys_pressed |= SG_KEY_DECREASE;
-						}
-						else
-						{
-							//minigame_cmd("-moved");
-							sg_keys_pressed &= ~SG_KEY_DECREASE;
-						}
-						return true;
-					case K_DOWNARROW:
-					case K_KP_DOWNARROW:
-					case K_RIGHTARROW:
-					case K_KP_RIGHTARROW:
-						if (event == "key_pressed")
-						{
-							//minigame_cmd("+movei");
-							sg_keys_pressed |= SG_KEY_INCREASE;
-						}
-						else
-						{
-							//minigame_cmd("-movei");
-							sg_keys_pressed &= ~SG_KEY_INCREASE;
-						}
-						return true;
-					case K_SPACE:
-						if (event == "key_pressed")
-						{
-							//minigame_cmd("+movei");
-							sg_keys_pressed |= SG_KEY_SHOOT;
-						}
-						else
-						{
-							//minigame_cmd("-movei");
-							sg_keys_pressed &= ~SG_KEY_SHOOT;
-						}
-						return true;
+					paddle = e;
+					break;
 				}
-			return false;
+			}
+			if(!paddle)
+				return true; // nope?
+
+			int keys = 0;
+			keys = BITSET(keys, SG_KEY_INCREASE, move.y > 0);
+			keys = BITSET(keys, SG_KEY_DECREASE, move.y < 0);
+
+			sg_shooter_move(paddle, keys, PHYS_INPUT_TIMELENGTH);
+			return true;
+		}
+		case "prediction_save":
+		{
+			entity e;
+			FOREACH_MINIGAME_ENTITY(e)
+			{
+				if ( e.classname == "pong_paddle" && e.team == minigame_self.team )
+				{
+					e.pong_server_pos = e.origin;
+				}
+			}
+			return true;
+		}
+		case "prediction_undo":
+		{
+			entity e;
+			FOREACH_MINIGAME_ENTITY(e)
+			{
+				if ( e.classname == "pong_paddle" && e.team == minigame_self.team )
+				{
+					e.origin = e.pong_server_pos;
+				}
+			}
+			return true;
+		}
+		case "prediction_fromserver_pre":
+		{
+			entity e;
+			FOREACH_MINIGAME_ENTITY(e)
+			{
+				if ( e.classname == "pong_paddle" && e.team == minigame_self.team )
+				{
+					e.pong_visual_pos = e.pong_net_origin;
+				}
+			}
+			return true;
+		}
+		case "prediction_fromserver_post":
+		{
+			entity e;
+			FOREACH_MINIGAME_ENTITY(e)
+			{
+				if ( e.classname == "pong_paddle" && e.team == minigame_self.team )
+				{
+					e.origin = e.pong_visual_pos;
+				}
+			}
+			return true;
+		}
 		case "network_receive":
 		{
 			entity sent = ...(0,entity);
@@ -714,9 +769,23 @@ int sg_client_event(entity minigame, string event, ...)
 				if ( sf & MINIG_SF_UPDATE )
 				{
 					strcpy(sent.message, sg_message(sent.minigame_flags));
-					if(minigame.minigame_flags & SG_STATUS_WIN)
-						sg_keys_pressed = sg_keys_pressed_old = 0;
 				}
+			}
+			else if(sent.classname == "pong_ball")
+			{
+				if(sf & MINIG_SF_CREATE)
+					sent.pong_visual_pos = sent.origin;
+			}
+			else if(sent.classname == "pong_paddle")
+			{
+				if(sf & MINIG_SF_CREATE)
+				{
+					sent.sg_shooter_speed = ReadFloat();
+					sent.pong_visual_pos = sent.origin;
+					sent.pong_server_pos = sent.origin;
+				}
+				if(sf & (MINIG_SF_UPDATE | MINIG_SF_CREATE))
+					sent.pong_net_origin = sent.origin;
 			}
 			return false;
 		}

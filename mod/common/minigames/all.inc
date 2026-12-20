@@ -6,4 +6,4 @@
 #include "nim.qc"
 #include "sg.qc"
 #include "asteroids.qc"
-//#include "vr.qc"
+#include "vr.qc"
