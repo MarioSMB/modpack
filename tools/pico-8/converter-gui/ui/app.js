@@ -522,8 +522,8 @@ async function runPreview() {
 			const heavy = /ran too long/.test(r.error);
 			ov.className = 'screen-overlay error';
 			ov.replaceChildren(el('div', {},
-				el('div', { text: heavy ? `The interpreter gave up on a heavy frame after ${r.frameCount} frames.` : `The cart stopped with an error after ${r.frameCount} frames:` }),
-				el('div', { class: 'small', style: 'margin-top:8px;color:var(--text);font-weight:400', text: heavy ? 'The in-game Game Boy spreads heavy frames over several ticks, so the cart may still play there. Try it in-game.' : r.error }),
+				el('div', { text: r.flipLoop ? `The preview cannot run this cart's flip() loop (stopped after ${r.frameCount} frames).` : heavy ? `The interpreter gave up on a heavy frame after ${r.frameCount} frames.` : `The cart stopped with an error after ${r.frameCount} frames:` }),
+				el('div', { class: 'small', style: 'margin-top:8px;color:var(--text);font-weight:400', text: r.flipLoop ? 'The cart draws its own frames with flip() outside _update/_draw (often a title screen or the whole game). The in-game Game Boy pauses at each flip(), so it should play there. Try it in-game.' : heavy ? 'The in-game Game Boy spreads heavy frames over several ticks, so the cart may still play there. Try it in-game.' : r.error }),
 				player.frames.length ? el('div', { class: 'small muted', style: 'margin-top:14px;font-weight:400', text: 'Click to see the frames that did run.' }) : null));
 			ov.onclick = () => { ov.hidden = true; };
 		} else ov.hidden = true;

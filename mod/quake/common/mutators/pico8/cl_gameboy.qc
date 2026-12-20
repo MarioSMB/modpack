@@ -731,7 +731,7 @@ void gb_scan_carts()
 		if (!gb_buf_has_ci(gb_warned_buf, stem))
 		{
 			bufstr_add(gb_warned_buf, stem, true);
-			LOG_INFOF("p8: skipped unextracted '%s.p8.png' (stock DarkPlaces cannot read binary PNGs; run 'node tools/pico-8/pico-8.mjs extract %s.p8.png' or rebuild with build.sh -a)", stem, stem);
+			LOG_INFOF("p8: skipped unextracted '%s.p8.png' (stock DarkPlaces cannot read binary PNGs; convert it with the PICO-8 Cart Converter app, tools/pico-8/p8-converter.cmd or p8-converter.sh, or run 'node tools/pico-8/pico-8.mjs extract %s.p8.png', or rebuild with build.sh -a)", stem, stem);
 		}
 	}
 	buf_del(raw_pngs);
@@ -2313,7 +2313,7 @@ MUTATOR_HOOKFUNCTION(pico8_gameboy, CSQC_ConsoleCommand)
 		}
 		if (gb_unextracted_png_count > 0)
 		{
-			LOG_INFOF("p8: %d unextracted .p8.png file(s) skipped (convert with 'node tools/pico-8/pico-8.mjs extract <file.p8.png>' or package via build.sh -a):", gb_unextracted_png_count);
+			LOG_INFOF("p8: %d unextracted .p8.png file(s) skipped (convert them with the PICO-8 Cart Converter app, tools/pico-8/p8-converter.cmd or p8-converter.sh, or 'node tools/pico-8/pico-8.mjs extract <file.p8.png>', or package via build.sh -a):", gb_unextracted_png_count);
 			for (float j = 0; j < gb_unextracted_png_count; ++j)
 				LOG_INFOF("  %s.p8.png", bufstr_get(gb_unextracted_buf, j));
 		}
