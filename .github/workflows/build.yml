@@ -58,7 +58,7 @@ jobs:
           VERSION_TAG=$(git describe --tags --dirty="~" --always)
           echo "CURRENT_BRANCH=${CURRENT_BRANCH}" >> "$GITHUB_ENV"
           echo "VERSION_TAG=${VERSION_TAG}" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=progs-${CURRENT_BRANCH}-${VERSION_TAG}" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=progs-${CURRENT_BRANCH//\//-}-${VERSION_TAG}" >> "$GITHUB_ENV"
 
       # Upload the files in build folder
       - name: Upload Artifacts
