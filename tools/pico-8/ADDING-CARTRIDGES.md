@@ -6,6 +6,32 @@ Many games downloaded from the PICO-8 BBS come as **`.p8.png`** image cartridges
 
 ---
 
+## Easiest: the PICO-8 Cart Converter app
+
+A small window you drag cartridges onto. It converts them, checks each one with the Game Boy's compiler, lets you test-run the first seconds, and saves the `.p8` files where the Game Boy finds them.
+
+1. Install [Node.js](https://nodejs.org/) (v20 or newer). Nothing else is needed.
+2. Start the converter:
+   - **Windows:** double-click `tools/pico-8/p8-converter.cmd`.
+   - **Linux / macOS:** run `tools/pico-8/p8-converter.sh` (or `node tools/pico-8/converter-gui/server.mjs`).
+3. Drop `.p8.png` files, or whole folders of them, onto the window. Each cart gets a card showing its label, title, author, size and status:
+   - **Ready**: converted, and the Game Boy's compiler accepts it.
+   - **Check notes**: converted, with something to know first (a multi-cart game that needs its companion carts, or an `#include` that needs its files beside it).
+   - **Will not run**: converted, but the compiler rejected the code, so the cart will not start in-game.
+   - **Failed**: not a PICO-8 cartridge image.
+4. Optional: **▶ Test run** plays the first 3–20 seconds in the reference PICO-8 interpreter (`tools/pico-8/pico-8.mjs`). **{ } Code** shows the extracted Lua. **⬇ Download .p8** saves a single file anywhere.
+5. Under **Save to**, choose a destination:
+   - **Xonotic user folder**: `data/p8` in your Xonotic user directory. Playable right away, no rebuild.
+   - **Mod source**: `assets/gameboy/data/p8` in this repo, packed into `zzz-gameboy-pico8.pk3` by the next `./build.sh -a`.
+   - Any other folder, typed in or picked with **Browse…**.
+6. Optionally type a **Category** (a sub-folder, which becomes a menu category such as `platformers` or `action/shmups`), or tick **Use dropped folder names as categories**. Then press **Save**. Each saved card shows the console command that loads it, for example `cl_cmd p8_load platformers/celeste`.
+
+The output is byte-for-byte identical to the `extract` command below and to the `build.sh -a` auto-extraction, because all three use the same extractor (`tools/pico-8/p8png.mjs`).
+
+The converter runs a private web server on `127.0.0.1` only. It opens as an app window in Edge or Chrome, and closing that window stops it. Pass `--browser` to use a normal browser tab instead (it then stops after 30 idle minutes, or when you click **Quit**). Other options: `--no-open` and `--port N`.
+
+---
+
 ## Option 1: Building the mod (automatic)
 
 If you are building the modpack with `build.sh`, you can drop `.p8.png` files straight into the Game Boy folder and let the build script convert them for you:
