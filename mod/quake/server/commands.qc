@@ -4,6 +4,8 @@ STATIC_INIT(qmod_cmds)
 {
 	localcmd("\nalias ircmsg \"sv_cmd ircmsg ${* ?}\"\n");
 	localcmd("\nalias _ircmessage \"ircmsg ${* ?}\"\n");
+
+	localcmd("\nalias gotorandom \"sv_cmd gotorandom\"\n");
 }
 
 void IRCSay(string msgstr)
