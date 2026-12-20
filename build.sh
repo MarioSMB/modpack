@@ -148,26 +148,38 @@ export BUILD_MOD="${TMP_MOD}"
 
 MAKE_ARGS=()
 # Avoid xonotic/qcsrc/Makefile:21 (tab-indented $(warning) when zip/7z/7za are absent from PATH).
+# Never export ZIP (or pass ZIP="zip ..." to make, which GNU Make exports to recipes):
+# Info-ZIP `zip` (including MSYS2) reads the ZIP env var as extra CLI arguments, causing it
+# to treat the first token ("zip") as the output archive ("zip.zip") and the real .pk3 path
+# as a missing input file ("zip warning: name not matched: ...pk3").
 if [[ -z "${ZIP:-}" ]]; then
   if command -v zip >/dev/null 2>&1; then
-    ZIP="zip -9mD"
+    # Let xonotic/qcsrc/Makefile set an unexported ZIP := zip -9mD when `which zip` works.
+    if ! command -v which >/dev/null 2>&1 || ! which zip >/dev/null 2>&1; then
+      MAKE_ARGS+=("ZIP=env -u ZIP -u ZIPOPT zip -9mD")
+    fi
   else
     if ! command -v 7z >/dev/null 2>&1 && [[ -x "/c/Program Files/7-Zip/7z.exe" ]]; then
       export PATH="/c/Program Files/7-Zip:${PATH}"
     fi
     if command -v 7z >/dev/null 2>&1; then
-      ZIP="7z a -tzip -mx=9 -sdel"
+      MAKE_ARGS+=("ZIP=7z a -tzip -mx=9 -sdel")
     elif command -v 7za >/dev/null 2>&1; then
-      ZIP="7za a -tzip -mx=9 -sdel"
+      MAKE_ARGS+=("ZIP=7za a -tzip -mx=9 -sdel")
     elif command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1; then
       PY_ZIP="$(command -v python3 || command -v python)"
-      ZIP="${PY_ZIP} -c \"import os,sys,zipfile; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED,compresslevel=9); [z.write(f) for f in sys.argv[2:]]; z.close(); [os.remove(f) for f in sys.argv[2:]]\""
+      MAKE_ARGS+=("ZIP=${PY_ZIP} -c \"import os,sys,zipfile; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED,compresslevel=9); [z.write(f) for f in sys.argv[2:]]; z.close(); [os.remove(f) for f in sys.argv[2:]]\"")
     fi
   fi
-fi
-if [[ -n "${ZIP:-}" ]]; then
-  export ZIP
-  MAKE_ARGS+=("ZIP=${ZIP}")
+else
+  case "${ZIP}" in
+  zip | zip\ * | */zip | */zip\ *)
+    MAKE_ARGS+=("ZIP=env -u ZIP -u ZIPOPT ${ZIP}")
+    ;;
+  *)
+    MAKE_ARGS+=("ZIP=${ZIP}")
+    ;;
+  esac
 fi
 
 # On Windows Git Bash without cc on PATH, fall back to LLVM clang (or gcc) for QC preprocessing.
@@ -233,7 +245,7 @@ else
       fi
       rm -f "${GAMEBOY_PK3}"
       if command -v zip >/dev/null 2>&1; then
-        (cd "${GAMEBOY_STAGE}" && zip -9r "${GAMEBOY_PK3}" .)
+        (cd "${GAMEBOY_STAGE}" && env -u ZIP -u ZIPOPT zip -9r "${GAMEBOY_PK3}" .)
       elif command -v 7z >/dev/null 2>&1; then
         (cd "${GAMEBOY_STAGE}" && 7z a -tzip -mx=9 "${GAMEBOY_PK3}" .)
       elif command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1; then
