@@ -206,7 +206,16 @@ if ! make -C xonotic "${MAKE_ARGS[@]}" "${MAKE_TARGETS[@]}"; then
   exit 1
 else
   if ((TARGET_ALL == 1)); then
-    cp xonotic/qcsrc/csprogs-*.pk3 "${BUILD_OUT}" 2>/dev/null || true
+    CSPROGS_PK3="xonotic/qcsrc/csprogs-${WATERMARK}.pk3"
+    if [[ ! -s "${CSPROGS_PK3}" ]]; then
+      echo " -> Error: expected ${CSPROGS_PK3} was not created by 'make pk3'... aborting"
+      exit 1
+    fi
+    cp -f "${CSPROGS_PK3}" "${BUILD_OUT}/"
+    if [[ ! -s "${BUILD_OUT}/csprogs-${WATERMARK}.pk3" ]]; then
+      echo " -> Error: failed to copy csprogs-${WATERMARK}.pk3 into ${BUILD_OUT}... aborting"
+      exit 1
+    fi
     if [[ -d "assets/gameboy" ]]; then
       echo "=> Packaging companion Gameboy PICO-8 pk3..."
       GAMEBOY_PK3="${BUILD_OUT}/zzz-gameboy-pico8.pk3"
@@ -251,6 +260,13 @@ else
       elif command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1; then
         PY="$(command -v python3 || command -v python)"
         "$PY" -c "import os, zipfile, sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,f), os.path.relpath(os.path.join(r,f), sys.argv[2]).replace(os.sep,'/')) for r,_,fs in os.walk(sys.argv[2]) for f in fs]; z.close()" "${GAMEBOY_PK3}" "${GAMEBOY_STAGE}"
+      else
+        echo " -> Error: no zip, 7z, or python found to package ${GAMEBOY_PK3}... aborting"
+        exit 1
+      fi
+      if [[ ! -s "${GAMEBOY_PK3}" ]]; then
+        echo " -> Error: expected ${GAMEBOY_PK3} was not created... aborting"
+        exit 1
       fi
       cleanup_gameboy_stage
       trap - EXIT
