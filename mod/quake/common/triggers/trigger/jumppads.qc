@@ -357,7 +357,14 @@ void fakemonster_start(entity this)
 spawnfunc(trigger_once);
 
 .void(entity this) use_hack; // these functions almost always are just single param functions...
-void notnull_use(entity this, entity actor, entity trigger) { if(this.use_hack) this.use_hack(this); }
+void notnull_use(entity this, entity actor, entity trigger)
+{
+	if(this.use_hack)
+	{
+		makevectors(this.angles); // we may call a weapon attack, at least make it seem to work?
+		this.use_hack(this);
+	}
+}
 
 .void(entity this, entity toucher) notnull_touch;
 

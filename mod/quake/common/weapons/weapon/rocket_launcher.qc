@@ -10,7 +10,7 @@ void W_FireRocket(entity this, .entity weaponentity)
 	this.punchangle_x = -2 * autocvar_sv_quake_recoil;
 
 	Projectile ptype = PROJECTILE_ROCKET;
-	vector org = W_Shotorg(this, weaponentity);
+	vector org = (IS_PLAYER(this)) ? W_Shotorg(this, weaponentity) : v_forward;
 	vector dir = qc_aim_fromorg(this, org, ptype.m_speed);
 
 	Projectile_Create(ptype, this, org, dir, WEP_ROCKET_LAUNCHER.m_id);

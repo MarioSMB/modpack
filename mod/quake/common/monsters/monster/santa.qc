@@ -504,6 +504,7 @@ METHOD(Santa, mr_setup, bool(Santa this, entity actor))
 		precache_sound("xmas/santa/hohoho.wav");
 		precache_sound("xmas/santa/laugh1.wav");
 		precache_sound("xmas/santa/laugh3_com.wav");
+		precache_sound("xmas/santa/sight.wav");
 		actor.checkattack = SantaCheckAttack;
 		actor.th_stand = santa_stand1;
 		actor.th_walk = santa_walk1;

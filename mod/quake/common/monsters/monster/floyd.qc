@@ -339,7 +339,8 @@ void floyd_die(entity this, entity inflictor, entity attacker, int deathtype)
 
 	// regular death
 	_sound(this, CH_VOICE, "floyd/death.wav", 1, ATTN_NORM);
-	floyd_death2(this); //skip $death1, which is the idle frame
+	setthink(this, floyd_death2); //skip $death1, which is the idle frame
+	this.nextthink = time;
 }
 
 void floyd_roll(entity this)
