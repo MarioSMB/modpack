@@ -168,6 +168,7 @@ export function machine(prog, opt = {}) {
 	let fillpMask = 0, fillpTrans = false, lineValid = false, lineX = 0, lineY = 0;
 	let fillpFlags = 0, colorFlags = 0, rpal;
 	const defaultRpal = [0, 1, 18, 19, 36, 21, 214, 103, 72, 73, 154, 59, 220, 93, 142, 239];
+	let mapPage = 0x20, mapWidth = 128;
 	let gfxPage = 0x00, scrPage = 0x60, printAttr = 0, btnpDelay = 15, btnpInterval = 4;
 	let stopped = false, targetFps = 30, timeTicks = 2;
 	let musicPat = -1, chSfx = [-1, -1, -1, -1];
@@ -344,14 +345,33 @@ export function machine(prog, opt = {}) {
 		}
 	}
 	function spr(n, x, y, w = 1, h = 1, fx, fy) { n = flr(n); if (n < 0 || n > 255) return; blit((n % 16) * 8, flr(n / 16) * 8, w * 8, h * 8, x, y, w * 8, h * 8, fx, fy); }
+	// 0x5f56 / 0x5f57 move the map (for example into upper RAM at 0x8000 for a 256-wide "big map").
+	// Same addressing as p8_map_address() in cl_pico8.qc; 0x20 / 128 is the standard map.
+	function mapAddress(x, y) {
+		const width = mapWidth || 256, base = (mapPage < 0x20 ? mapPage + 0x20 : mapPage) * 256;
+		const height = flr(((base >= 0x8000 ? 0x10000 : 0x4000) - base) / width);
+		return x < 0 || y < 0 || x >= width || y >= height ? -1 : base + y * width + x;
+	}
 	function mget(x, y) {
-		x = flr(x); y = flr(y); if (x < 0 || y < 0 || x >= 128 || y >= 64) return 0;
+		x = flr(x); y = flr(y);
+		if (mapPage !== 0x20 || mapWidth !== 128) {
+			const addr = mapAddress(x, y);
+			if (addr < 0) return 0;
+			return addr >= 0x3000 && addr < 0x4000 ? peek(addr - 0x2000) : peek(addr);
+		}
+		if (x < 0 || y < 0 || x >= 128 || y >= 64) return 0;
 		if (y < 32) return map[y * 128 + x];
 		const i = (y - 32) * 128 + x, px = (i % 64) * 2, py = 64 + flr(i / 64);
 		return gfx[py * 128 + px] + 16 * gfx[py * 128 + px + 1];
 	}
 	function mset(x, y, v) {
-		x = flr(x); y = flr(y); v = flr(v) & 255; if (x < 0 || y < 0 || x >= 128 || y >= 64) return;
+		x = flr(x); y = flr(y); v = flr(v) & 255;
+		if (mapPage !== 0x20 || mapWidth !== 128) {
+			const addr = mapAddress(x, y);
+			if (addr >= 0) poke(addr >= 0x3000 && addr < 0x4000 ? addr - 0x2000 : addr, v);
+			return;
+		}
+		if (x < 0 || y < 0 || x >= 128 || y >= 64) return;
 		if (y < 32) { map[y * 128 + x] = v; return; }
 		const i = (y - 32) * 128 + x, px = (i % 64) * 2, py = 64 + flr(i / 64);
 		gfx[py * 128 + px] = v & 15; gfx[py * 128 + px + 1] = v >> 4;
@@ -595,7 +615,7 @@ export function machine(prog, opt = {}) {
 	function peek(a) {
 		a = flr(a) & 0xffff;
 		if (a < 0x2000) return gfx[flr(a / 64) * 128 + (a % 64) * 2] + 16 * gfx[flr(a / 64) * 128 + (a % 64) * 2 + 1];
-		if (a < 0x3000) { const i = a - 0x2000; return i < 4096 ? map[i] : mget(i % 128, flr(i / 128)); }
+		if (a < 0x3000) { const i = a - 0x2000; return i < 4096 ? map[i] : peek(i - 4096 + 0x1000); }
 		if (a < 0x3100) return gff[a - 0x3000];
 		if (a < 0x3200) return musicRam[a - 0x3100];
 		if (a < 0x4300) return sfxRam[a - 0x3200];
@@ -619,6 +639,8 @@ export function machine(prog, opt = {}) {
 		if (a >= RNG_BASE && a < RNG_BASE + RNG_BYTES) return rngRam.getUint8(a - RNG_BASE);
 		if (a === 0x5f54) return gfxPage;
 		if (a === 0x5f55) return scrPage;
+		if (a === 0x5f56) return mapPage;
+		if (a === 0x5f57) return mapWidth;
 		if (a === 0x5f58) return printAttr;
 		if (a === 0x5f5c) return btnpDelay;
 		if (a === 0x5f5d) return btnpInterval;
@@ -654,6 +676,8 @@ export function machine(prog, opt = {}) {
 		else if (a >= RNG_BASE && a < RNG_BASE + RNG_BYTES) rngRam.setUint8(a - RNG_BASE, v);
 		else if (a === 0x5f54) gfxPage = v;
 		else if (a === 0x5f55) scrPage = v;
+		else if (a === 0x5f56) mapPage = (v >= 0x10 && v <= 0x3f) || v >= 0x80 ? v : 0x20;
+		else if (a === 0x5f57) mapWidth = v;
 		else if (a === 0x5f58) printAttr = v;
 		else if (a === 0x5f5c) btnpDelay = v;
 		else if (a === 0x5f5d) btnpInterval = v;
@@ -1080,6 +1104,9 @@ export function machine(prog, opt = {}) {
 	def('stat', (a) => {
 		const s = flr(N0(a[0]));
 		if (s === 4 || s === 6) return one('');
+		// Flags are booleans, as in cl_pico8.qc: 0 would be truthy in Lua and spin `while stat(30) do`.
+		if (s === 28 || s === 30 || s === 120 || s === 121) return one(false); // key held, key waiting, serial/GPIO data
+		if (s === 31) return one(''); // no typed key
 		if (s === 7 || s === 8) return one(targetFps);
 		if (s >= 46 && s <= 49) return one(chSfx[s - 46]);
 		if (s === 54) return one(musicPat);
@@ -1109,6 +1136,10 @@ export function machine(prog, opt = {}) {
 		return [];
 	});
 	def('flip', () => []);
+	// Undocumented PICO-8 call. Like cl_pico8.qc (B_SET_FPS), it only changes the rate until the next
+	// frame picks 30 or 60 again from whether _update60 exists.
+	def('_set_fps', (a) => { const fps = flr(N0(a[0])); if (fps >= 60) targetFps = 60; else if (fps > 0) targetFps = 30; return []; });
+	for (const name of ['holdframe', 'set_draw_slice', '_mark_cpu']) def(name, () => []); // no-ops, as in cl_pico8.qc
 	def('menuitem', () => []);
 	def('extcmd', () => []);
 	def('cstore', () => []);

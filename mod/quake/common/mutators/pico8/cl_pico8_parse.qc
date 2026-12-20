@@ -1762,7 +1762,22 @@ entity p8p_statement(float stop_line)
 		entity val = p8p_expr(0);
 		entity ops = p8p_mknode(O_OPSET);
 		ops.p8_num = cop; ops.p8_a = e; ops.p8_b = val;
-		return ops;
+		// `if (btnp(0)) x-=1, sfx(2)`: trailing expressions run and their values are dropped
+		// (as in tools/pico-8/pico-8.js). Calls become statements; other extras have no side effects.
+		if (p8p_cur() != TK_COMMA) return ops;
+		entity otail = ops;
+		while (p8p_accept(TK_COMMA))
+		{
+			entity extra = p8p_expr(0);
+			if (p8p_err || !extra) return NULL;
+			if (extra.p8_op == O_CALL || extra.p8_op == O_METHOD)
+			{
+				entity xst = p8p_mknode(O_CALLST); xst.p8_a = extra;
+				otail.p8_nx = xst; otail = xst;
+			}
+		}
+		entity odo = p8p_mknode(O_DO); odo.p8_a = ops;
+		return odo;
 	}
 	if (e.p8_op != O_CALL && e.p8_op != O_METHOD) { p8p_fail("a statement expected", line); return NULL; }
 	entity cst = p8p_mknode(O_CALLST); cst.p8_a = e;

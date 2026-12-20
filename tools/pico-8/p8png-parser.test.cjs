@@ -153,3 +153,34 @@ test('JS VM ipairs(nil) returns empty iterator and non-table throws, plus deep t
 	m.frame(0);
 	assert.ok(m.error && /table expected/i.test(m.error), `Expected table error for ipairs(123), got: ${m.error}`);
 });
+
+test('compound assignment may be followed by extra expressions, as in treasure_hunt', async () => {
+	const mods = await loadModules();
+	const { out } = runCart(mods, 'x=5\nif (x>0) x-=1, printh("beep"), 9\ny=1 y+=2, printh("two")\nprinth(x..","..y)');
+	assert.deepEqual(out, ['beep', 'two', '4,3']);
+});
+
+test('_set_fps changes the rate for the current frame, like cl_pico8.qc', async () => {
+	const mods = await loadModules();
+	const { out } = runCart(mods, 'printh(stat(7)) _set_fps(60) printh(stat(7)) holdframe() _mark_cpu() set_draw_slice()');
+	assert.deepEqual(out, ['30', '60']);
+});
+
+test('devkit and serial flag stats are booleans, so while stat(30) ends', async () => {
+	const mods = await loadModules();
+	const { out } = runCart(mods, 'poke(0x5f2d,1)\nn=0 while stat(30) do n+=1 end\nprinth(tostr(stat(30))..","..tostr(stat(28,4))..","..tostr(stat(120))..",["..stat(31).."],"..n)');
+	assert.deepEqual(out, ['false,false,false,[],0']);
+});
+
+test('0x5f56/0x5f57 move the map into upper RAM for a 256-wide big map', async () => {
+	const mods = await loadModules();
+	const { out } = runCart(mods, [
+		'mset(1,1,5)',
+		'poke(0x5f56,0x80,0)',
+		'mset(200,100,7)',
+		'printh(mget(200,100)..","..@(0x8000+100*256+200)..","..mget(1,1)..","..mget(256,0)..","..@0x5f56..","..@0x5f57)',
+		'poke(0x5f56,0x20,128)',
+		'printh(mget(1,1)..","..mget(200,100))',
+	].join('\n'));
+	assert.deepEqual(out, ['7,7,0,0,128,0', '5,0']);
+});
