@@ -314,5 +314,16 @@ ok("pal_blit_opt",
  pk5f00 == 0x10 and
  pget(31, 11) == 9 and pget(35, 11) == 11 and pget(41, 10) == 7)
 
+-- 11. Compound assignment with trailing expressions (fixes treasure_hunt `x-=1, sfx(2)`).
+-- PICO-8 0.2.7 rejects this ("unexpected symbol near ','"); older carts rely on it.
+-- The extra expressions are evaluated and their values discarded, as in `x = x - 1, f()`.
+local tx, tcalls = 5, 0
+local function tick() tcalls += 1 end
+if (tx > 0) tx -= 1, tick()
+if (tx > 9) tx -= 9, tick()
+if (tx == 4) tx += 2, tick()
+tx *= 2, tick(), tick()
+ok("compound_tail", tx == 12 and tcalls == 4)
+
 printh("game-fixes-regression passed=" .. passed .. " failed=" .. failed)
 printh("p8d done")

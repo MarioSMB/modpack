@@ -174,14 +174,6 @@ local function test_lang()
   ss ..= "b"
   chk("ops_sh", sv == 8 and ss == "ab")
 
-  -- trailing call after a compound assignment (published cart treasure_hunt: `x-=1, sfx(2)`)
-  local tx, tcalls = 5, 0
-  local function tick() tcalls += 1 end
-  if (tx > 0) tx -= 1, tick()
-  if (tx > 9) tx -= 9, tick()
-  if (tx == 4) tx += 2, tick()
-  chk("ops_tail", tx == 6 and tcalls == 2)
-
   _ENV["env_probe"] = 42
   cartdata("conformance_test")
   dset(0, 123.5)

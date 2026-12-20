@@ -119,7 +119,7 @@ test('game-fixes-regression.p8 compiles cleanly and passes all non-coroutine che
 	const m = mods.machine(mods.load(mods.compile(noCo).text));
 	m.frame(0);
 	assert.equal(m.error, null, `Cart error: ${m.error}`);
-	assert.ok(m.out.includes('game-fixes-regression passed=30 failed=0'), `Unexpected output:\n${m.out.join('\n')}`);
+	assert.ok(m.out.includes('game-fixes-regression passed=31 failed=0'), `Unexpected output:\n${m.out.join('\n')}`);
 });
 
 test('p8sciiToUtf8 stops at NUL outside strings and parser strips legacy EOF end\\0 artifact', async () => {
