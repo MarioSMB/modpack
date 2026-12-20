@@ -123,7 +123,8 @@ void try_itemspawn(entity caller, string item, int teamnumber)
 		//itm.classname = item;
 		setorigin(itm, caller.origin);
 		//itm.angles = caller.angles;
-		StartItem(itm, it);
+		itm.itemdef = it;
+		StartItem(itm);
 	});
 }
 
