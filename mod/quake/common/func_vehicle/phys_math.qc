@@ -57,7 +57,11 @@ float atan2_smooth(float y, float x)
     // Calculate the arctangent in the first quadrant
     float bxy_a = fabs( b * x * y );
     float num = bxy_a + y * y;
-    float atan_1q =  num / ( x * x + bxy_a + num );
+    // x and y both 0 (fv_AngleBetweenVectors given a zero vector, as fv_Car_AutoLevel does when a car's forward is
+    // straight up or not set yet) divided 0 by 0: the NaN that wrecked cars in TX and Devastator League (2026-12-04)
+    float den = x * x + bxy_a + num;
+    if (den == 0) return 0;
+    float atan_1q =  num / den;
 
     // Translate it to the proper quadrant
     float uatan_2q = ux_s < 0 ? 1 - atan_1q : atan_1q;
@@ -67,23 +71,4 @@ float atan2_smooth(float y, float x)
 
 // from maths.qc in Copper, thanks Lunaran
 // fixed divide by 0
-vector SinCos_Trick(float num)
-{
-	vector vf = v_forward;
-	vector vu = v_up;
-	vector vr = v_right;
-	
-	vector angle = '0 1 0' * num;
-	makevectors(angle);
-
-	vector result;
-	result.x = v_forward.y;
-	result.y = v_forward.x;
-	result.z = 0;
-	
-	v_forward = vf;
-	v_up = vu;
-	v_right = vr;
-	
-	return result;
-}
+vector SinCos_Trick(float num) { return vec3(sin(num * DEG2RAD), cos(num * DEG2RAD), 0); }

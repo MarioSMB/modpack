@@ -103,10 +103,15 @@ void eel_run1(entity this)
 void eel_melee(entity this)
 {
 	bool attackOK = true;
+	entity targ = this.enemy;
 
-	traceline(this.origin, this.enemy.origin, false, this);
+	traceline(this.origin, targ.origin, false, this);
 
-	if(trace_ent != this.enemy && trace_ent.owner.driving != this.enemy)
+	bool driving_check = true;
+#ifdef FUNC_VEHICLE
+	driving_check = (trace_ent.owner.driving != targ);
+#endif
+	if(trace_ent != targ && driving_check)
 		attackOK = false;       // don't have a clear shot
 	if(trace_inopen && trace_inwater)
 		attackOK = false;           // sight line crossed contents

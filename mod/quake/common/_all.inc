@@ -35,7 +35,9 @@
 #include "turrets/_mod.inc"
 #include "td/_mod.inc"
 //#include "jumpsdonewell/_mod.inc"
+#ifdef FUNC_VEHICLE
 #include "func_vehicle/_mod.inc"
+#endif
 
 #include "wepent.qc"
 #include "music.qc"

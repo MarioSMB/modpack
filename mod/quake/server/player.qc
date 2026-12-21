@@ -1081,8 +1081,10 @@ void PlayerDie(entity this, entity inflictor, entity attacker, int deathtype)
 {
 	Obituary(attacker, inflictor, this, deathtype);
 
+#ifdef FUNC_VEHICLE
 	if(this.driving)
 		Car_AttachToVehicle(this, this.driving); // will jump out from vehicle immediately
+#endif
 
 	this.powerups = 0;
 	this.field_generator_finished = 0;

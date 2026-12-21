@@ -48,6 +48,19 @@ entity p_damage_thinker;
 .float physobj_spring_mult;
 .vector physobj_spring_force;
 .vector physobj_floor_plane_normal;
+// a part with this set takes ground under it along its own up, at any slope, a wall or a roof too; otherwise ground is
+// below it and faces up (normal z over 0.7). Off in every rig but Devastator League's cars (rcb_car_club), whose
+// pitch curves up into its walls: there a wheel lost the ground half way up the curve, and with it grip, its spring
+// and drive, and the rig levelled the car toward the sky while it was on the wall.
+.float physobj_anysurface;
+// DarkPlaces turns a model's pitch round only for alias models (mdl, md3...: cl_main.c, "reverse pitch direction"); a
+// brush model's and an .obj's pitch is drawn as it is. fv_vectoangles2 gives the alias form, so those are turned back.
+// (An .obj car part, Twisted Xonotic's and Devastator League's, was drawn with its pitch the wrong way: a car going
+// up a ramp nose down, one on a wall turned into the wall.)
+.string fv_pitch_model; .float fv_pitch_obj;
+// the way down from a part, and whether a surface met that way is ground to it (physobj_anysurface)
+vector fv_part_down(entity part) { return part.physobj_anysurface ? -part.lmat_up : '0 0 -1'; }
+bool fv_part_ground(entity part, vector n) { return part.physobj_anysurface ? n * part.lmat_up > 0.5 : n.z > 0.7; }
 .float physobj_floor_dist;
 .float physobj_inwater;
 .vector physobj_friction_ground, physobj_friction_water, physobj_friction_air;
@@ -72,6 +85,13 @@ const int PHFLAGS_STABILIZERBAR = 256;
 const int PHFLAGS_VEHICLE = 512;
 const int PHFLAGS_POWERED = 1024;
 const int PHFLAGS_SEAT = 2048;
+
+bool fv_pitch_as_is(entity e)
+{
+	if (e.physobj_flags & PHFLAGS_BSPMODEL) return true;
+	if (e.model != e.fv_pitch_model) { e.fv_pitch_model = e.model; e.fv_pitch_obj = (strlen(e.model) > 4 && substring(e.model, strlen(e.model) - 4, 4) == ".obj"); }
+	return e.fv_pitch_obj;
+}
 
 .float force_calcdist, force_calcscale;
 

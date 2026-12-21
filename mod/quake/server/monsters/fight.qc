@@ -53,7 +53,12 @@ bool CheckAttack(entity this)
 
 	traceline(spot1, spot2, MOVE_NORMAL, this);
 
-	if(trace_ent != targ && trace_ent.owner.driving != targ && !this.charmed) // hipnotic
+	bool driving_check = true;
+#ifdef FUNC_VEHICLE
+	driving_check = (trace_ent.owner.driving != targ);
+#endif
+
+	if(trace_ent != targ && driving_check && !this.charmed) // hipnotic
 		return false;		// don't have a clear shot
 			
 	if(trace_inopen && trace_inwater)

@@ -988,6 +988,7 @@ void PM_Main(entity this, float dt)
 	this.button_chat_old = PHYS_INPUT_BUTTON_BUTTON_CHAT(this);
 #endif
 
+#ifdef FUNC_VEHICLE
 	if(STAT(DRIVING, this))
 	{
 #ifdef SVQC
@@ -995,6 +996,7 @@ void PM_Main(entity this, float dt)
 #endif
 		return;
 	}
+#endif
 
 	if(MUTATOR_CALLHOOK(PlayerPhysics, this, dt))
 		return;

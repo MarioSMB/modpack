@@ -386,20 +386,20 @@ void Phys_Constraints_Floor(entity this, float ftime)
 	entity part = this.physobj_particlelist;
 	while(part)
 	{
-		if(part.relative_size)
+		if(part.relative_size && part.physobj_inversemass)
 		{
 			traceline(part.origin, part.destorigin, part.physobj_movetype, part);
 			vector testpos = trace_endpos;
 			vector tpos = testpos;
 			tpos.z -= part.relative_size;
 			traceline(testpos, tpos, part.physobj_movetype, part);
-			if(trace_fraction < 1 && trace_plane_normal_z > 0.7)
+			if(trace_fraction < 1 && fv_part_ground(part, trace_plane_normal))
 			{
 				vector save_normal = trace_plane_normal;
 				//vector save_endpos = trace_endpos;
 				float save_fraction = trace_fraction;
-				traceline(testpos, testpos - trace_plane_normal * part.relative_size, part.physobj_movetype, part);
-				if(trace_fraction < 1 && trace_plane_normal_z > 0.7)
+				traceline(testpos, testpos + fv_part_down(part) * part.relative_size, part.physobj_movetype, part);
+				if(trace_fraction < 1 && fv_part_ground(part, trace_plane_normal))
 				{
 					add = trace_plane_normal * (part.relative_size * (1-trace_fraction));
 					//Debug_DrawLine(trace_endpos, trace_endpos + trace_plane_normal * 16, 10);
@@ -420,10 +420,8 @@ void Phys_Constraints_Floor(entity this, float ftime)
 
 void Particle_CheckOnGround(entity part)
 {
-	vector tpos = part.origin;
-	tpos.z -= (1 + part.relative_size);
-	traceline(part.origin, tpos, false, part);
-	if(trace_fraction < 1 && trace_plane_normal_z > 0.7)
+	traceline(part.origin, part.origin + fv_part_down(part) * (1 + part.relative_size), false, part);
+	if(trace_fraction < 1 && fv_part_ground(part, trace_plane_normal))
 	{
 		SET_ONGROUND(part);
 		part.groundentity = trace_ent;
@@ -444,7 +442,7 @@ void Particle_CheckOnGround(entity part)
 
 		traceline(part.origin, part.origin - part.lmat_up * checklen, false, part);
 		part.physobj_floor_dist = checklen * trace_fraction;
-		if(trace_fraction < 1 && trace_plane_normal_z > 0.7)
+		if(trace_fraction < 1 && fv_part_ground(part, trace_plane_normal))
 		{
 			part.physobj_flags |= PHFLAGS_SPRING_TOUCH;
 			SET_ONGROUND(part);
@@ -465,7 +463,7 @@ void Particle_CheckOnGround(entity part)
 void Particle_Friction(entity part, float ftime)
 {
 	float side_speed, no_side_speed, dot, friction, drop;
-	vector axis, dir, vel_dir, tangent_vel, side_axis, normal, side_vel, no_side_vel;
+	vector axis, tangent_vel, side_axis, normal, no_side_vel;
 
 	if(IS_ONGROUND(part))
 	{
@@ -515,12 +513,9 @@ void Particle_Friction(entity part, float ftime)
 
 		if (part.physobj_friction_ground_z) // oldschool func_vehicle weird sideways friction for nicer handling at high speeds
 		{
-			float thespeed = vlen(part.velocity);
-			vel_dir = part.velocity / thespeed;
-			side_vel = part.lmat_left * (part.velocity * part.lmat_left);
-			dir = normalize(side_vel);
-			dot = 1-fabs(dir * normal);
-			part.velocity -= part.lmat_left*thespeed*(vel_dir*part.lmat_left)*part.physobj_friction_ground_z*4*ftime*dot*part.physobj_friction_logic_mult_z*part.physobj_friction_ground_mult;
+			side_speed = part.velocity * part.lmat_left;
+			dot = 1-fabs(part.lmat_left * normal);
+			part.velocity -= part.lmat_left*side_speed*part.physobj_friction_ground_z*4*ftime*dot*part.physobj_friction_logic_mult_z*part.physobj_friction_ground_mult;
 		}
 	}
 	//traceline(part.origin, part.origin, true, part);
@@ -530,11 +525,11 @@ void Particle_Friction(entity part, float ftime)
 	if(pointcontents(part.origin) < CONTENT_SOLID)
 	{
 		if(part.physobj_friction_water_x)
-			part.velocity = part.velocity - part.lmat_forward*vlen(part.velocity)*normalize(part.velocity)*part.lmat_forward*part.physobj_friction_water_x*ftime;
+			part.velocity = part.velocity - part.lmat_forward*(part.velocity*part.lmat_forward)*part.physobj_friction_water_x*ftime;
 		if(part.physobj_friction_water_y)
-			part.velocity = part.velocity - part.lmat_left*vlen(part.velocity)*normalize(part.velocity)*part.lmat_left*part.physobj_friction_water_y*ftime;
+			part.velocity = part.velocity - part.lmat_left*(part.velocity*part.lmat_left)*part.physobj_friction_water_y*ftime;
 		if(part.physobj_friction_water_z)
-			part.velocity = part.velocity - part.lmat_up*vlen(part.velocity)*normalize(part.velocity)*part.lmat_up*part.physobj_friction_water_z*ftime;
+			part.velocity = part.velocity - part.lmat_up*(part.velocity*part.lmat_up)*part.physobj_friction_water_z*ftime;
 	}
 	/*
 	// Marko 2023: disabled air friction because it's a bunch of calcs for probably unused feature, remove the comments if you need it
@@ -822,40 +817,11 @@ void Phys_ObjectThink(entity this)
 			if(part.modelindex)
 			{
 				nextangles = vectoangles2(part.lmat_forward, part.lmat_up);
-				if (part.physobj_flags & PHFLAGS_BSPMODEL)
+				if (fv_pitch_as_is(part))
 					nextangles_x = nextangles_x*-1;
 				part.angles = AnglesNearestPrev(nextangles, part.angles);
 			}
 			part = part.physobj_next;
-		}
-		entity stat = this.physobj_staticlist;
-		while (stat)
-		{
-			if (stat.relative_forward == '0 0 0')
-			{
-				stat.lmat_forward = this.lmat_forward;
-				stat.lmat_left = this.lmat_left;
-				stat.lmat_up = this.lmat_up;
-			}
-			else
-			{
-				Matrix_Multiply(stat.relative_forward, stat.relative_left, stat.relative_up, this.lmat_forward, this.lmat_left, this.lmat_up);
-				stat.lmat_forward = matrix_forward;
-				stat.lmat_left = matrix_left;
-				stat.lmat_up = matrix_up;
-			}
-			// Update euler angles for viewing ingame
-			// Static objects aren't affected by physics
-			if(stat.modelindex)
-			{
-				nextangles = vectoangles2(stat.lmat_forward, stat.lmat_up);
-				if (stat.physobj_flags & PHFLAGS_BSPMODEL)
-					nextangles_x = nextangles_x*-1;
-				stat.angles = AnglesNearestPrev(nextangles, stat.angles);
-			}
-			stat.oldorigin = stat.origin;
-			setorigin(stat, this.physobj_p1.origin + this.lmat_forward*stat.relative_org_x + this.lmat_left*stat.relative_org_y + this.lmat_up*stat.relative_org_z);
-			stat = stat.physobj_next;
 		}
 		// Pushing is broken somehow :(
 		// Either causes sign errors, or just acts plain weird and crazy
@@ -889,6 +855,7 @@ void Phys_ObjectThink(entity this)
 		this.angles_x = -this.angles_x;
 		this.velocity = this.physobj_p1.velocity; // FIXME: count average velocity
 	}
+	Phys_UpdateStatics(this);
 	if(this.physobj_extra_think)
 		this.physobj_extra_think(this);
 	// Update BSP collision model rotation and velocity
@@ -986,7 +953,12 @@ entity Phys_InitParticle(vector org, entity e, entity obj)
 
 	if(e.owner)
 		e.physobj_mass = e.owner.physobj_mass; // used as a shortcut in force calculations
-	e.physobj_inversemass = 1 / e.part_mass;
+	if(e.part_mass > 0)
+		e.physobj_inversemass = 1 / e.part_mass;
+	else
+		e.physobj_inversemass = 0; // mass of 0 or less pins the part in place
+	e.physobj_friction_logic_mult = '1 1 1';
+	e.physobj_friction_ground_mult = 1;
 	//e.effects = EF_NOMODELFLAGS;
 	e.takedamage = DAMAGE_YES;
 	e.solid = SOLID_NOT;

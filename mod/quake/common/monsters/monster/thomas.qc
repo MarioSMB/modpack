@@ -247,7 +247,11 @@ bool ThomasCheckAttack(entity this)
 	if(trace_inopen && trace_inwater)
 		return false;			// sight line crossed contents
 
-	if(trace_ent != targ && trace_ent.owner.driving != targ)
+	bool driving_check = true;
+#ifdef FUNC_VEHICLE
+	driving_check = (trace_ent.owner.driving != targ);
+#endif
+	if(trace_ent != targ && driving_check)
 		return false;	// don't have a clear shot
 			
 	

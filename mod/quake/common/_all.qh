@@ -98,7 +98,9 @@ REGISTER_NET_C2S(gameboy_lower)
 #include "turrets/_mod.qh"
 #include "td/_mod.qh"
 #include "jumpsdonewell/_mod.qh"
+#ifdef FUNC_VEHICLE
 #include "func_vehicle/_mod.qh"
+#endif
 
 #ifdef CSQC
 #include "../common/triggers/trigger/viewloc.qh"

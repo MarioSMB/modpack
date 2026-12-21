@@ -564,7 +564,7 @@ void Spin_A_Tire(entity tire, float doMatrix)
 			vistire.yaw_speed = ((tire.velocity * tire.lmat_forward) * 180) / (M_PI * tire.relative_size);
 		else
 			vistire.yaw_speed = MoveTowards(vistire.yaw_speed, 0, 5 * frametime);
-		vistire.ideal_yaw = vistire.ideal_yaw - vistire.yaw_speed * frametime;
+		vistire.ideal_yaw = vistire.ideal_yaw - Tire_Spin_Step(vistire.yaw_speed);
 	}
 	if(doMatrix)
 	{
@@ -633,7 +633,7 @@ void Accelerate_A_Tire(entity tire, float frame_acc)
 		vistire.yaw_speed = min(vistire.yaw_speed, frame_acc * 0.25);
 	else if(frame_acc > 0)
 		vistire.yaw_speed = max(vistire.yaw_speed, frame_acc * 0.25);
-	vistire.ideal_yaw = vistire.ideal_yaw - vistire.yaw_speed * frametime;
+	vistire.ideal_yaw = vistire.ideal_yaw - Tire_Spin_Step(vistire.yaw_speed);
 	makevectors(tire.base_pose);
 	matrix_forward = v_forward;
 	matrix_left = -v_right;
@@ -1108,7 +1108,7 @@ void BrakingAndAccelerating(entity this, entity car)
 				turn += 180;
 		}
 #else
-		turn = (this.button2) ? 0 : bound(-1, turn / 350, 1) * fabs(car.max_turn);
+		turn = (PHYS_INPUT_BUTTON_JUMP(this)) ? 0 : bound(-1, turn / 350, 1) * fabs(car.max_turn);
 #endif
 		Car_Turn(this, turn);
 	}
@@ -1170,14 +1170,14 @@ void TryUpdateVehicle(entity this, float dt)
 	BrakingAndAccelerating(this, car);
 
 	Gun_Turn(this, car.angles_y - this.v_angle_y, anglemod180(car.angles_x - this.v_angle_x + 25));
-	if(!car.autolevel_maxangle_x && ((car.spawnflags & VEHICLE_TANK) || this.button2))
+	if(!car.autolevel_maxangle_x && ((car.spawnflags & VEHICLE_TANK) || PHYS_INPUT_BUTTON_JUMP(this)))
 	{
 		makevectors(this.v_angle);
 		float roll = v_right * this.velocity;
 		if(roll > 100)
-			Car_Roll(this, -car.max_roll_speed, car.accelerate_roll);
+			Car_Roll(this, -car.accelerate_roll, car.max_roll_speed);
 		else if(roll < -100)
-			Car_Roll(this, car.max_roll_speed, car.accelerate_roll);
+			Car_Roll(this, car.accelerate_roll, car.max_roll_speed);
 	}
 
 	this.velocity = '0 0 0';

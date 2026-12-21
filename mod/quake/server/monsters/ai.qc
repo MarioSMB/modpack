@@ -864,7 +864,11 @@ bool visible(entity this, entity targ)
 	
 	if(trace_inopen && trace_inwater)
 		return false; // sight line crossed contents
-	if(trace_fraction == 1 && trace_ent.owner.driving != targ)
+	bool driving_check = true;
+#ifdef FUNC_VEHICLE
+	driving_check = (trace_ent.owner.driving != targ);
+#endif
+	if(trace_fraction == 1 && driving_check)
 	{
 		this.visible_distance = vlen(spot2 - spot1);
 		return true;
