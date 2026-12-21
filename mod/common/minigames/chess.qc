@@ -419,6 +419,7 @@ int chess_kingstatus(entity minigame, int pteam)
 	while ( ( e = findfloat(e,minigame_id,minigame.minigame_id) ) )
 		if ( e.classname == "minigame_board_piece" && e.team == pteam && e.chess_id == piece__King )
 		{
+			int oldstatus = e.chess_king_checked;
 			if(chess_check(minigame, e))
 			{
 				e.chess_king_checked = true;
@@ -428,6 +429,10 @@ int chess_kingstatus(entity minigame, int pteam)
 			{
 				e.chess_king_checked = false;
 			}
+
+			// let the client know this piece just got checked (or not)
+			if(oldstatus != e.chess_king_checked)
+				minigame_server_sendflags(e,MINIG_SF_UPDATE);
 		}
 
 	return status;

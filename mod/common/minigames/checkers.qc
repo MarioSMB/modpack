@@ -300,7 +300,7 @@ void checkers_move(entity minigame, entity player, string thepiece, string pos, 
 			minigame.minigame_flags = CHECKERS_TURN_DRAW;
 		else if(mypcount >= 1 && !theirpcount) // special rule: enemy has no pieces while we have some, call it a victory!
 			minigame.minigame_flags = CHECKERS_TURN_WIN | player.team;
-		else if(checkers_nomoves(minigame, minigame.chess_nexteam))
+		else if(checkers_nomoves(minigame, minigame.checkers_nexteam))
 			minigame.minigame_flags = CHECKERS_TURN_WIN | player.team;
 		else
 			minigame.minigame_flags = CHECKERS_TURN_MOVE | minigame.checkers_nexteam;
