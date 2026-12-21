@@ -403,6 +403,14 @@ int Death_SpecialType(entity targ, entity inflictor, entity attacker, int deatht
 {
 	int killed_type = KILLED_NORMAL;
 
+	// emergency fallback incase this is being called from something weird
+	if(!inflictor && !attacker)
+	{
+		if(targ.gibhealth != 0 && targ.health < targ.gibhealth)
+			killed_type = KILLED_GIBBED;
+		return killed_type;
+	}
+
 	if(inflictor.classname == "impaler")
 	{
 		if(IS_PLAYER(targ))
