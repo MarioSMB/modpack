@@ -6,10 +6,7 @@ const int ASTEROIDS_STATUS_WAIT = 0x0010; // waiting for players to join
 const int ASTEROIDS_STATUS_PLAY = 0x0020; // playing
 const int ASTEROIDS_STATUS_LOST = 0x0040; // game over
 
-const int ASTEROIDS_UFO_SMALL    = BIT(1); // (asteroids_ufo) false = large (200 pts), true = small (1000 pts)
-const int ASTEROIDS_TYPE_ROCK    = BIT(2); // piece is a rock
-const int ASTEROIDS_TYPE_UFO     = BIT(3); // piece is a UFO
-const int ASTEROIDS_TYPE_BULLET  = BIT(4); // piece is a bullet
+const int ASTEROIDS_UFO_SMALL    = 0x0010; // (asteroids_ufo) false = large (200 pts), true = small (1000 pts)
 
 // send flags
 // (minigame_player) sent when reporting scores
@@ -216,7 +213,7 @@ void asteroids_bullet_think(entity this)
 			if(it.classname != "pong_paddle")
 				continue;
 		}
-		else if(!(it.minigame_flags & ASTEROIDS_TYPE_ROCK) && !(it.minigame_flags & ASTEROIDS_TYPE_UFO))
+		else if(it.netname != "asteroids_rock" && it.netname != "asteroids_ufo")
 			continue;
 
 		if(asteroids_boxes_overlap(this, it))
@@ -229,11 +226,11 @@ void asteroids_bullet_think(entity this)
 
 	if(collided)
 	{
-		if(collided.minigame_flags & ASTEROIDS_TYPE_ROCK)
+		if(collided.netname == "asteroids_rock")
 			asteroids_rock_hit(minigame, collided, this);
 		else if(collided.classname == "pong_paddle")
 			asteroids_kill_ship(minigame, collided.team - 1);
-		else if(collided.minigame_flags & ASTEROIDS_TYPE_UFO)
+		else if(collided.netname == "asteroids_ufo")
 			asteroids_ufo_hit(minigame, collided, this);
 		strfree(this.netname);
 		delete(this);
@@ -245,7 +242,7 @@ void asteroids_bullet_think(entity this)
 void asteroids_fire_bullet(entity minigame, entity ship)
 {
 	entity bullet = msle_spawn(minigame, new(minigame_board_piece));
-	bullet.minigame_flags = ASTEROIDS_TYPE_BULLET;
+	strcpy(bullet.netname, "asteroids_bullet");
 	bullet.team = ship.team;
 	bullet.realowner = ship.realowner;
 	asteroids_set_box(bullet, vec2(autocvar_sv_minigames_asteroids_bullet_radius, autocvar_sv_minigames_asteroids_bullet_radius));
@@ -463,7 +460,7 @@ void asteroids_rock_think(entity this)
 entity asteroids_rock_spawn(entity minigame, vector spawn_pos, int tier, float speed_mult)
 {
 	entity rock = msle_spawn(minigame, new(minigame_board_piece));
-	rock.minigame_flags = ASTEROIDS_TYPE_ROCK;
+	strcpy(rock.netname, "asteroids_rock");
 	rock.asteroids_rock_size = tier;
 	rock.origin = asteroids_wrap_pos(spawn_pos);
 	rock.asteroids_angle = random() * 360;
@@ -570,7 +567,7 @@ void asteroids_ufo_fire(entity minigame, entity ufo)
 	vector dir = vec2(cos(aim_angle), sin(aim_angle));
 
 	entity bullet = msle_spawn(minigame, new(minigame_board_piece));
-	bullet.minigame_flags = ASTEROIDS_TYPE_BULLET;
+	strcpy(bullet.netname, "asteroids_bullet");
 	float rad = autocvar_sv_minigames_asteroids_bullet_radius;
 	asteroids_set_box(bullet, vec2(rad, rad));
 	bullet.team = 0; // Neutral/hostile team (damages players & splits rocks without awarding player score)
@@ -667,9 +664,9 @@ void asteroids_ufo_spawn(entity minigame)
 	bool is_small = (random() < small_chance);
 
 	entity ufo = msle_spawn(minigame, new(minigame_board_piece));
-	ufo.minigame_flags = ASTEROIDS_TYPE_UFO;
+	strcpy(ufo.netname, "asteroids_ufo");
 	if(is_small)
-		ufo.minigame_flags |= ASTEROIDS_UFO_SMALL;
+		ufo.minigame_flags = ASTEROIDS_UFO_SMALL;
 	int rad = (is_small)
 		? autocvar_sv_minigames_asteroids_ufo_radius_small
 		: autocvar_sv_minigames_asteroids_ufo_radius_large;
@@ -889,7 +886,7 @@ void asteroids_hud_board(vector pos, vector mySize)
 	vector obj_size;
 	FOREACH_MINIGAME_ENTITY(e)
 	{
-		if(e.classname == "pong_paddle" || (e.minigame_flags & ASTEROIDS_TYPE_BULLET) || (e.minigame_flags & ASTEROIDS_TYPE_ROCK) || (e.minigame_flags & ASTEROIDS_TYPE_UFO))
+		if(e.classname == "pong_paddle" || e.netname == "asteroids_bullet" || e.netname == "asteroids_rock" || e.netname == "asteroids_ufo")
 		{
 			bool is_local_ship = (e.classname == "pong_paddle" && e.team == minigame_self.team);
 			float lerp_speed = (is_local_ship) ? 30 : 20;
@@ -932,17 +929,17 @@ void asteroids_hud_board(vector pos, vector mySize)
 			string tex = string_null;
 			if(e.classname == "pong_paddle")
 				tex = minigame_texture("asteroids/ship");
-			else if(e.minigame_flags & ASTEROIDS_TYPE_ROCK)
+			else if(e.netname == "asteroids_rock")
 				tex = minigame_texture("asteroids/rock");
-			else if(e.minigame_flags & ASTEROIDS_TYPE_BULLET)
+			else if(e.netname == "asteroids_bullet")
 				tex = minigame_texture("asteroids/bullet");
-			else if(e.minigame_flags & ASTEROIDS_TYPE_UFO)
+			else if(e.netname == "asteroids_ufo")
 				tex = (e.minigame_flags & ASTEROIDS_UFO_SMALL) ? minigame_texture("asteroids/ufo_small") : minigame_texture("asteroids/ufo");
 
 			// NOTE: accounts for sprites facing up
 			float alph = panel_fg_alpha;
 			float ang = e.asteroids_visual_angle + 90;
-			if(e.minigame_flags & ASTEROIDS_TYPE_UFO)
+			if(e.netname == "asteroids_ufo")
 				ang = 0; // TODO: avoid needing the + 90 in the first place
 
 			if(e.classname == "pong_paddle" && time < e.asteroids_invincibility)
@@ -957,7 +954,7 @@ void asteroids_hud_board(vector pos, vector mySize)
 			int wrapy = (base.y < half.y) ? 1 : ((base.y > 1 - half.y) ? -1 : 0);
 
 			vector col = '1 1 1';
-			if(e.classname == "pong_paddle" || (e.minigame_flags & ASTEROIDS_TYPE_BULLET))
+			if(e.classname == "pong_paddle" || e.netname == "asteroids_bullet")
 				col = asteroids_team_to_color(e.team);
 
 			for(int ox = 0; ox != 2; ox = (ox == 0 && wrapx != 0) ? wrapx : 2)
