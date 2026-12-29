@@ -165,9 +165,9 @@ void W_Fire_crossbow(entity actor, .entity weaponentity)
 	vector org = W_Shotorg(actor, weaponentity) + v_right * 8;
 	vector dir = qc_aim_fromorg(actor, org, 2000);
 
-	entity proj = launch_impaler_crossbow(actor, org, dir, false, weaponentity);
-	proj.velocity = dir * 2000 + v_up * 150;
-	proj.angles = vectoangles(proj.velocity);
+	launch_impaler_crossbow(actor, org, dir, false, weaponentity);
+	//proj.velocity = dir * 2000 + v_up * 150;
+	//proj.angles = vectoangles(proj.velocity);
 }
 
 void weaponanim_crossbow_loop(entity this)
