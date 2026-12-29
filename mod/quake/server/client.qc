@@ -412,6 +412,11 @@ void SetNewParms()
 		start_weapon = WEP_WRENCH;
 		prev_weapon = WEP_PISTOL;
 	}
+	else if(IsHROTMap())
+	{
+		start_weapon = WEP_SICKLE;
+		prev_weapon = WEP_SICKLE;
+	}
 	WepSet weps = (prev_weapon.m_wepset | start_weapon.m_wepset);
 	if(!deathmatch)
 		weps |= WEPSET(PEWPEW);
