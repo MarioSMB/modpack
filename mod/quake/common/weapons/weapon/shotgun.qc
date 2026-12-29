@@ -4,7 +4,10 @@
 PRECACHE(Shotgun)
 {
 	if(IsHROTMap())
+	{
+		WEP_SHOTGUN.spawnflags |= WEP_FLAG_NODUAL | WEP_FLAG_TWOHANDED;
 		precache_sound("hrot/shotgun.wav");
+	}
 }
 
 void W_FireShotgun(entity this, .entity weaponentity)
