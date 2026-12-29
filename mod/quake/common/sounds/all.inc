@@ -118,3 +118,5 @@ Sound SND_RIC_RANDOM() {
 SOUND(PROJECTILE_BOUNCE, "player_mime/bounce");
 
 SOUND(GOAT_EXPLODE, "goatling/death1");
+
+SOUND(ROCKET_EXPLOSION_HROT, "weapons/r_exp3_hrot");

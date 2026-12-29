@@ -337,6 +337,21 @@ void Projectile_Draw(entity this)
 			CSQCModel_InterpolateAnimation_Do(this);
 			break;
 		}
+		case PROJECTILE_FESTIVE_BOMB:
+		{
+			this.angles_x = 0; // make them look straight
+			if(time >= this.idle_finished)
+			{
+				this.idle_finished = time + 0.01666; // 60 fps animation
+				CSQCModel_InterpolateAnimation_1To2_PreNote(this, BIT(23));
+				this.frame += 1;
+				if(this.frame > 36)
+					this.frame = 0;
+				CSQCModel_InterpolateAnimation_1To2_Note(this, BIT(23), true);
+			}
+			CSQCModel_InterpolateAnimation_Do(this);
+			break;
+		}
 		default:
 			break;
 	}
@@ -628,6 +643,10 @@ NET_HANDLE(ENT_CLIENT_PROJECTILE, bool isnew)
 			HANDLE(LETTER_Y)           this.traileffect = EFFECT_Null.m_id; break;
 			HANDLE(LETTER_Z)           this.traileffect = EFFECT_Null.m_id; break;
 			HANDLE(GOAT)               this.traileffect = EFFECT_TR_POPPER_STRIKER.m_id; this.scale = 0.35; break;
+			HANDLE(FESTIVE_BOMB)       this.traileffect = EFFECT_Null.m_id; break;
+			HANDLE(LASER_HROT)         this.traileffect = EFFECT_Null.m_id; break;
+			HANDLE(VORE_SPIKE_HROT)    this.traileffect = EFFECT_TR_GRENADE.m_id; this.avelocity = '300 300 300'; break;
+			HANDLE(GRENADE_HROT)       this.traileffect = EFFECT_TR_GRENADE.m_id; this.avelocity = '666 0 0'; break;
 #undef HANDLE
 			//default:
 				//error("Received invalid CSQC projectile, can't work with this!");
@@ -1060,6 +1079,22 @@ NET_HANDLE(ENT_CLIENT_PROJECTILE, bool isnew)
 				col.z = max(0.2, random());
 				this.colormod = col * 2;
 				this.effects |= EF_FULLBRIGHT;
+				break;
+			case PROJECTILE_ORNAMENT:
+				this.skin = (random() > 0.5) ? 1 : 0;
+				break;
+			case PROJECTILE_FESTIVE_BOMB:
+				set_movetype(this, MOVETYPE_TOSS);
+				this.gravity = 0.3;
+				this.effects |= EF_FULLBRIGHT;
+				break;
+			case PROJECTILE_LASER_HROT:
+			case PROJECTILE_VORE_SPIKE_HROT:
+				this.effects |= EF_FULLBRIGHT;
+				break;
+			case PROJECTILE_GRENADE_HROT:
+				set_movetype(this, MOVETYPE_BOUNCE);
+				//settouch(this, func_null);
 				break;
 			default:
 				break;

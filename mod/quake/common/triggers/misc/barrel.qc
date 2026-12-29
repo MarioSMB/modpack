@@ -111,6 +111,8 @@ spawnfunc(misc_explobox)
 	this.mdl = "maps/b_explob.bsp";
 	if(IsMCJMap() && fexists("maps/b_explob_tnt.bsp"))
 		this.mdl = "maps/b_explob_tnt.bsp";
+	else if(IsHROTMap() && fexists("maps/b_explob_hrot.bsp"))
+		this.mdl = "maps/b_explob_hrot.bsp";
 
 	barrel_spawn(this);
 }
@@ -135,6 +137,8 @@ spawnfunc(misc_explobox2)
 	this.mdl = "maps/b_exbox2.bsp";
 	if(IsMCJMap() && fexists("maps/b_exbox2_tnt.bsp"))
 		this.mdl = "maps/b_exbox2_tnt.bsp";
+	else if(IsHROTMap() && fexists("maps/b_exbox2_hrot.bsp"))
+		this.mdl = "maps/b_exbox2_hrot.bsp";
 	barrel_spawn(this);
 }
 

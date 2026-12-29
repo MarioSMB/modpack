@@ -259,6 +259,11 @@ void ogre_idle_sound(entity this)
 
 		return;
 	}
+	else if(IsHROTMap())
+	{
+		_sound(this, CH_VOICE, "ogre_hrot/ogidle.wav", 1, ATTN_IDLE);
+		return;
+	}
 
 	_sound(this, CH_VOICE, "ogre/ogidle.wav", 1, ATTN_IDLE);
 }
@@ -296,7 +301,12 @@ void ogre_walk6(entity this)
 	set_animofs(this, anim_ogre_walk, 6, ogre_walk7);
 	ai_walk(this, 5);
 	if(random() < 0.2 && !IsQBJMap())
-		_sound(this, CH_VOICE, "ogre/ogdrag.wav", 1, ATTN_IDLE);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_VOICE, "ogre_hrot/ogdrag.wav", 1, ATTN_IDLE);
+		else
+			_sound(this, CH_VOICE, "ogre/ogdrag.wav", 1, ATTN_IDLE);
+	}
 }
 void ogre_walk5(entity this) { set_animofs(this, anim_ogre_walk, 5, ogre_walk6); ai_walk(this, 2); }
 void ogre_walk4(entity this) { set_animofs(this, anim_ogre_walk, 4, ogre_walk5); ai_walk(this, 2); }
@@ -323,7 +333,12 @@ void ogre_run1(entity this)
 	set_animofs(this, anim_ogre_run, 1, ogre_run2);
 	ai_run(this, 24);
 	if(random() < 0.2 && !IsQBJMap())
-		_sound(this, CH_VOICE, "ogre/ogidle2.wav", 1, ATTN_IDLE);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_VOICE, "ogre_hrot/ogidle2.wav", 1, ATTN_IDLE);
+		else
+			_sound(this, CH_VOICE, "ogre/ogidle2.wav", 1, ATTN_IDLE);
+	}
 }
 
 void ogre_swing14(entity this) { set_animofs(this, anim_ogre_swing, 14, ogre_run1); ai_charge(this, 9); }
@@ -344,7 +359,12 @@ void ogre_swing1(entity this)
 	set_animofs(this, anim_ogre_swing, 1, ogre_swing2);
 	ai_charge(this, 11);
 	if(!IsQBJMap())
-		_sound(this, CH_WEAPON_SINGLE, "ogre/ogsawatk.wav", 1, ATTN_NORM);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_WEAPON_SINGLE, "ogre_hrot/ogsawatk.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_WEAPON_SINGLE, "ogre/ogsawatk.wav", 1, ATTN_NORM);
+	}
 }
 
 void ogre_smash14(entity this) { set_animofs(this, anim_ogre_smash, 14, ogre_run1); ai_charge(this, 12); }
@@ -365,7 +385,12 @@ void ogre_smash1(entity this)
 	set_animofs(this, anim_ogre_smash, 1, ogre_smash2);
 	ai_charge(this, 6);
 	if(!IsQBJMap())
-		_sound(this, CH_WEAPON_SINGLE, "ogre/ogsawatk.wav", 1, ATTN_NORM);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_WEAPON_SINGLE, "ogre_hrot/ogsawatk.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_WEAPON_SINGLE, "ogre/ogsawatk.wav", 1, ATTN_NORM);
+	}
 }
 
 void ogre_nail7(entity this) { set_animofs(this, anim_ogre_shoot, 6, ogre_run1); ai_face(this); }
@@ -442,6 +467,8 @@ void ogre_pain(entity this, entity attacker, float damage, int deathtype)
 		else
 			_sound(this, CH_VOICE, "ogre/ogre_pain_3.wav", 1, ATTN_NORM);
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "ogre_hrot/ogpain1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "ogre/ogpain1.wav", 1, ATTN_NORM);
 
@@ -516,7 +543,7 @@ void ogre_die(entity this, entity inflictor, entity attacker, int deathtype)
 		this.ammo_rockets = 2;
 	// TODO: make optional?
 	Inventory_new(this);
-	if(!IsQBJMap())
+	if(!IsQBJMap() && !IsHROTMap())
 		Inventory_add(WEP_CHAINSAW, this, ITEM_OWNED);
 	DropBackpack(this);
 
@@ -529,6 +556,8 @@ void ogre_die(entity this, entity inflictor, entity attacker, int deathtype)
 			_sound(this, CH_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 			if(IsQBJMap())
 				ThrowGib(this, inflictor, "progs/gibs/gibhead_ogre.mdl", this.health);
+			else if(IsHROTMap())
+				ThrowGib(this, inflictor, "progs/h_ogre_hrot.mdl", this.health);
 			else
 				ThrowGib(this, inflictor, "progs/h_ogre.mdl", this.health);
 			ThrowGib(this, inflictor, "progs/gib3.mdl", this.health);
@@ -546,6 +575,8 @@ void ogre_die(entity this, entity inflictor, entity attacker, int deathtype)
 		else
 			_sound(this, CH_VOICE, "ogre/ogre_death_2.wav", 1, ATTN_NORM);
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "ogre_hrot/ogdth.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "ogre/ogdth.wav", 1, ATTN_NORM);
 
@@ -717,7 +748,7 @@ spawnfunc(monster_ogre)
 		return;
 	}
 
-	if(random() < 0.2 && !IsQBJMap() && fexists("progs/cook.mdl"))
+	if(random() < 0.2 && !IsQBJMap() && !IsHROTMap() && fexists("progs/cook.mdl"))
 	{
 		monster_start(this, true, MON_COOK);
 		return;
@@ -789,6 +820,22 @@ METHOD(Ogre, mr_setup, bool(Ogre this, entity actor))
 		_setmodel(actor, "progs/ogre_qbj.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		precache_model("progs/ogre_hrot.mdl");
+		precache_model("progs/h_ogre_hrot.mdl");
+
+		precache_sound("ogre_hrot/ogdrag.wav");
+		precache_sound("ogre_hrot/ogdth.wav");
+		precache_sound("ogre_hrot/ogidle.wav");
+		precache_sound("ogre_hrot/ogidle2.wav");
+		precache_sound("ogre_hrot/ogpain1.wav");
+		precache_sound("ogre_hrot/ogsawatk.wav");
+		precache_sound("ogre_hrot/ogwake.wav");
+
+		_setmodel(actor, "progs/ogre_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 
 	// none specified - choose random. 25% boss on normal, hard, bloodbath
 	if((actor.spawnflags <= 1) && autocvar_skill > 0 && random() <= 0.25 && IsRogueMap())
@@ -826,6 +873,11 @@ METHOD(Ogre, mr_sight, bool(Ogre this, entity actor))
 			_sound(actor, CH_VOICE, "ogre/ogre_sight_hey.wav", 1, ATTN_NORM);
 		else
 			_sound(actor, CH_VOICE, "ogre/ogre_sight_securearea.wav", 1, ATTN_NORM);
+    	return true;
+    }
+    else if(IsHROTMap())
+    {
+		_sound(actor, CH_VOICE, "ogre_hrot/ogwake.wav", 1, ATTN_NORM);
     	return true;
     }
 

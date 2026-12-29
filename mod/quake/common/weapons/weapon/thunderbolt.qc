@@ -5,6 +5,17 @@ REGISTER_NET_LINKED(ENT_CLIENT_THUNDERBOLT)
 #endif
 
 #ifdef SVQC
+PRECACHE(Thunderbolt)
+{
+	if(IsHROTMap())
+	{
+		precache_model("progs/g_tesla.mdl");
+		precache_sound("weapons/lhit_hrot.wav");
+
+		WEP_LIGHTNING.spawnflags |= WEP_FLAG_NODUAL | WEP_FLAG_TWOHANDED;
+	}
+}
+
 .vector hook_start, hook_end;
 bool thunderbolt_send(entity this, entity to, int sf)
 {
@@ -88,7 +99,10 @@ void thunderbolt_think(entity this)
 	if(time >= this.cnt)
 	{
 		is_attackframe = true;
-		this.cnt = time + FRAME_TIME;
+		if(IsHROTMap())
+			this.cnt = time + 0.05;
+		else
+			this.cnt = time + FRAME_TIME;
 	}
 
 	// just keep it up to date until we stop firing!
@@ -98,7 +112,12 @@ void thunderbolt_think(entity this)
 		if(is_attackframe)
 		{
 			wepent.m_frame += 1;
-			if(wepent.m_frame >= 5)
+			if(IsHROTMap())
+			{
+				if(wepent.m_frame >= 15 || wepent.m_frame <= 10)
+					wepent.m_frame = 11;
+			}
+			else if(wepent.m_frame >= 5)
 				wepent.m_frame = 1;
 			//wep_set_anim(wepent, wepent.m_frame, w_ready);
 		}
@@ -106,7 +125,10 @@ void thunderbolt_think(entity this)
 
 	if(actor.t_width < time)
 	{
-		_sound(actor, CH_WEAPON_SINGLE, "weapons/lhit.wav", 1, ATTN_NORM);
+		if(IsHROTMap())
+			_sound(actor, CH_WEAPON_SINGLE, "weapons/lhit_hrot.wav", 1, ATTN_NORM);
+		else
+			_sound(actor, CH_WEAPON_SINGLE, "weapons/lhit.wav", 1, ATTN_NORM);
 		actor.t_width = time + 0.6;
 	}
 
@@ -128,6 +150,9 @@ void thunderbolt_think(entity this)
 	makevectors(actor.v_angle);
 	vector w_shotorg = W_Shotorg(actor, weaponentity);
 	vector w_shotdir = v_forward;
+
+	if(IsHROTMap())
+		w_shotorg += v_right * 6;
 
 	float lag = (IS_PLAYER(actor)) ? antilag_getlag(actor) : 0;
 	if(lag)
@@ -212,6 +237,19 @@ PRECACHE(Thunderbolt)
 	precache_pic("particles/gauntletbeam");
 
 	//precache_sound("weapons/thunderbolt_loop.wav");
+
+	if(IsHROTMap())
+	{
+		WEP_LIGHTNING.m_delta = 0.05;
+		precache_model("progs/v_tesla.mdl");
+	}
+}
+
+METHOD(Thunderbolt, wr_viewmodel, string(entity this, entity wep))
+{
+	if(IsHROTMap())
+		return "tesla";
+	return this.mdl;
 }
 
 .int beam_slot;
@@ -246,6 +284,8 @@ void Draw_Thunderbolt(entity this)
 				vs.z += wepent.movedir_z;
 			}
 			a = view_origin + view_forward * vs.x + view_right * -vs.y + view_up * vs.z;
+			if(IsHROTMap())
+				a += view_right * 12;
 			b = view_origin + view_forward * vlen(this.velocity - this.origin);
 		}
 	}
@@ -256,11 +296,18 @@ void Draw_Thunderbolt(entity this)
 	}
 
 	float intensity = 1;
-	float offset = Noise_Brown(this, frametime) * 10;
+	float noise = 10;
+	if(IsHROTMap())
+		noise = 30;
+	float offset = Noise_Brown(this, frametime) * noise;
 	vector rgb = '1 1 1';
 	string tex = "particles/gauntletbeam";
 
-	Draw_CylindricLine(a, b, 8, tex, 0.25, offset, rgb, min(1, intensity), DRAWFLAG_NORMAL, view_origin);
+	float width = 9;
+	if(IsHROTMap())
+		width = 12;
+
+	Draw_CylindricLine(a, b, width, tex, 0.25, offset, rgb, min(1, intensity), DRAWFLAG_NORMAL, view_origin);
 
 	setorigin(this, a);
 

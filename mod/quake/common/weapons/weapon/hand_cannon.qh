@@ -1,0 +1,20 @@
+#pragma once
+
+CLASS(HandCannon, Weapon)
+/* ammotype  */ ATTRIB(HandCannon, ammo_type, int, IT_ROCKETS);
+/* impulse   */ ATTRIB(HandCannon, impulse, int, 7);
+/* spawnflags*/ ATTRIB(HandCannon, spawnflags, int, WEP_FLAG_NODUAL | WEP_FLAG_TWOHANDED);
+/* ammo */      ATTRIB(HandCannon, aflag, int, 5);
+/* modelname */ ATTRIB(HandCannon, mdl, string, "handcannon");
+/* crosshair */ ATTRIB(HandCannon, w_crosshair, string, "gfx/crosshairgrenadelauncher");
+/* crosshair */ ATTRIB(HandCannon, w_crosshair_size, float, 0.5);
+/* crosshair */ ATTRIB(HandCannon, w_crosshair_color, vector, '1 0 0');
+/* wepimg    */ ATTRIB(HandCannon, model2, string, "handcannon");
+/* refname   */ ATTRIB(HandCannon, netname, string, "handcannon");
+/* wepname   */ ATTRIB(HandCannon, m_name, string, TR("Hand Cannon"));
+/* framerate */ ATTRIB(HandCannon, m_delta, float, 0.05);
+
+ENDCLASS(HandCannon)
+REGISTER_WEAPON(HAND_CANNON, NEW(HandCannon));
+
+SPAWNFUNC_WEAPON(weapon_handcannon, WEP_HAND_CANNON)

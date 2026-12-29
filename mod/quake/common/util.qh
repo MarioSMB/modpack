@@ -6,6 +6,8 @@ string getworldbasename();
 bool IsRogueMap();
 
 bool IsQBJMap();
+
+bool IsHROTMap();
 #endif
 
 #ifdef GAMEQC

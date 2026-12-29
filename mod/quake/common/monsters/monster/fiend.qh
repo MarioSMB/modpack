@@ -19,6 +19,7 @@ CLASS(Fiend, Monster)
 #endif
     ATTRIB(Fiend, netname, string, "demon");
     ATTRIB(Fiend, m_name, string, TR("Fiend"));
+    ATTRIB(Fiend, m_deprecated_netname, string, "fiend");
 ENDCLASS(Fiend)
 
 REGISTER_MONSTER(FIEND, NEW(Fiend));

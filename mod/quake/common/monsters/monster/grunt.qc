@@ -35,7 +35,12 @@ void army_idlesound(entity this)
 		}
 	}
 	else if(random() < 0.2)
-		_sound(this, CH_VOICE, "soldier/idle.wav", 1, ATTN_IDLE);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_VOICE, "soldier_hrot/idle.wav", 1, ATTN_IDLE);
+		else
+			_sound(this, CH_VOICE, "soldier/idle.wav", 1, ATTN_IDLE);
+	}
 }
 
 void army_aggrosound(entity this)
@@ -54,7 +59,12 @@ void army_aggrosound(entity this)
 		}
 	}
 	else if(random() < 0.2)
-		_sound(this, CH_VOICE, "soldier/idle.wav", 1, ATTN_IDLE);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_VOICE, "soldier_hrot/idle.wav", 1, ATTN_IDLE);
+		else
+			_sound(this, CH_VOICE, "soldier/idle.wav", 1, ATTN_IDLE);
+	}
 }
 
 void army_stand1(entity this)
@@ -177,6 +187,8 @@ void army_pain(entity this, entity attacker, float damage, int deathtype)
 		army_pain1(this);
 		if(IsQBJMap())
 			_sound(this, CH_VOICE, "grunt/soldier_pain1.wav", 1, ATTN_NORM);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "soldier_hrot/pain1.wav", 1, ATTN_NORM);
 		else
 			_sound(this, CH_VOICE, "soldier/pain1.wav", 1, ATTN_NORM);
 	}
@@ -186,6 +198,8 @@ void army_pain(entity this, entity attacker, float damage, int deathtype)
 		army_painb1(this);
 		if(IsQBJMap())
 			_sound(this, CH_VOICE, "grunt/soldier_pain2.wav", 1, ATTN_NORM);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "soldier_hrot/pain2.wav", 1, ATTN_NORM);
 		else
 			_sound(this, CH_VOICE, "soldier/pain2.wav", 1, ATTN_NORM);
 	}
@@ -195,6 +209,8 @@ void army_pain(entity this, entity attacker, float damage, int deathtype)
 		army_painc1(this);
 		if(IsQBJMap())
 			_sound(this, CH_VOICE, "grunt/soldier_pain3.wav", 1, ATTN_NORM);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "soldier_hrot/pain2.wav", 1, ATTN_NORM);
 		else
 			_sound(this, CH_VOICE, "soldier/pain2.wav", 1, ATTN_NORM);
 	}
@@ -220,6 +236,8 @@ void army_fire(entity this)
 		{
 			if(IsQBJMap())
 				_sound(this, CH_WEAPON_SINGLE, "weapons/shotgn2.wav", 1, ATTN_NORM);
+			else if(IsHROTMap())
+				_sound(this, CH_WEAPON_SINGLE, "soldier_hrot/sattck1.wav", 1, ATTN_NORM);
 			else
 				_sound(this, CH_WEAPON_SINGLE, "soldier/sattck1.wav", 1, ATTN_NORM);
 			FireBullets(this, 4, 4, org, dir, '0.1 0.1 0', DEATH_MONSTER_GRUNT.m_id);
@@ -345,6 +363,8 @@ void army_die(entity this, entity inflictor, entity attacker, int deathtype)
 		else
 			_sound(this, CH_VOICE, "grunt/soldier_death2.wav", 1, ATTN_NORM);
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "soldier_hrot/death1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "soldier/death1.wav", 1, ATTN_NORM);
 
@@ -502,6 +522,25 @@ METHOD(Grunt, mr_setup, bool(Grunt this, entity actor))
 			case GRUNT_PISTOL: actor.mdl_body = "progs/soldier_pistol_qbj.mdl"; actor.mdl_head = "progs/gibs/gibhead_grunt_p.mdl"; break;
 		}
 	}
+	else if(IsHROTMap())
+	{
+		actor.variant = GRUNT_SHOTGUN; // we don't have the assets for other types otherwise!
+
+		precache_model("progs/gib1.mdl");
+		precache_model("progs/gib2.mdl");
+		precache_model("progs/gib3.mdl");
+
+		precache_sound("soldier_hrot/sattck1.wav");
+
+		precache_sound("soldier_hrot/death1.wav");
+		precache_sound("soldier_hrot/idle.wav");
+		precache_sound("soldier_hrot/pain1.wav");
+		precache_sound("soldier_hrot/pain2.wav");
+		precache_sound("soldier_hrot/sight1.wav");
+
+		actor.mdl_body = "progs/soldier_hrot.mdl";
+		actor.mdl_head = "progs/h_guard_hrot.mdl";
+	}
 	else
 	{
 		actor.variant = GRUNT_SHOTGUN; // we don't have the assets for other types otherwise!
@@ -559,6 +598,11 @@ METHOD(Grunt, mr_sight, bool(Grunt this, entity actor))
 		else
 			_sound(actor, CH_VOICE, "grunt/soldier_sight_target.wav", 1, ATTN_NORM);
 
+		return true;
+	}
+	else if(IsHROTMap())
+	{
+		_sound(actor, CH_VOICE, "soldier_hrot/sight1.wav", 1, ATTN_NORM);
 		return true;
 	}
 	_sound(actor, CH_VOICE, "soldier/sight1.wav", 1, ATTN_NORM);

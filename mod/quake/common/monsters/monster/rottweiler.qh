@@ -19,6 +19,7 @@ CLASS(Rottweiler, Monster)
 #endif
     ATTRIB(Rottweiler, netname, string, "dog");
     ATTRIB(Rottweiler, m_name, string, TR("Rottweiler"));
+    ATTRIB(Rottweiler, m_deprecated_name, string, "rottweiler");
 ENDCLASS(Rottweiler)
 
 REGISTER_MONSTER(ROTTWEILER, NEW(Rottweiler));

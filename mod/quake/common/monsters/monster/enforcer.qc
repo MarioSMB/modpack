@@ -28,7 +28,12 @@ void Laser_Touch(entity this, entity toucher)
 	}
 	
 	if(!(this.spawnflags & SPAWNFLAG_SILENT))
-		_sound(this, CH_WEAPON_SINGLE, "enforcer/enfstop.wav", 1, ATTN_STATIC);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_SHOTS, "enforcer_hrot/enfstop.wav", 1, ATTN_STATIC);
+		else
+			_sound(this, CH_SHOTS, "enforcer/enfstop.wav", 1, ATTN_STATIC);
+	}
 	vector org = this.origin - 8*normalize(this.velocity);
 
 	if(toucher.health)
@@ -49,6 +54,8 @@ entity LaunchLaser(entity this, vector org, vector vec)
 	{
 		if(IsQBJMap())
 			_sound(this, CH_WEAPON_SINGLE, "enforcer/enf_enfire.wav", 1, ATTN_NORM);
+		else if(IsHROTMap())
+			_sound(this, CH_WEAPON_SINGLE, "enforcer_hrot/enfire.wav", 1, ATTN_NORM);
 		else
 			_sound(this, CH_WEAPON_SINGLE, "enforcer/enfire.wav", 1, ATTN_NORM);
 	}
@@ -77,7 +84,10 @@ entity LaunchLaser(entity this, vector org, vector vec)
 
 	IL_PUSH(g_projectiles, newmis);
 
-	CSQCProjectile(newmis, true, PROJECTILE_LASER, true);
+	Projectile ptype = PROJECTILE_LASER;
+	if(IsHROTMap())
+		ptype = PROJECTILE_LASER_HROT;
+	CSQCProjectile(newmis, true, ptype, true);
 
 	return newmis;
 }
@@ -123,7 +133,12 @@ void enf_idle_sound(entity this)
 	}
 
 	if(random() < 0.2)
-		_sound(this, CH_VOICE, "enforcer/idle1.wav", 1, ATTN_IDLE);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_VOICE, "enforcer_hrot/idle1.wav", 1, ATTN_IDLE);
+		else
+			_sound(this, CH_VOICE, "enforcer/idle1.wav", 1, ATTN_IDLE);
+	}
 }
 
 //============================================================================
@@ -251,6 +266,13 @@ void enf_pain(entity this, entity attacker, float damage, int deathtype)
 			default: _sound(this, CH_VOICE, "enforcer/enf_pain_5.wav", 1, ATTN_NORM); break;
 		}
 	}
+	else if(IsHROTMap())
+	{
+		if(r < 0.5)
+			_sound(this, CH_VOICE, "enforcer_hrot/pain1.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_VOICE, "enforcer_hrot/pain2.wav", 1, ATTN_NORM);
+	}
 	else
 	{
 		if(r < 0.5)
@@ -333,6 +355,8 @@ void enf_die(entity this, entity inflictor, entity attacker, int deathtype)
 			_sound(this, CH_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 			if(IsQBJMap())
 				ThrowGib(this, inflictor, "progs/gibs/gibhead_enforcer.mdl", this.health);
+			else if(IsHROTMap())
+				ThrowGib(this, inflictor, "progs/h_mega_hrot.mdl", this.health);
 			else
 				ThrowGib(this, inflictor, "progs/h_mega.mdl", this.health);
 			ThrowGib(this, inflictor, "progs/gib1.mdl", this.health);
@@ -357,6 +381,8 @@ void enf_die(entity this, entity inflictor, entity attacker, int deathtype)
 			default: _sound(this, CH_VOICE, "enforcer/enf_death_6.wav", 1, ATTN_NORM); break;
 		}
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "enforcer_hrot/death1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "enforcer/death1.wav", 1, ATTN_NORM);
 	if(random() > 0.5)
@@ -454,6 +480,27 @@ METHOD(Enforcer, mr_setup, bool(Enforcer this, entity actor))
 		_setmodel(actor, "progs/enforcer_qbj.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		precache_model("progs/enforcer_hrot.mdl");
+		precache_model("progs/h_mega_hrot.mdl");
+
+		precache_sound("enforcer_hrot/enfire.wav");
+		precache_sound("enforcer_hrot/enfstop.wav");
+
+		precache_sound("enforcer_hrot/death1.wav");
+		precache_sound("enforcer_hrot/idle1.wav");
+		precache_sound("enforcer_hrot/pain1.wav");
+		precache_sound("enforcer_hrot/pain2.wav");
+
+		precache_sound("enforcer_hrot/sight1.wav");
+		precache_sound("enforcer_hrot/sight2.wav");
+		precache_sound("enforcer_hrot/sight3.wav");
+		precache_sound("enforcer_hrot/sight4.wav");
+
+		_setmodel(actor, "progs/enforcer_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 	else
 	{
 		precache_model("progs/h_mega.mdl");
@@ -497,6 +544,19 @@ METHOD(Enforcer, mr_sight, bool(Enforcer this, entity actor))
 			default:
 			case 4: _sound(actor, CHAN_VOICE, "enforcer/enf_sight_theresheis_2.wav", 1, ATTN_NORM); break;
 		}
+		return true;
+	}
+	if(IsHROTMap())
+	{
+		float r = random();
+		if(r < 0.25)
+			_sound(actor, CH_VOICE, "enforcer_hrot/sight1.wav", 1, ATTN_NORM);
+		else if(r < 0.50)
+			_sound(actor, CH_VOICE, "enforcer_hrot/sight2.wav", 1, ATTN_NORM);
+		else if(r < 0.75)
+			_sound(actor, CH_VOICE, "enforcer_hrot/sight3.wav", 1, ATTN_NORM);
+		else
+			_sound(actor, CH_VOICE, "enforcer_hrot/sight4.wav", 1, ATTN_NORM);
 		return true;
 	}
 

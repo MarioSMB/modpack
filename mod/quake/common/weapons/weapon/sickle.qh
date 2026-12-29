@@ -1,21 +1,18 @@
 #pragma once
 
-#ifdef GAMEQC
-SOUND(SICKLE_SWING, "weapons/sickle_fire");
-#endif
-
 CLASS(Sickle, Weapon)
 /* ammotype  */ ATTRIB(Sickle, ammo_type, int, 0);
 /* impulse   */ ATTRIB(Sickle, impulse, int, 1);
-/* spawnflags*/ ATTRIB(Sickle, spawnflags, int, WEP_FLAG_NOAGGRO | WEP_FLAG_NODUAL | WEP_FLAG_HITUNDEAD | WEP_FLAG_MELEE | WEP_FLAG_TWOHANDED);
+/* spawnflags*/ ATTRIB(Sickle, spawnflags, int, WEP_FLAG_MELEE | WEP_FLAG_NOAGGRO | WEP_FLAG_NOSTEAL | WEP_FLAG_HITUNDEAD | WEP_FLAG_NODUAL);
 /* ammo */      ATTRIB(Sickle, aflag, int, 0);
 /* modelname */ ATTRIB(Sickle, mdl, string, "sickle");
 /* crosshair */ ATTRIB(Sickle, w_crosshair, string, "gfx/crosshairlaser");
-/* crosshair */ ATTRIB(Sickle, w_crosshair_size, float, 0.45);
-/* crosshair */ ATTRIB(Sickle, w_crosshair_color, vector, '0.56 0 1');
+/* crosshair */ ATTRIB(Sickle, w_crosshair_size, float, 0.5);
+/* crosshair */ ATTRIB(Sickle, w_crosshair_color, vector, '1 0.25 0.25');
 /* wepimg    */ ATTRIB(Sickle, model2, string, "sickle");
 /* refname   */ ATTRIB(Sickle, netname, string, "sickle");
 /* wepname   */ ATTRIB(Sickle, m_name, string, TR("Sickle"));
+/* framerate */ ATTRIB(Sickle, m_delta, float, 0.05);
 
 ENDCLASS(Sickle)
 REGISTER_WEAPON(SICKLE, NEW(Sickle));

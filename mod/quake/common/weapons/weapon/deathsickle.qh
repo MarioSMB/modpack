@@ -1,0 +1,23 @@
+#pragma once
+
+#ifdef GAMEQC
+SOUND(DEATHSICKLE_SWING, "weapons/deathsickle_fire");
+#endif
+
+CLASS(DeathSickle, Weapon)
+/* ammotype  */ ATTRIB(DeathSickle, ammo_type, int, 0);
+/* impulse   */ ATTRIB(DeathSickle, impulse, int, 1);
+/* spawnflags*/ ATTRIB(DeathSickle, spawnflags, int, WEP_FLAG_NOAGGRO | WEP_FLAG_NODUAL | WEP_FLAG_HITUNDEAD | WEP_FLAG_MELEE | WEP_FLAG_TWOHANDED);
+/* ammo */      ATTRIB(DeathSickle, aflag, int, 0);
+/* modelname */ ATTRIB(DeathSickle, mdl, string, "deathsickle");
+/* crosshair */ ATTRIB(DeathSickle, w_crosshair, string, "gfx/crosshairlaser");
+/* crosshair */ ATTRIB(DeathSickle, w_crosshair_size, float, 0.45);
+/* crosshair */ ATTRIB(DeathSickle, w_crosshair_color, vector, '0.56 0 1');
+/* wepimg    */ ATTRIB(DeathSickle, model2, string, "deathsickle");
+/* refname   */ ATTRIB(DeathSickle, netname, string, "deathsickle");
+/* wepname   */ ATTRIB(DeathSickle, m_name, string, TR("Death Sickle"));
+
+ENDCLASS(DeathSickle)
+REGISTER_WEAPON(DEATHSICKLE, NEW(DeathSickle));
+
+SPAWNFUNC_WEAPON(weapon_deathsickle, WEP_DEATHSICKLE)

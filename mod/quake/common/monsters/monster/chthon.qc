@@ -58,7 +58,8 @@ void boss_face(entity this)
 			
 		this.enemy = RandomSelection_chosen_ent;
 
-		setthink(this, boss_missile1); // return to attack state
+		if(this.enemy)
+			setthink(this, boss_missile1); // return to attack state
 	}
 
 	if(this.enemy && this.enemy.health > 0) // yoder add Jan 20 2020 to stop Chthon from twitching each idle step.
@@ -83,12 +84,18 @@ void boss_rise3(entity this) { set_animofs(this, anim_boss_rise, 3, boss_rise4);
 void boss_rise2(entity this)
 {
 	set_animofs(this, anim_boss_rise, 2, boss_rise3);
-	_sound(this, CH_VOICE, "boss1/sight1.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_VOICE, "boss1_hrot/sight1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "boss1/sight1.wav", 1, ATTN_NORM);
 }
 void boss_rise1(entity this)
 {
 	set_animofs(this, anim_boss_rise, 1, boss_rise2);
-	_sound(this, CH_SHOTS, "boss1/out1.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_SHOTS, "boss1_hrot/out1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_SHOTS, "boss1/out1.wav", 1, ATTN_NORM);
 }
 
 void boss_idle1(entity this)
@@ -250,7 +257,10 @@ void boss_death10(entity this)
 void boss_death9(entity this)
 {
 	set_animofs(this, anim_boss_death, 9, boss_death10);
-	_sound(this, CH_PAIN, "boss1/out1.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_PAIN, "boss1_hrot/out1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_PAIN, "boss1/out1.wav", 1, ATTN_NORM);
 
 	te_lavasplash(this.origin);
 }
@@ -264,7 +274,10 @@ void boss_death2(entity this) { set_animofs(this, anim_boss_death, 2, boss_death
 void boss_death1(entity this)
 {
 	set_animofs(this, anim_boss_death, 1, boss_death2);
-	_sound(this, CH_VOICE, "boss1/death.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_VOICE, "boss1_hrot/death.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "boss1/death.wav", 1, ATTN_NORM);
 	this.solid = SOLID_NOT;
 }
 
@@ -324,11 +337,17 @@ void boss_missile(entity this, vector p)
 	else
 		boss_launch_missile(this, this.enemy, p);
 
-	_sound(this, CH_SHOTS, "boss1/throw.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "boss1_hrot/throw.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_WEAPON_SINGLE, "boss1/throw.wav", 1, ATTN_NORM);
 
 // check for dead enemy
 	if(!this.enemy || this.enemy.health <= 0)
-		boss_idle1(this);
+	{
+		setthink(this, boss_idle1);
+		this.nextthink = time;
+	}
 }
 
 void boss_awake(entity this)
@@ -375,6 +394,19 @@ METHOD(Chthon, mr_setup, bool(Chthon this, entity actor))
 		_setmodel(actor, "progs/ee-boss.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		precache_model("progs/boss_hrot.mdl");
+
+		precache_sound("boss1_hrot/out1.wav");
+		precache_sound("boss1_hrot/throw.wav");
+		precache_sound("boss1_hrot/pain.wav");
+		precache_sound("boss1_hrot/death.wav");
+		precache_sound("boss1_hrot/sight1.wav");
+
+		_setmodel(actor, "progs/boss_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 
 	precache_sound("weapons/rocket1i.wav");
 	precache_sound("boss1/out1.wav");
@@ -392,7 +424,10 @@ METHOD(Chthon, mr_sight, bool(Chthon this, entity actor))
 {
 	TC(Chthon, this);
 
-	_sound(actor, CH_VOICE, "boss1/sight1.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(actor, CH_VOICE, "boss1_hrot/sight1.wav", 1, ATTN_NORM);
+	else
+		_sound(actor, CH_VOICE, "boss1/sight1.wav", 1, ATTN_NORM);
 
 	return true;
 }

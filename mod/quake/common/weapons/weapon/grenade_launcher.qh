@@ -17,4 +17,5 @@ CLASS(GrenadeLauncher, Weapon)
 ENDCLASS(GrenadeLauncher)
 REGISTER_WEAPON(GRENADE_LAUNCHER, NEW(GrenadeLauncher));
 
-SPAWNFUNC_WEAPON(weapon_grenadelauncher, WEP_GRENADE_LAUNCHER)
+// defined elsewhere
+//SPAWNFUNC_WEAPON(weapon_grenadelauncher, WEP_GRENADE_LAUNCHER)

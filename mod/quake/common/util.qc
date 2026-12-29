@@ -18,6 +18,7 @@ string getworldbasename()
 // caching due reduce substring calls
 bool is_qbjmap = false;
 bool is_roguemap = false;
+bool is_hrotmap = false;
 STATIC_INIT(MapSpecific)
 {
 	string wname = getworldbasename();
@@ -25,6 +26,8 @@ STATIC_INIT(MapSpecific)
 		is_qbjmap = true;
 	if(substring(wname, 0, 2) == "r1" || substring(wname, 0, 2) == "r2" || substring(wname, 0, 5) == "banjo" || wname == "e2m8")
 		is_roguemap = true;
+	if(substring(wname, 0, 4) == "hrot")
+		is_hrotmap = true;
 }
 
 bool IsRogueMap()
@@ -38,6 +41,12 @@ bool IsQBJMap()
 {
 	//return (substring(world.model, 0, 8) == "maps/qbj");
 	return is_qbjmap;
+}
+
+bool IsHROTMap()
+{
+	//return (substring(world.model, 0, 9) == "maps/hrot");
+	return is_hrotmap;
 }
 #endif
 

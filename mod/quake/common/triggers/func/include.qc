@@ -4,6 +4,7 @@
 #include "bobbingwater.qc"
 #include "breakable.qc"
 #include "breakable_ad.qc"
+#include "breakable_copper.qc"
 #include "breakawaywall.qc"
 #include "button.qc"
 #include "clock.qc"

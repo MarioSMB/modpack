@@ -42,6 +42,7 @@ METHOD(FloydChamp, m_playerthink, void(Champions this, entity actor))
 {
 	if(PHYS_INPUT_BUTTON_ATCK(actor) && time > actor.floyd_shoot_time && !actor.tank && !STAT(CANNON, actor))
 	{
+		actor.animflag = 0; // reset animation state so it loops properly
 		actor.floyd_shoot_time = time + 1.5;
 		floydchamp_attack1(actor);
 	}

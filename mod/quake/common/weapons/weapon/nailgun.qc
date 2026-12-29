@@ -14,6 +14,12 @@ PRECACHE(Nailgun)
 
 		WEP_NAILGUN.spawnflags |= WEP_FLAG_TWOHANDED; // sorry galena
 	}
+	else if(IsHROTMap())
+	{
+		precache_sound("hrot/smg.wav");
+		precache_sound("hrot/smg_boost.wav");
+		WEP_NAILGUN.spawnflags |= WEP_FLAG_TWOHANDED | WEP_FLAG_NODUAL; // sorry galena
+	}
 }
 
 void wep_nailgun_anim_end(entity this)
@@ -101,19 +107,95 @@ void W_FireSpikes(entity this, float ox, .entity weaponentity)
 			default: _sound(this, CH_WEAPON_A, "nail/nailgun5.wav", 0.45, ATTN_NORM); break;
 		}
 	}
+	else if(IsHROTMap())
+	{
+		_sound(this, CH_WEAPON_SINGLE, "hrot/smg.wav", 1, ATTN_NORM);
+		_sound(this, CH_WEAPON_A, "hrot/smg_boost.wav", 0.5, ATTN_NORM);
+		ox = 8;
+	}
 	else
 		_sound(this, CH_WEAPON_SINGLE, "weapons/rocket1i.wav", vol, ATTN_NORM);
 
 	ATTACK_FINISHED(this, weaponentity) = time + 0.2;
 	W_TakeAmmo(this, IT_NAILS, 1);
-	vector dir = qc_aim(this, 1000);
+	vector org = W_Shotorg(this, weaponentity) + v_right * ox;
+	vector dir = qc_aim_fromorg(this, org, 1000);
+	if(IsHROTMap())
+	{
+		vector spread = '0.025 0.025 0';
+		dir += (crandom() * spread.x) * v_right + (crandom() * spread.y) * v_up;
+	}
 	// NOTE: position fix by Seven and Sajt applied here
-	entity missile = launch_spike(this, W_Shotorg(this, weaponentity) + v_right * ox, dir);
+	entity missile = launch_spike(this, org, dir);
 	missile.projectiledeathtype = WEP_NAILGUN.m_id;
+
+	if(IsHROTMap())
+		missile.dmg = 10;
 
 	CSQCProjectile(missile, true, PROJECTILE_BULLET, true);
 
-	this.punchangle_x = -2 * autocvar_sv_quake_recoil;
+	if(IsHROTMap())
+		this.punchangle_x = -1 * autocvar_sv_quake_recoil;
+	else
+		this.punchangle_x = -2 * autocvar_sv_quake_recoil;
+}
+
+void weaponanim_smg_hrot_postfire_loop(entity this)
+{
+	//entity actor = this.owner;
+	//.entity weaponentity = this.weaponentity_fld;
+	if(intermission_running)
+		return;
+	
+	if(this.m_frame >= 30)
+	{
+		this.m_frame = 10;
+		w_ready(this);
+		return;
+	}
+	else
+		this.m_frame++;
+
+	wep_set_anim(this, this.m_frame, weaponanim_smg_hrot_postfire_loop);
+	this.weapon_nextthink = time + 0.05;
+}
+
+void weaponanim_smg_hrot_loop(entity this)
+{
+	//entity actor = this.owner;
+	//.entity weaponentity = this.weaponentity_fld;
+	if(intermission_running)
+		return;
+		
+	//if(this.m_frame == 13)
+		//Eject_CasingShell();
+	
+	if(this.m_frame >= 15)
+	{
+		weaponanim_smg_hrot_postfire_loop(this);
+		return;
+	}
+	else
+		this.m_frame++;
+
+	wep_set_anim(this, this.m_frame, weaponanim_smg_hrot_loop);
+	this.weapon_nextthink = time + 0.02;
+}
+
+void W_Fire_HROT_smg(entity this)
+{
+	entity actor = this.owner;
+	.entity weaponentity = this.weaponentity_fld;
+
+	ATTACK_FINISHED(actor, weaponentity) = time + 0.08;
+
+	if(IS_PLAYER(actor))
+		player_nail1(actor);
+
+	W_FireSpikes(actor, 8, weaponentity);
+
+	wep_set_anim(this, 11, weaponanim_smg_hrot_loop);
+	this.weapon_nextthink = time + 0.025;
 }
 
 METHOD(Nailgun, wr_think, void(entity thiswep, entity actor, .entity weaponentity, int fire))
@@ -125,7 +207,11 @@ METHOD(Nailgun, wr_think, void(entity thiswep, entity actor, .entity weaponentit
 		actor.(weaponentity).misc_bulletcounter = 0;
 		if(IsQBJMap())
 			actor.(weaponentity).m_frame = 10;
-		W_Nailgun_Attack(actor.(weaponentity));
+
+		if(IsHROTMap())
+			W_Fire_HROT_smg(actor.(weaponentity));
+		else
+			W_Nailgun_Attack(actor.(weaponentity));
 	}
 }
 METHOD(Nailgun, wr_checkammo1, bool(entity thiswep, entity actor, .entity weaponentity))
@@ -151,12 +237,19 @@ PRECACHE(Nailgun)
 		WEP_NAILGUN.m_delta = 0.02;
 		precache_model("progs/v_tnailgun.mdl");
 	}
+	else if(IsHROTMap())
+	{
+		WEP_NAILGUN.m_delta = 0.05;
+		precache_model("progs/v_smg_hrot.mdl");
+	}
 }
 
 METHOD(Nailgun, wr_viewmodel, string(entity this, entity wep))
 {
 	if(IsQBJMap())
 		return "tnailgun";
+	else if(IsHROTMap())
+		return "smg_hrot";
 	return this.mdl;
 }
 #endif

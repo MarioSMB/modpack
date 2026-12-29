@@ -65,7 +65,7 @@
 #include "weapon/bagpipes.qh"
 #include "weapon/scattercrumb.qh"
 #include "weapon/angelicstaff.qh"
-#include "weapon/sickle.qh"
+#include "weapon/deathsickle.qh"
 #include "weapon/pewpew.qh"
 #include "weapon/invoker.qh"
 #include "weapon/rebar_cannon.qh"
@@ -91,9 +91,13 @@
 #include "weapon/rifle.qh"
 #include "weapon/staff.qh"
 #include "weapon/bishop.qh"
+#include "weapon/sickle.qh"
+#include "weapon/hussite_crossbow.qh"
+#include "weapon/landmine.qh"
+#include "weapon/hand_cannon.qh"
 
 // WARNING: also update the weapon priority list in all.qh or your weapon won't work properly!!
 
 // Weapon registry is sorted to allocate the weapons included above first, update the value below to the number of listed weapons
 // TODO: remove eventually in a way that does not cause https://gitlab.com/xonotic/xonotic-data.pk3dir/-/issues/2714
-#define WEP_HARDCODED_IMPULSES 93
+#define WEP_HARDCODED_IMPULSES 97

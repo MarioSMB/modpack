@@ -19,6 +19,7 @@ CLASS(Scrag, Monster)
 #endif
     ATTRIB(Scrag, netname, string, "wizard");
     ATTRIB(Scrag, m_name, string, TR("Scrag"));
+    ATTRIB(Scrag, m_deprecated_netname, string, "scrag");
 ENDCLASS(Scrag)
 
 REGISTER_MONSTER(SCRAG, NEW(Scrag));

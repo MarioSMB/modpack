@@ -32,6 +32,8 @@ void shal_walk1(entity this)
 	{
 		if(IsQBJMap())
 			_sound(this, CH_VOICE, "shalrath/shalrath_idle.wav", 1, ATTN_IDLE);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "shalrath_hrot/idle.wav", 1, ATTN_IDLE);
 		else
 			_sound(this, CH_VOICE, "shalrath/idle.wav", 1, ATTN_IDLE);
 	}
@@ -57,6 +59,8 @@ void shal_run1(entity this)
 	{
 		if(IsQBJMap())
 			_sound(this, CH_VOICE, "shalrath/shalrath_idle.wav", 1, ATTN_IDLE);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "shalrath_hrot/idle.wav", 1, ATTN_IDLE);
 		else
 			_sound(this, CH_VOICE, "shalrath/idle.wav", 1, ATTN_IDLE);
 	}
@@ -78,6 +82,8 @@ void shal_attack1(entity this)
 	set_animofs(this, anim_shal_attack, 1, shal_attack2);
 	if(IsQBJMap())
 		_sound(this, CH_VOICE, "shalrath/shalrath_attack.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "shalrath_hrot/attack.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "shalrath/attack.wav", 1, ATTN_NORM);
 	ai_face(this);
@@ -108,6 +114,8 @@ void shalrath_pain(entity this, entity attacker, float damage, int deathtype)
 
 	if(IsQBJMap())
 		_sound(this, CH_VOICE, "shalrath/shalrath_pain.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "shalrath_hrot/pain.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "shalrath/pain.wav", 1, ATTN_NORM);
 	this.pain_finished = time + 3;
@@ -125,6 +133,8 @@ void shalrath_die(entity this, entity inflictor, entity attacker, int deathtype)
 			_sound(this, CH_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 			if(IsQBJMap())
 				ThrowGib(this, inflictor, "progs/gibs/gibhead_vore.mdl", this.health);
+			else if(IsHROTMap())
+				ThrowGib(this, inflictor, "progs/h_shal_hrot.mdl", this.health);
 			else
 				ThrowGib(this, inflictor, "progs/h_shal.mdl", this.health);
 			ThrowGib(this, inflictor, "progs/gib1.mdl", this.health);
@@ -137,6 +147,8 @@ void shalrath_die(entity this, entity inflictor, entity attacker, int deathtype)
 
 	if(IsQBJMap())
 		_sound(this, CH_VOICE, "shalrath/shalrath_death.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "shalrath_hrot/death.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "shalrath/death.wav", 1, ATTN_NORM);
 	shal_death1(this);
@@ -156,7 +168,10 @@ void ShalMissile(entity this)
 	vector dir = normalize((this.enemy.origin + '0 0 10') - this.origin);
 
 	this.effects |= EF_MUZZLEFLASH;
-	_sound(this, CH_WEAPON_SINGLE, "shalrath/attack2.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "shalrath_hrot/attack2.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_WEAPON_SINGLE, "shalrath/attack2.wav", 1, ATTN_NORM);
 
 	entity missile = spawn();
 	missile.flags = FL_PROJECTILE;
@@ -181,7 +196,10 @@ void ShalMissile(entity this)
 
 	IL_PUSH(g_projectiles, missile);
 
-	CSQCProjectile(missile, false, PROJECTILE_VORE_SPIKE, true);
+	Projectile ptype = PROJECTILE_VORE_SPIKE;
+	if(IsHROTMap())
+		ptype = PROJECTILE_VORE_SPIKE_HROT;
+	CSQCProjectile(missile, false, ptype, true);
 }
 
 void ShalHome(entity this)
@@ -267,6 +285,24 @@ METHOD(Vore, mr_setup, bool(Vore this, entity actor))
 		_setmodel(actor, "progs/shalrath_qbj.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		MON_VORE.spawnflags |= MON_FLAG_METAL; // might as well adjust it globally? TODO
+
+		precache_model("progs/shalrath_hrot.mdl");
+		precache_model("progs/h_shal_hrot.mdl");
+
+		precache_sound("shalrath_hrot/attack2.wav");
+
+		precache_sound("shalrath_hrot/attack.wav");
+		precache_sound("shalrath_hrot/death.wav");
+		precache_sound("shalrath_hrot/idle.wav");
+		precache_sound("shalrath_hrot/pain.wav");
+		precache_sound("shalrath_hrot/sight.wav");
+
+		_setmodel(actor, "progs/shalrath_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 	else
 	{
 		precache_sound("shalrath/attack.wav");
@@ -295,6 +331,8 @@ METHOD(Vore, mr_sight, bool(Vore this, entity actor))
 
 	if(IsQBJMap())
 		_sound(actor, CH_VOICE, "shalrath/shalrath_sight.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(actor, CH_VOICE, "shalrath_hrot/sight.wav", 1, ATTN_NORM);
 	else
 		_sound(actor, CH_VOICE, "shalrath/sight.wav", 1, ATTN_NORM);
 

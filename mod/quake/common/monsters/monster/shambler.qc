@@ -33,7 +33,12 @@ void sham_walk12(entity this)
 	set_animofs(this, anim_sham_walk, 12, sham_walk1);
 	ai_walk(this, 7);
 	if(random() > 0.8)
-		_sound(this, CH_VOICE, "shambler/sidle.wav", 1, ATTN_IDLE);
+	{
+		if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap())
+			_sound(this, CH_VOICE, "shambler_hrot/sidle.wav", 1, ATTN_IDLE);
+		else
+			_sound(this, CH_VOICE, "shambler/sidle.wav", 1, ATTN_IDLE);
+	}
 }
 void sham_walk11(entity this) { set_animofs(this, anim_sham_walk, 11, sham_walk12); ai_walk(this, 7); }
 void sham_walk10(entity this) { set_animofs(this, anim_sham_walk, 10, sham_walk11); ai_walk(this, 9); }
@@ -53,7 +58,12 @@ void sham_run6(entity this)
 	set_animofs(this, anim_sham_run, 6, sham_run1);
 	ai_run(this, 20);
 	if(random() > 0.8)
-		_sound(this, CH_VOICE, "shambler/sidle.wav", 1, ATTN_IDLE);
+	{
+		if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap())
+			_sound(this, CH_VOICE, "shambler_hrot/sidle.wav", 1, ATTN_IDLE);
+		else
+			_sound(this, CH_VOICE, "shambler/sidle.wav", 1, ATTN_IDLE);
+	}
 }
 void sham_run5(entity this) { set_animofs(this, anim_sham_run, 5, sham_run6); ai_run(this, 24); monster_footstep(this, false); }
 void sham_run4(entity this) { set_animofs(this, anim_sham_run, 4, sham_run5); ai_run(this, 20); }
@@ -79,6 +89,8 @@ void sham_smash10(entity this)
 	T_Damage(this.enemy, this, this, ldmg, DEATH_MONSTER_SHAMBLER.m_id);
 	if(this.spawnflags & MON_SHAMBLER_COOKIE)
 		_sound(this, CH_VOICE, "shambler/nomnom.wav", 1, ATTN_NORM);
+	else if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap())
+		_sound(this, CH_VOICE, "shambler_hrot/smack.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "shambler/smack.wav", 1, ATTN_NORM);
 
@@ -96,7 +108,10 @@ void sham_smash2(entity this) { set_animofs(this, anim_sham_smash, 2, sham_smash
 void sham_smash1(entity this)
 {
 	set_animofs(this, anim_sham_smash, 1, sham_smash2);
-	_sound(this, CH_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
+	if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap())
+		_sound(this, CH_VOICE, "shambler_hrot/melee1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
 	ai_charge(this, 2);
 }
 
@@ -115,6 +130,8 @@ void ShamClaw(entity this, float side)
 	T_Damage(this.enemy, this, this, ldmg, DEATH_MONSTER_SHAMBLER.m_id);
 	if(this.spawnflags & MON_SHAMBLER_COOKIE)
 		_sound(this, CH_VOICE, "shambler/nomnom.wav", 1, ATTN_NORM);
+	else if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap())
+		_sound(this, CH_VOICE, "shambler_hrot/smack.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "shambler/smack.wav", 1, ATTN_NORM);
 
@@ -146,8 +163,11 @@ void sham_swingl3(entity this) { set_animofs(this, anim_sham_swingl, 3, sham_swi
 void sham_swingl2(entity this) { set_animofs(this, anim_sham_swingl, 2, sham_swingl3); ai_charge(this, 3); monster_footstep(this, false); }
 void sham_swingl1(entity this)
 {
-	set_animofs(this, anim_sham_swingl, 1, sham_swingl2); 
-	_sound(this, CH_VOICE, "shambler/melee2.wav", 1, ATTN_NORM);
+	set_animofs(this, anim_sham_swingl, 1, sham_swingl2);
+	if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap())
+		_sound(this, CH_VOICE, "shambler_hrot/melee2.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "shambler/melee2.wav", 1, ATTN_NORM);
 	ai_charge(this, 5);
 }
 
@@ -173,8 +193,11 @@ void sham_swingr3(entity this) { set_animofs(this, anim_sham_swingr, 3, sham_swi
 void sham_swingr2(entity this) { set_animofs(this, anim_sham_swingr, 2, sham_swingr3); ai_charge(this, 8); monster_footstep(this, false); }
 void sham_swingr1(entity this)
 {
-	set_animofs(this, anim_sham_swingr, 1, sham_swingr2); 
-	_sound(this, CH_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
+	set_animofs(this, anim_sham_swingr, 1, sham_swingr2);
+	if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap())
+		_sound(this, CH_VOICE, "shambler_hrot/melee1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
 	ai_charge(this, 1);
 }
 
@@ -264,6 +287,8 @@ void sham_magic6(entity this)
 	CastLightning(this);
 	if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsQBJMap())
 		_sound(this, CH_WEAPON_SINGLE, "shambler/shambler_sboom.wav", 1, ATTN_NORM);
+	else if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsQBJMap())
+		_sound(this, CH_WEAPON_SINGLE, "shambler_hrot/sboom.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_WEAPON_SINGLE, "shambler/sboom.wav", 1, ATTN_NORM);
 }
@@ -302,6 +327,8 @@ void sham_magic1(entity this)
 	ai_face(this);
 	if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsQBJMap())
 		_sound(this, CH_WEAPON_SINGLE, "shambler/shambler_sattck1.wav", 1, ATTN_NORM);
+	else if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "shambler_hrot/sattck1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_WEAPON_SINGLE, "shambler/sattck1.wav", 1, ATTN_NORM);
 }
@@ -323,6 +350,8 @@ void sham_pain(entity this, entity attacker, float damage, int deathtype)
 
 	if(this.spawnflags & MON_SHAMBLER_COOKIE)
 		_sound(this, CH_VOICE, "shambler/cookie_hurt.wav", 1, ATTN_NORM);
+	else if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap())
+		_sound(this, CH_VOICE, "shambler_hrot/shurt2.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "shambler/shurt2.wav", 1, ATTN_NORM);
 
@@ -365,6 +394,7 @@ void sham_die(entity this, entity inflictor, entity attacker, int deathtype)
 		case KILLED_GIBBED:
 		{
 			bool is_qbj3sham = (season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsQBJMap());
+			bool is_hrotsham = (season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsHROTMap());
 			_sound(this, CH_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 			if(season == SEASON_XMAS)
 				ThrowGib(this, inflictor, "progs/h_shams_xmas.mdl", this.health);
@@ -375,6 +405,8 @@ void sham_die(entity this, entity inflictor, entity attacker, int deathtype)
 				else
 					ThrowGib(this, inflictor, "progs/gibs/gibhead_shambler.mdl", this.health);
 			}
+			else if(is_hrotsham)
+				ThrowGib(this, inflictor, "progs/h_shams_hrot.mdl", this.health);
 			else
 				ThrowGib(this, inflictor, "progs/h_shams.mdl", this.health);
 			if(is_qbj3sham)
@@ -405,6 +437,8 @@ void sham_die(entity this, entity inflictor, entity attacker, int deathtype)
 		_sound(this, CH_VOICE, "shambler/sdeath_xmas.wav", 1, ATTN_NORM);
 	else if(this.spawnflags & MON_SHAMBLER_COOKIE)
 		_sound(this, CH_VOICE, "shambler/cookie_die.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "shambler_hrot/sdeath.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "shambler/sdeath.wav", 1, ATTN_NORM);
 	sham_death1(this);
@@ -549,6 +583,24 @@ METHOD(Shambler, mr_setup, bool(Shambler this, entity actor))
 		_setmodel(actor, "progs/shambler_qbj.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		precache_sound("shambler_hrot/sattck1.wav");
+		precache_sound("shambler_hrot/sboom.wav");
+		precache_sound("shambler_hrot/sdeath.wav");
+		precache_sound("shambler_hrot/shurt2.wav");
+		precache_sound("shambler_hrot/sidle.wav");
+		precache_sound("shambler_hrot/melee1.wav");
+		precache_sound("shambler_hrot/melee2.wav");
+		precache_sound("shambler_hrot/smack.wav");
+		precache_sound("shambler_hrot/ssight.wav");
+
+		precache_model("progs/shambler_hrot.mdl");
+		precache_model("progs/h_shams_hrot.mdl");
+
+		_setmodel(actor, "progs/shambler_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 
 	actor.health = 600;
 	actor.gibhealth = -60;
@@ -574,6 +626,8 @@ METHOD(Shambler, mr_sight, bool(Shambler this, entity actor))
 		_sound(actor, CH_VOICE, "shambler/ssight_xmas.wav", 1, ATTN_NORM);
 	else if(actor.spawnflags & MON_SHAMBLER_COOKIE)
 		_sound(actor, CH_VOICE, "shambler/cookie.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(actor, CH_VOICE, "shambler_hrot/ssight.wav", 1, ATTN_NORM);
 	else
 		_sound(actor, CH_VOICE, "shambler/ssight.wav", 1, ATTN_NORM);
 

@@ -41,7 +41,10 @@ void hknight_shot(entity this, float offset)
 	newmis.classname = "knight_spike";
 	setsize(newmis, '0 0 0', '0 0 0');		
 	newmis.velocity = vec*300;
-	_sound(this, CH_WEAPON_SINGLE, "hknight/attack1.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "hknight_hrot/attack1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_WEAPON_SINGLE, "hknight/attack1.wav", 1, ATTN_NORM);
 
 	CSQCProjectile(newmis, true, PROJECTILE_KNIGHT_SPIKE, true);
 }
@@ -330,6 +333,8 @@ void hknight_pain1(entity this)
 				else
 					_sound(this, CH_VOICE, "hknight/hknight_pain_4.wav", 1, ATTN_NORM);
 			}
+			else if(IsHROTMap())
+				_sound(this, CH_VOICE, "hknight_hrot/pain1.wav", 1, ATTN_NORM);
 			else
 				_sound(this, CH_VOICE, "hknight/pain1.wav", 1, ATTN_NORM);
 			break;
@@ -369,6 +374,8 @@ void hknight_die(entity this, entity inflictor, entity attacker, int deathtype)
 			_sound(this, CH_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 			if(!(this.spawnflags & 2) && IsQBJMap())
 				ThrowGib(this, inflictor, "progs/gibs/gibhead_hellknight.mdl", this.health);
+			else if(IsHROTMap())
+				ThrowGib(this, inflictor, "progs/h_hellkn_hrot.mdl", this.health);
 			else
 				ThrowGib(this, inflictor, "progs/h_hellkn.mdl", this.health);
 			if((this.spawnflags & 2)) // statue
@@ -404,6 +411,8 @@ void hknight_die(entity this, entity inflictor, entity attacker, int deathtype)
 		else
 			_sound(this, CH_VOICE, "hknight/hknight_death_4.wav", 1, ATTN_NORM);
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "hknight_hrot/death1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "hknight/death1.wav", 1, ATTN_NORM);
 	if(random() > 0.5)
@@ -580,6 +589,8 @@ void hk_idle_sound(entity this)
 			else
 				_sound(this, CH_VOICE, "hknight/hknight_idle_4.wav", 1, ATTN_IDLE);
 		}
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "hknight_hrot/idle.wav", 1, ATTN_IDLE);
 		else
 			_sound(this, CH_VOICE, "hknight/idle.wav", 1, ATTN_IDLE);
 	}
@@ -606,6 +617,8 @@ void hknight_pain(entity this, entity attacker, float damage, int deathtype)
 		else
 			_sound(this, CH_VOICE, "hknight/sword_woosh4.wav", 1, ATTN_NORM);
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "hknight_hrot/pain1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "hknight/pain1.wav", 1, ATTN_NORM);
 
@@ -638,6 +651,8 @@ void hknight_melee(entity this)
 		else
 			_sound(this, CH_WEAPON_SINGLE, "hknight/sword_woosh4.wav", 1, ATTN_NORM);
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "hknight_hrot/slash1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_WEAPON_SINGLE, "hknight/slash1.wav", 1, ATTN_NORM);
 	if(this.hknight_type == 1)
@@ -770,6 +785,25 @@ METHOD(HellKnight, mr_setup, bool(HellKnight this, entity actor))
 		_setmodel(actor, "progs/hknight_qbj.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		precache_sound("hknight_hrot/death1.wav");
+		precache_sound("hknight_hrot/pain1.wav");
+		precache_sound("hknight_hrot/idle.wav");
+
+		precache_sound("hknight_hrot/attack1.wav");
+		precache_sound("hknight_hrot/hit.wav");
+
+		precache_sound("hknight_hrot/slash1.wav");
+		precache_sound("hknight_hrot/grunt.wav");
+		precache_sound("hknight_hrot/sight1.wav");
+
+		precache_model("progs/hknight_hrot.mdl");
+		precache_model("progs/h_hellkn_hrot.mdl");
+
+		_setmodel(actor, "progs/hknight_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 	else
 	{
 		precache_sound("hknight/death1.wav");
@@ -842,6 +876,8 @@ METHOD(HellKnight, mr_sight, bool(HellKnight this, entity actor))
 			else
 				_sound(actor, CH_VOICE, "hknight/hknight_sight_4.wav", 1, ATTN_NORM);
 		}
+		else if(IsHROTMap())
+			_sound(actor, CH_VOICE, "hknight_hrot/sight1.wav", 1, ATTN_NORM);
 		else
 			_sound(actor, CH_VOICE, "hknight/sight1.wav", 1, ATTN_NORM);
 	}

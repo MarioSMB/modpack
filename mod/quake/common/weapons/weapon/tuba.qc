@@ -52,12 +52,11 @@ void tuba_note_touch(entity this, entity toucher)
 	BecomeCartoonExplosion(this);
 }
 
-vector tuba_calc_arc(vector org, vector tgt, float ht)
+vector tuba_calc_arc_grav(vector org, vector tgt, float ht, float grav)
 {
-    float grav, sdist, zdist, vs, vz, jumpheight;
+    float sdist, zdist, vs, vz, jumpheight;
     vector sdir;
 
-    grav  = autocvar_sv_gravity;
     zdist = tgt_z - org_z;
     sdist = vlen(tgt - org - zdist * '0 0 1');
     sdir  = normalize(tgt - org - zdist * '0 0 1');
@@ -124,6 +123,11 @@ vector tuba_calc_arc(vector org, vector tgt, float ht)
 
     // finally calculate the velocity
     return sdir * vs + '0 0 1' * vz;
+}
+
+vector tuba_calc_arc(vector org, vector tgt, float ht)
+{
+	return tuba_calc_arc_grav(org, tgt, ht, autocvar_sv_gravity);
 }
 
 vector tuba_calc_velocity(entity actor, entity note)

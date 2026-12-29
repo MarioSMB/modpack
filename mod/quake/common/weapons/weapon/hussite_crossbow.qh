@@ -1,0 +1,20 @@
+#pragma once
+
+CLASS(HussiteCrossbow, Weapon)
+/* ammotype  */ ATTRIB(HussiteCrossbow, ammo_type, int, IT_NAILS);
+/* impulse   */ ATTRIB(HussiteCrossbow, impulse, int, 5);
+/* spawnflags*/ ATTRIB(HussiteCrossbow, spawnflags, int, WEP_FLAG_NODUAL | WEP_FLAG_TWOHANDED | WEP_FLAG_NOSTEAL);
+/* ammo */      ATTRIB(HussiteCrossbow, aflag, int, 30);
+/* modelname */ ATTRIB(HussiteCrossbow, mdl, string, "crossbow_hrot");
+/* crosshair */ ATTRIB(HussiteCrossbow, w_crosshair, string, "gfx/crosshair15");
+/* crosshair */ ATTRIB(HussiteCrossbow, w_crosshair_size, float, 0.35);
+/* crosshair */ ATTRIB(HussiteCrossbow, w_crosshair_color, vector, '0.71 0.25 0.71');
+/* wepimg    */ ATTRIB(HussiteCrossbow, model2, string, "hussitecrossbow");
+/* refname   */ ATTRIB(HussiteCrossbow, netname, string, "hussitecrossbow");
+/* wepname   */ ATTRIB(HussiteCrossbow, m_name, string, TR("Hussite Crossbow"));
+/* framerate */ ATTRIB(HussiteCrossbow, m_delta, float, 0.05);
+
+ENDCLASS(HussiteCrossbow)
+REGISTER_WEAPON(HUSSITE_CROSSBOW, NEW(HussiteCrossbow));
+
+SPAWNFUNC_WEAPON(weapon_hussitecrossbow, WEP_HUSSITE_CROSSBOW)

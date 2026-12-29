@@ -31,6 +31,8 @@ void kn_idle_sound(entity this)
 			else
 				_sound(this, CH_VOICE, "knight/knight_idle_yeahgoodhere.wav", 1, ATTN_IDLE);
 		}
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "knight_hrot/idle.wav", 1,  ATTN_IDLE);
 		else
 			_sound(this, CH_VOICE, "knight/idle.wav", 1,  ATTN_IDLE);
 	}
@@ -49,6 +51,11 @@ void kn_aggro_sound(entity this)
 			_sound(this, CH_VOICE, "knight/knight_aggro_dieasshole.wav", 1, ATTN_IDLE);
 		else
 			_sound(this, CH_VOICE, "knight/knight_aggro_standdown.wav", 1, ATTN_IDLE);
+		return;
+	}
+	else if(IsHROTMap())
+	{
+		_sound(this, CH_VOICE, "knight_hrot/idle.wav", 1,  ATTN_IDLE);
 		return;
 	}
 
@@ -121,9 +128,19 @@ void knight_runatk1(entity this)
 {
 	set_animofs(this, anim_knight_runattack, 1, knight_runatk2);
 	if(random() > 0.5)
-		_sound(this, CH_WEAPON_SINGLE, "knight/sword2.wav", 1, ATTN_NORM);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_WEAPON_SINGLE, "knight_hrot/sword2.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_WEAPON_SINGLE, "knight/sword2.wav", 1, ATTN_NORM);
+	}
 	else
-		_sound(this, CH_WEAPON_SINGLE, "knight/sword1.wav", 1, ATTN_NORM);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_WEAPON_SINGLE, "knight_hrot/sword1.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_WEAPON_SINGLE, "knight/sword1.wav", 1, ATTN_NORM);
+	}
 	ai_charge(this, 20);
 }
 
@@ -136,7 +153,15 @@ void knight_atk5(entity this) { set_animofs(this, anim_knight_attackb, 5, knight
 void knight_atk4(entity this) { set_animofs(this, anim_knight_attackb, 4, knight_atk5); ai_charge(this, 0); }
 void knight_atk3(entity this) { set_animofs(this, anim_knight_attackb, 3, knight_atk4); ai_charge(this, 4); }
 void knight_atk2(entity this) { set_animofs(this, anim_knight_attackb, 2, knight_atk3); ai_charge(this, 7); }
-void knight_atk1(entity this) { set_animofs(this, anim_knight_attackb, 1, knight_atk2);  _sound(this, CH_WEAPON_SINGLE, "knight/sword1.wav", 1, ATTN_NORM); ai_charge(this, 0); }
+void knight_atk1(entity this)
+{
+	set_animofs(this, anim_knight_attackb, 1, knight_atk2);
+	if(IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "knight_hrot/sword1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_WEAPON_SINGLE, "knight/sword1.wav", 1, ATTN_NORM);
+	ai_charge(this, 0);
+}
 
 void knight_attack(entity this)
 {
@@ -188,6 +213,8 @@ void knight_pain(entity this, entity attacker, float damage, int deathtype)
 		else
 			_sound(this, CH_VOICE, "knight/knight_pain_3.wav", 1, ATTN_NORM);
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "knight_hrot/khurt.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "knight/khurt.wav", 1, ATTN_NORM);
 	if(r < 0.85)
@@ -260,6 +287,8 @@ void knight_die(entity this, entity inflictor, entity attacker, int deathtype)
 			_sound(this, CH_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 			if(!(this.spawnflags & MON_KNIGHT_STATUE) && IsQBJMap())
 				ThrowGib(this, inflictor, "progs/gibs/gibhead_knight.mdl", this.health);
+			else if(IsHROTMap())
+				ThrowGib(this, inflictor, "progs/h_knight_hrot.mdl", this.health);
 			else
 				ThrowGib(this, inflictor, "progs/h_knight.mdl", this.health);
 			if((this.spawnflags & MON_KNIGHT_STATUE)) // statue)
@@ -289,6 +318,8 @@ void knight_die(entity this, entity inflictor, entity attacker, int deathtype)
 		else
 			_sound(this, CH_VOICE, "knight/knight_death_2.wav", 1, ATTN_NORM);
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "knight_hrot/kdeath.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "knight/kdeath.wav", 1, ATTN_NORM);
 	if(autocvar_skill >= 2 && gametype != GAMETYPE_TD)
@@ -402,6 +433,24 @@ METHOD(Knight, mr_setup, bool(Knight this, entity actor))
 		_setmodel(actor, "progs/knight_qbj.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		MON_KNIGHT.spawnflags &= ~MON_FLAG_METAL; // might as well adjust it globally? TODO
+
+		precache_sound("knight_hrot/kdeath.wav");
+		precache_sound("knight_hrot/khurt.wav");
+		precache_sound("knight_hrot/idle.wav");
+		precache_sound("knight_hrot/ksight.wav");
+
+		precache_sound("knight_hrot/sword1.wav");
+		precache_sound("knight_hrot/sword2.wav");
+
+		precache_model("progs/knight_hrot.mdl");
+		precache_model("progs/h_knight_hrot.mdl");
+
+		_setmodel(actor, "progs/knight_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 	else
 	{
 		precache_sound("knight/kdeath.wav");
@@ -467,6 +516,11 @@ METHOD(Knight, mr_sight, bool(Knight this, entity actor))
 			else
 				_sound(actor, CH_VOICE, "knight/knight_sight_youregoingdown.wav", 1, ATTN_NORM);
 
+			return true;
+		}
+		else if(IsHROTMap())
+		{
+			_sound(actor, CH_VOICE, "knight_hrot/ksight.wav", 1, ATTN_NORM);
 			return true;
 		}
 		_sound(actor, CH_VOICE, "knight/ksight.wav", 1, ATTN_NORM);

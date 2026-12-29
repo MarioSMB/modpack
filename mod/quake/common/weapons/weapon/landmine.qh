@@ -1,0 +1,28 @@
+#pragma once
+
+CLASS(LandMine, Weapon)
+/* ammotype  */ ATTRIB(LandMine, ammo_type, int, IT_ROCKETS);
+/* impulse   */ ATTRIB(LandMine, impulse, int, 6);
+/* spawnflags*/ ATTRIB(LandMine, spawnflags, int, WEP_FLAG_NODUAL | WEP_FLAG_TWOHANDED);
+/* ammo */      ATTRIB(LandMine, aflag, int, 6);
+/* modelname */ ATTRIB(LandMine, mdl, string, "mine");
+/* crosshair */ ATTRIB(LandMine, w_crosshair, string, "gfx/crosshairminelayer");
+/* crosshair */ ATTRIB(LandMine, w_crosshair_size, float, 0.9);
+/* crosshair */ ATTRIB(LandMine, w_crosshair_color, vector, '1 0.25 0.3');
+/* wepimg    */ ATTRIB(LandMine, model2, string, "landmine");
+/* refname   */ ATTRIB(LandMine, netname, string, "landmine");
+/* wepname   */ ATTRIB(LandMine, m_name, string, TR("Land Mine"));
+/* framerate */ ATTRIB(LandMine, m_delta, float, 0.05);
+
+ENDCLASS(LandMine)
+REGISTER_WEAPON(LAND_MINE, NEW(LandMine));
+
+SPAWNFUNC_WEAPON(weapon_landmine, WEP_LAND_MINE)
+
+#ifdef SVQC
+.int NumTossLandMine;
+
+.float nextmovesound;
+
+.int bounce_count;
+#endif

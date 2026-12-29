@@ -19,6 +19,7 @@ CLASS(Spawn, Monster)
 #endif
     ATTRIB(Spawn, netname, string, "spawn");
     ATTRIB(Spawn, m_name, string, TR("Spawn"));
+    ATTRIB(Spawn, m_deprecated_netname, string, "tarbaby");
     /* kirby power */
     ATTRIB(Spawn, star_valid, bool, true);
     ATTRIB(Spawn, star_viewmodel, string, "star_boil");

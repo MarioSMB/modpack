@@ -1,6 +1,7 @@
 #include "breakable.qh"
 
 #include "breakable_ad.qh"
+#include "breakable_copper.qh"
 
 #ifdef SVQC
 
@@ -173,6 +174,13 @@ bool IsAlkalineMap()
 	return false;
 }
 
+bool IsCopperMap()
+{
+	if(substring(world.model, 0, 9) == "maps/hrot")
+		return true;
+	return false;
+}
+
 
 /*QUAKED func_breakable (0 .5 .8) ? NO_MONSTERS
 A visible object that can be destroyed by shooting it. If it has a targetname, it will not be directly damageable.
@@ -196,6 +204,14 @@ spawnfunc(func_breakable)
 	if((!this.targetname || this.targetname == "") && (this.spawnflags & BREAK_NOSHOOT) || IsAlkalineMap())
 	{
 		func_breakable_alkaline(this);
+		return;
+	}
+
+	// likewise for copper, but we can guess with some fields
+	if(this.break_template1 != "" || this.break_template2 != "" || this.break_template4 != "" || this.break_template4 != "" || IsCopperMap())
+	{
+		this.breakable_copper = true;
+		func_breakable_copper(this);
 		return;
 	}
 

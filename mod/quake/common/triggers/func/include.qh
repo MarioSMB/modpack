@@ -2,6 +2,7 @@
 
 #include "breakable.qh"
 #include "breakable_ad.qh"
+#include "breakable_copper.qh"
 #include "door.qh"
 #include "earthquake.qh"
 #include "exploder.qh"

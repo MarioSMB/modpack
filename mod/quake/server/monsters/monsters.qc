@@ -531,6 +531,7 @@ Monster monster_randomize(entity this, Monster mon)
 	return RandomSelection_chosen_ent;
 }
 
+bool autocvar_sv_quake_monsterhealth;
 void monster_setup(entity this, Monster mon)
 {
 	if(!IL_CONTAINS(g_monsters, this))
@@ -542,6 +543,11 @@ void monster_setup(entity this, Monster mon)
 		this.health = 1;
 	else if(gametype == GAMETYPE_TD)
 		td_MonsterSetup(this, mon);
+	else if(autocvar_sv_quake_monsterhealth)
+	{
+		float thescale = bound(0.5, random() * 2, 1.5);
+		this.health *= thescale;
+	}
 
 	this.max_health = this.health;
 
@@ -710,7 +716,8 @@ void mcmonster_vanish(entity this)
 
 void mcmonster_deathanim(entity this)
 {
-	this.angles_z += 15;
+	this.nextthink = time;
+	this.angles_z += 150 * PHYS_INPUT_FRAMETIME;
 
 	if(this.angles_z >= 90)
 	{

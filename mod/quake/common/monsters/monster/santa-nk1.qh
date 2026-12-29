@@ -1,0 +1,25 @@
+#pragma once
+
+#include "../all.qh"
+
+MSG_INFO_NOTIF(DEATH_SELF_MON_SANTANK1,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was obliterated by Santa-NK1"), "")
+MSG_MULTI_NOTIF(DEATH_SELF_MON_SANTANK1,                1,  NULL,           INFO_DEATH_SELF_MON_SANTANK1,               CENTER_DEATH_SELF_MONSTER)
+REGISTER_DEATHTYPE(MONSTER_SANTANK1,            DEATH_SELF_MON_SANTANK1,            DEATH_MURDER_MONSTER,           "monster")
+
+#ifdef GAMEQC
+MODEL(MON_SANTANK1, "progs/santa-nk1.mdl");
+#endif
+
+CLASS(SantaNK1, Monster)
+    ATTRIB(SantaNK1, spawnflags, int, MONSTER_TYPE_BOSS);
+    ATTRIB(SantaNK1, m_mins, vector, '-32 -32 0');
+    ATTRIB(SantaNK1, m_maxs, vector, '32 32 96');
+#ifdef GAMEQC
+    ATTRIB(SantaNK1, m_model, Model, MDL_MON_SANTANK1);
+#endif
+    ATTRIB(SantaNK1, netname, string, "santa-nk1");
+    ATTRIB(SantaNK1, m_name, string, TR("Santa-NK1"));
+    ATTRIB(SantaNK1, m_color, vector, '0.68 0.24 0.11');
+ENDCLASS(SantaNK1)
+
+REGISTER_MONSTER(SANTANK1, NEW(SantaNK1));

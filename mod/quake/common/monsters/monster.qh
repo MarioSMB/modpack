@@ -39,6 +39,8 @@ CLASS(Monster, Object)
     ATTRIB(Monster, m_description, string, "");
     /** short name */
     ATTRIB(Monster, netname, string, "");
+    /** legacy (alternate) name */
+    ATTRIB(Monster, m_deprecated_netname, string, "");
     /** model */
     ATTRIB(Monster, m_model, Model, MDL_Null);
     /** head model */

@@ -118,6 +118,8 @@ void dog_walk1(entity this)
 	{
 		if(IsQBJMap())
 			_sound(this, CH_VOICE, "dog/dog_idle.wav", 1, ATTN_IDLE);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "dog_hrot/idle.wav", 1, ATTN_IDLE);
 		else
 			_sound(this, CH_VOICE, "dog/idle.wav", 1, ATTN_IDLE);
 	}
@@ -143,6 +145,8 @@ void dog_run1(entity this)
 	{
 		if(IsQBJMap())
 			_sound(this, CH_VOICE, "dog/dog_idle.wav", 1, ATTN_IDLE);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "dog_hrot/idle.wav", 1, ATTN_IDLE);
 		else
 			_sound(this, CH_VOICE, "dog/idle.wav", 1, ATTN_IDLE);
 	}
@@ -229,6 +233,8 @@ void dog_pain(entity this, entity attacker, float damage, int deathtype)
 
 	if(IsQBJMap())
 		_sound(this, CH_VOICE, "dog/dog_dpain1.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "dog_hrot/dpain1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "dog/dpain1.wav", 1, ATTN_NORM);
 
@@ -343,6 +349,8 @@ void dog_die(entity this, entity inflictor, entity attacker, int deathtype)
 // regular death
 	if(IsQBJMap())
 		_sound(this, CH_VOICE, "dog/dog_ddeath.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "dog_hrot/ddeath.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "dog/ddeath.wav", 1, ATTN_NORM);
 	this.solid = SOLID_NOT;
@@ -461,6 +469,17 @@ METHOD(Rottweiler, mr_setup, bool(Rottweiler this, entity actor))
 		actor.mdl_head = "progs/gibs/gibhead_dog.mdl";
 		actor.mdl_body = "progs/dog_qbj.mdl";
 	}
+	else if(IsHROTMap())
+	{
+		precache_sound("dog_hrot/dattack1.wav");
+		precache_sound("dog_hrot/ddeath.wav");
+		precache_sound("dog_hrot/dpain1.wav");
+		precache_sound("dog_hrot/idle.wav");
+		precache_sound("dog_hrot/dsight.wav");
+
+		actor.mdl_head = "progs/h_dog_hrot.mdl";
+		actor.mdl_body = "progs/dog_hrot.mdl";
+	}
 
 	if(!actor.variant && random() < 0.2)
 	{
@@ -518,6 +537,8 @@ METHOD(Rottweiler, mr_sight, bool(Rottweiler this, entity actor))
 
 	if(IsQBJMap())
 		_sound(actor, CH_VOICE, "dog/dog_dsight.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(actor, CH_VOICE, "dog_hrot/dsight.wav", 1, ATTN_NORM);
 	else
 		_sound(actor, CH_VOICE, "dog/dsight.wav", 1, ATTN_NORM);
 

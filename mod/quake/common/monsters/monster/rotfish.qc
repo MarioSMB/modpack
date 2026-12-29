@@ -46,7 +46,14 @@ void f_run1(entity this)
 	set_animofs(this, anim_fish_swim, 1, f_run2);
 	ai_run(this, 12);
 	if(random() < 0.5)
-		_sound(this, CH_VOICE, ((this.model == "progs/dopefish.mdl") ? "dopefish/idle.wav" : "fish/idle.wav"), 1, ATTN_NORM);
+	{
+		if(this.model == "progs/dopefish.mdl")
+			_sound(this, CH_VOICE, "dopefish/idle.wav", 1, ATTN_NORM);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "fish_hrot/idle.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_VOICE, "fish/idle.wav", 1, ATTN_NORM);
+	}
 }
 
 void fish_melee(entity this)
@@ -196,6 +203,14 @@ METHOD(Rotfish, mr_setup, bool(Rotfish this, entity actor))
 	{
 		precache_model("progs/fish_qbj.mdl");
 		_setmodel(actor, "progs/fish_qbj.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
+	else if(IsHROTMap())
+	{
+		precache_sound("fish_hrot/idle.wav");
+
+		precache_model("progs/fish_hrot.mdl");
+		_setmodel(actor, "progs/fish_hrot.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
 

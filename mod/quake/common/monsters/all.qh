@@ -13,6 +13,7 @@ REGISTRY_DEFINE_GET(Monsters, MON_Null)
 
 Monster Monster_from_name(string s)
 {
-    FOREACH(Monsters, it != MON_Null && it.netname == s, return it);
+    if(!s || s == "") return MON_Null;
+    FOREACH(Monsters, it != MON_Null && (it.netname == s || it.m_deprecated_netname == s), return it);
     return MON_Null;
 }

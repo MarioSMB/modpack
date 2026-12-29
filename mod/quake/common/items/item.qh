@@ -25,6 +25,8 @@ const int IT_KEY3                = BIT(15);
 
 const int IT_GRAPPLE             = BIT(16);
 
+const int IT_GOLDSICKLE          = BIT(17);
+
 
 const int PASSIVE_PULSERIFLE        = BIT(0);
 const int PASSIVE_FIREBALL          = BIT(1);

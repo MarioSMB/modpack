@@ -179,7 +179,10 @@ void Wiz_FastFire(entity this)
 		vector dst = this.enemy.origin - 13*this.movedir;
 	
 		vector vec = normalize(dst - this.origin);
-		_sound(this.owner, CH_WEAPON_SINGLE, "wizard/wattack.wav", 1, ATTN_NORM);
+		if(IsHROTMap())
+			_sound(this.owner, CH_WEAPON_SINGLE, "wizard_hrot/wattack.wav", 1, ATTN_NORM);
+		else
+			_sound(this.owner, CH_WEAPON_SINGLE, "wizard/wattack.wav", 1, ATTN_NORM);
 		entity newmis = launch_spike(this, this.origin, vec);
 		newmis.projectiledeathtype = DEATH_MONSTER_SCRAG.m_id;
 		newmis.velocity = vec * 600;
@@ -194,7 +197,10 @@ void Wiz_FastFire(entity this)
 
 void Wiz_StartFast(entity this)
 {
-	_sound(this, CH_WEAPON_SINGLE, "wizard/wattack.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "wizard_hrot/wattack.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_WEAPON_SINGLE, "wizard/wattack.wav", 1, ATTN_NORM);
 	this.v_angle = this.angles;
 	fixedmakevectors(this.angles);
 
@@ -227,9 +233,19 @@ void Wiz_idle_sound(entity this)
 	{
 	 	this.waitmin = time + 2;
 	 	if(wr > 4.5) 
-	 		_sound(this, CH_VOICE, "wizard/widle1.wav", 1,  ATTN_IDLE);
-	 	if(wr < 1.5)
-	 		_sound(this, CH_VOICE, "wizard/widle2.wav", 1, ATTN_IDLE);
+	 	{
+	 		if(IsHROTMap())
+	 			_sound(this, CH_VOICE, "wizard_hrot/widle1.wav", 1,  ATTN_IDLE);
+	 		else
+	 			_sound(this, CH_VOICE, "wizard/widle1.wav", 1,  ATTN_IDLE);
+	 	}
+	 	else if(wr < 1.5)
+	 	{
+	 		if(IsHROTMap())
+	 			_sound(this, CH_VOICE, "wizard_hrot/widle2.wav", 1, ATTN_IDLE);
+	 		else
+	 			_sound(this, CH_VOICE, "wizard/widle2.wav", 1, ATTN_IDLE);
+	 	}
 	}
 	return;
 }
@@ -334,7 +350,10 @@ void wiz_death1(entity this)
 	this.velocity_y = -200 + 400*random();
 	this.velocity_z = 100 + 100*random();
 	UNSET_ONGROUND(this);
-	_sound(this, CH_VOICE, "wizard/wdeath.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_VOICE, "wizard_hrot/wdeath.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "wizard/wdeath.wav", 1, ATTN_NORM);
 	this.solid = SOLID_NOT;
 }
 
@@ -349,6 +368,8 @@ void wiz_die(entity this, entity inflictor, entity attacker, int deathtype)
 			_sound(this, CH_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 			if(IsQBJMap())
 				ThrowGib(this, inflictor, "progs/gibs/gibhead_scrag.mdl", this.health);
+			else if(IsHROTMap())
+				ThrowGib(this, inflictor, "progs/h_wizard_hrot.mdl", this.health);
 			else
 				ThrowGib(this, inflictor, "progs/h_wizard.mdl", this.health);
 			ThrowGib(this, inflictor, "progs/grenbone.mdl", this.health);
@@ -371,7 +392,10 @@ void Wiz_Pain(entity this, entity attacker, float damage, int deathtype)
 		return;
 	if(random()*70 > damage)
 		return;		// didn't flinch
-	_sound(this, CH_VOICE, "wizard/wpain.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_VOICE, "wizard_hrot/wpain.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "wizard/wpain.wav", 1, ATTN_NORM);
 
 	this.pain_finished = time + 1;
 	wiz_pain1(this);
@@ -437,6 +461,22 @@ METHOD(Scrag, mr_setup, bool(Scrag this, entity actor))
 		_setmodel(actor, "progs/wizard_qbj.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		precache_sound("wizard_hrot/hit.wav");
+		precache_sound("wizard_hrot/wattack.wav");
+		precache_sound("wizard_hrot/wdeath.wav");
+		precache_sound("wizard_hrot/widle1.wav");
+		precache_sound("wizard_hrot/widle2.wav");
+		precache_sound("wizard_hrot/wpain.wav");
+		precache_sound("wizard_hrot/wsight.wav");
+
+		precache_model("progs/wizard_hrot.mdl");
+		precache_model("progs/h_wizard_hrot.mdl");
+
+		_setmodel(actor, "progs/wizard_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 
     actor.health = 80;
     actor.gibhealth = -40;
@@ -455,7 +495,10 @@ METHOD(Scrag, mr_sight, bool(Scrag this, entity actor))
 {
 	TC(Scrag, this);
 
-	_sound(actor, CH_VOICE, "wizard/wsight.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(actor, CH_VOICE, "wizard_hrot/wsight.wav", 1, ATTN_NORM);
+	else
+		_sound(actor, CH_VOICE, "wizard/wsight.wav", 1, ATTN_NORM);
 
 	return true;
 }

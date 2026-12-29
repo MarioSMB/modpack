@@ -1,0 +1,28 @@
+#pragma once
+
+#include "../all.qh"
+
+MSG_INFO_NOTIF(DEATH_SELF_MON_EVERSCREAM,                     1,  2, 0, "s1 s2", "",        "",                     TR("^BG%s%s^K1 was violently stripped by Everscream"), "")
+MSG_MULTI_NOTIF(DEATH_SELF_MON_EVERSCREAM,                1,  NULL,           INFO_DEATH_SELF_MON_EVERSCREAM,               CENTER_DEATH_SELF_MONSTER)
+REGISTER_DEATHTYPE(MONSTER_EVERSCREAM,            DEATH_SELF_MON_EVERSCREAM,            DEATH_MURDER_MONSTER,           "monster")
+
+#ifdef GAMEQC
+MODEL(MON_EVERSCREAM, "progs/everscream.mdl");
+
+SOUND(PINE_NEEDLE_IMPACT, "everscream/pine_needle_impact");
+SOUND(ORNAMENT_EXPLODE, "ice_queen/frostshard_impact");
+#endif
+
+CLASS(Everscream, Monster)
+    ATTRIB(Everscream, spawnflags, int, MONSTER_TYPE_BOSS);
+    ATTRIB(Everscream, m_mins, vector, '-32 -32 -24');
+    ATTRIB(Everscream, m_maxs, vector, '32 32 48');
+#ifdef GAMEQC
+    ATTRIB(Everscream, m_model, Model, MDL_MON_EVERSCREAM);
+#endif
+    ATTRIB(Everscream, netname, string, "everscream");
+    ATTRIB(Everscream, m_name, string, TR("Everscream"));
+    ATTRIB(Everscream, m_color, vector, '0.11 0.66 0.11');
+ENDCLASS(Everscream)
+
+REGISTER_MONSTER(EVERSCREAM, NEW(Everscream));

@@ -354,6 +354,57 @@ ENDCLASS(MegasharkBullet)
 REGISTER_PROJECTILE(MEGASHARK_BULLET, NEW(MegasharkBullet));
 #endif
 
+CLASS(PineNeedle, Projectile)
+	ATTRIB(PineNeedle, m_mins, vector, '-1 -1 -1');
+	ATTRIB(PineNeedle, m_maxs, vector, '1 1 1');
+	ATTRIB(PineNeedle, m_speed, float, 700);
+	ATTRIB(PineNeedle, m_gravity, float, 1);
+	ATTRIB(PineNeedle, m_spread, float, 0.12);
+	ATTRIB(PineNeedle, dmg, float, 9);
+	ATTRIB(PineNeedle, m_count, int, 3);
+#ifdef SVQC
+	METHOD(PineNeedle, m_sound_impact, Sound(entity actor)) { return SND_PINE_NEEDLE_IMPACT; }
+	ATTRIB(PineNeedle, m_effect_impact, entity, EFFECT_TE_WIZSPIKE);
+#endif
+#ifdef CSQC
+/* model     */ ATTRIB(PineNeedle, m_model, Model, MDL_PROJECTILE_PINE_NEEDLE);
+#endif
+ENDCLASS(PineNeedle)
+REGISTER_PROJECTILE(PINE_NEEDLE, NEW(PineNeedle));
+
+CLASS(Ornament, Projectile)
+	ATTRIB(Ornament, m_mins, vector, '-4 -4 -4');
+	ATTRIB(Ornament, m_maxs, vector, '4 4 4');
+	ATTRIB(Ornament, m_speed, float, 500);
+	ATTRIB(Ornament, dmg, float, 16);
+	ATTRIB(Ornament, dmg_radius, float, 22);
+	ATTRIB(Ornament, m_gravity, float, 1);
+	ATTRIB(Ornament, m_bouncecnt, float, -1);
+	ATTRIB(Ornament, m_bouncefactor, float, 0.8);
+	ATTRIB(Ornament, m_bouncestop, float, 0.1);
+	ATTRIB(Ornament, m_spread, float, 0.12);
+#ifdef SVQC
+	ATTRIB(Ornament, m_effect_impact, entity, EFFECT_SNOWBALL_IMPACT);
+	METHOD(Ornament, m_sound_bounce, Sound(entity actor)) { return SND_Null; }
+	METHOD(Ornament, m_sound_explode, Sound(entity actor)) { return SND_ORNAMENT_EXPLODE; }
+#endif
+#ifdef CSQC
+/* model     */ ATTRIB(Ornament, m_model, Model, MDL_PROJECTILE_ORNAMENT);
+#endif
+ENDCLASS(Ornament)
+REGISTER_PROJECTILE(ORNAMENT, NEW(Ornament));
+REGISTER_PROJECTILE(FESTIVE_BOMB, NEW(Projectile));
+
+CLASS(SantaNK1Bullet, Bullet)
+	ATTRIB(SantaNK1Bullet, m_spread, float, 0.03);
+	ATTRIB(SantaNK1Bullet, dmg, float, 12);
+	ATTRIB(SantaNK1Bullet, m_speed, float, 800);
+ENDCLASS(SantaNK1Bullet)
+REGISTER_PROJECTILE(SANTANK_BULLET, NEW(SantaNK1Bullet));
+REGISTER_PROJECTILE(LASER_HROT, NEW(Projectile));
+REGISTER_PROJECTILE(VORE_SPIKE_HROT, NEW(Projectile));
+REGISTER_PROJECTILE(GRENADE_HROT, NEW(Projectile));
+
 #ifdef SVQC
 entity Projectile_Create(Projectile this, entity actor, vector org, vector dir, int deathtype);
 #endif

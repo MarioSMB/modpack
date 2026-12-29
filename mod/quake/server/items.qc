@@ -783,6 +783,52 @@ bool weapon_customize(entity this, entity client)
 	return true;
 }
 
+bool goldsickle_customize(entity this, entity client)
+{
+	bool have_item = false;
+	if(STAT(ITEMS, client) & IT_GOLDSICKLE)
+		have_item = true;
+	if((deathmatch == 2 || coop) && have_item)
+		return false;
+	return true;
+}
+
+void goldsickle_touch(entity this, entity toucher)
+{
+	if(toucher.health <= 0)
+		return;
+	if(!IS_PLAYER(toucher))
+		return;
+	
+	int newitems = IT_GOLDSICKLE;
+	bool leave = (coop || deathmatch == 2 || deathmatch == 3 || deathmatch == 5);
+	if(leave && (STAT(ITEMS, toucher) & newitems))
+		return;
+
+	if(this.noise && this.noise != "")
+		_sound(toucher, CHAN_ITEM, this.noise, 1, ATTN_NORM);
+
+	STAT(ITEMS, toucher) |= newitems;
+
+	if(leave)
+	{
+		// hack to prevent re-triggering
+		if(this.state == 0)
+		{
+			SUB_UseTargets(this, toucher, NULL);
+			this.state = H_ROTTEN;
+		}
+		return;
+	}
+	this.model = string_null;
+	this.solid = SOLID_NOT;
+	if(deathmatch == 1)
+	{
+		this.nextthink = time + 30;
+		setthink(this, SUB_regen);
+	}
+	SUB_UseTargets(this, toucher, NULL);
+}
 
 bool pulserifle_customize(entity this, entity client)
 {
@@ -1043,9 +1089,10 @@ void weapon_touch(entity this, entity toucher)
 SPAWNFUNC_WEAPON_COND(weapon_supershotgun, (world.model == "maps/aop2m3.bsp"), WEP_GRENADE_LAUNCHER, WEP_SUPER_SHOTGUN);
 
 SPAWNFUNC_WEAPON(weapon_lightning, ((world.model == "maps/aop2m2.bsp") ? WEP_LIGHTME : ((IsQBJMap()) ? WEP_INVOKER : WEP_LIGHTNING)));
-SPAWNFUNC_WEAPON_COND(weapon_rocketlauncher, (IsQBJMap()), WEP_MMML, WEP_ROCKET_LAUNCHER);
-SPAWNFUNC_WEAPON_COND(weapon_supernailgun, (IsQBJMap()), WEP_REBAR_CANNON, WEP_SUPER_NAILGUN);
+SPAWNFUNC_WEAPON(weapon_rocketlauncher, ((IsQBJMap()) ? WEP_MMML : ((IsHROTMap()) ? WEP_HAND_CANNON : WEP_ROCKET_LAUNCHER)));
+SPAWNFUNC_WEAPON(weapon_supernailgun, ((IsQBJMap()) ? WEP_REBAR_CANNON : ((IsHROTMap()) ? WEP_HUSSITE_CROSSBOW : WEP_SUPER_NAILGUN)));
 SPAWNFUNC_WEAPON_COND(weapon_shotgun, (IsQBJMap()), WEP_PISTOL, WEP_SHOTGUN);
+SPAWNFUNC_WEAPON_COND(weapon_grenadelauncher, (IsHROTMap()), WEP_LAND_MINE, WEP_GRENADE_LAUNCHER);
 
 Weapon W_RandomizeWeapon(Weapon wpn)
 {
@@ -1053,6 +1100,9 @@ Weapon W_RandomizeWeapon(Weapon wpn)
 		return wpn;
 	// qbj3 weapons
 	if(wpn == WEP_PISTOL || wpn == WEP_REBAR_CANNON || wpn == WEP_INVOKER || wpn == WEP_MMML)
+		return wpn;
+	// hrot weapons
+	if(wpn == WEP_SICKLE || wpn == WEP_LAND_MINE || wpn == WEP_HAND_CANNON)
 		return wpn;
 	RandomSelection_Init();
 	FOREACH(Weapons, it != WEP_Null && it != WEP_AXE && it != WEP_SHOTGUN && it != WEP_BALL && !(it.spawnflags & WEP_FLAG_CHAMPION),
@@ -1064,6 +1114,8 @@ Weapon W_RandomizeWeapon(Weapon wpn)
 			continue; // lol no
 		if(it == WEP_PISTOL || it == WEP_REBAR_CANNON || it == WEP_INVOKER || it == WEP_MMML)
 			continue; // qbj weapons are exclusive to qbj
+		if(it == WEP_SICKLE || WEP_LAND_MINE || it == WEP_HAND_CANNON)
+			continue; // hrot weapons are exclusive to hrot
 		int mytype = it.ammo_type;
 		switch(it)
 		{
@@ -1115,7 +1167,7 @@ Weapon W_RandomizeWeapon(Weapon wpn)
 			case WEP_MEOWMERE:
 			case WEP_SQUEAKER:
 			case WEP_ANGELICSTAFF:
-			case WEP_SICKLE:
+			case WEP_DEATHSICKLE:
 			case WEP_STARFURY:
 			case WEP_TOME:
 			case WEP_SOLARERUPTION:
@@ -1160,13 +1212,23 @@ void W_SetModel(entity this, Weapon wpn)
 			case WEP_GRENADE_LAUNCHER: mymdl = "progs/g_grenlauncher.mdl"; break;
 		}
 	}
+	else if(IsHROTMap())
+	{
+		switch(wpn)
+		{
+			case WEP_SHOTGUN: mymdl = "progs/g_shotgun_hrot.mdl"; break;
+			case WEP_SUPER_SHOTGUN: mymdl = "progs/g_ssg.mdl"; break;
+			case WEP_NAILGUN: mymdl = "progs/g_smg_hrot.mdl"; break;
+			case WEP_LIGHTNING: mymdl = "progs/g_tesla.mdl"; break;
+		}
+	}
 	precache_model(mymdl); // TODO: model registry
 	_setmodel(this, mymdl);
 }
 
 void weapon_defaultspawnfunc(entity this, Weapon wpn)
 {
-	if((autocvar_skill == 3 && !IsQBJMap()) || deathmatch)
+	if((autocvar_skill == 3 && !IsQBJMap() && !IsHROTMap()) || deathmatch)
 		wpn = W_RandomizeWeapon(wpn);
 
 	W_SetModel(this, wpn);
@@ -1201,6 +1263,40 @@ spawnfunc(weapon_rifleupgrade)
 	StartItem(this);
 }
 #endif
+
+/*QUAKED item_artifact_goldsickle (0 .5 .5) (-16 -16 -24) (16 16 32) ? ? SUSPENDED
+Golden Sickle. Player melee attacks deal x2 damage. Lasts until level changes
+
+Keys:
+"target/2/3/4/k" - entity to trigger when picked up
+"targetname" - will not spawn until triggered
+"wait" - will respawn after 'wait' seconds. fires targets every time.
+"count" - limit number of times to respawn
+*/
+/*FGD
+@PointClass size(-16 -16 -24, 16 16 32) color(255 0 0) base(Item) model({ "path": ":progs/g_goldsickle.mdl" }) = item_artifact_goldsickle : 
+	"Golden Sickle. Player melee attacks deal x2 damage. Lasts until level changes." []
+*/
+spawnfunc(item_artifact_goldsickle)
+{
+	if(!IsHROTMap())
+	{
+		delete(this);
+		return;
+	}
+
+	// NOTE: wait is ignored
+
+	precache_model("progs/g_goldsickle.mdl");
+	precache_sound("hrot/goldsickle_equip.wav");
+	_setmodel(this, "progs/g_goldsickle.mdl");
+	this.netname = "Golden Sickle";
+	this.noise = "hrot/goldsickle_equip.wav";
+	settouch(this, goldsickle_touch);
+	setcefc(this, goldsickle_customize);
+	setsize(this, '-16 -16 -24', '16 16 32');
+	StartItem(this);
+}
 
 
 /*

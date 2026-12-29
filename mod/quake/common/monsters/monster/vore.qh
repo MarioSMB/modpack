@@ -19,6 +19,7 @@ CLASS(Vore, Monster)
 #endif
     ATTRIB(Vore, netname, string, "shalrath");
     ATTRIB(Vore, m_name, string, TR("Vore"));
+    ATTRIB(Vore, m_deprecated_netname, string, "vore");
     /* kirby power */
     ATTRIB(Vore, star_valid, bool, true);
     ATTRIB(Vore, star_viewmodel, string, "star_shalrath");

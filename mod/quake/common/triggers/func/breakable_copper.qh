@@ -1,0 +1,28 @@
+#pragma once
+
+#ifdef SVQC
+// defined elsewhere
+//const int BREAKABLE_NO_MONSTERS = 1;
+const int BREAK_EXPLODE = 2;
+const int BREAK_CUSTOM = 4;
+//const int START_OFF = 1;
+//const int SPARKS_BLUE = 2;
+//const int SPARKS_PALE = 4;
+
+.string break_template1;
+.string break_template2;
+.string break_template3;
+.string break_template4;
+.string break_template5;
+.float brk_obj_count1;
+.float brk_obj_count2;
+.float brk_obj_count3;
+.float brk_obj_count4;
+.float brk_obj_count5;
+
+.string mdl_debris;
+
+.bool breakable_copper;
+
+void func_breakable_copper(entity this);
+#endif

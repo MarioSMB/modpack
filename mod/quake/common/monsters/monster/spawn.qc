@@ -82,10 +82,15 @@ void Tar_JumpTouch(entity this, entity toucher)
 		{
 			float ldmg = 10 + 10*random();
 			T_Damage(toucher, this, this, ldmg, DEATH_MONSTER_SPAWN.m_id);
-			_sound(this, CH_WEAPON_SINGLE, "blob/hit1.wav", 1, ATTN_NORM);
+			if(IsHROTMap())
+				_sound(this, CH_WEAPON_SINGLE, "blob_hrot/hit1.wav", 1, ATTN_NORM);
+			else
+				_sound(this, CH_WEAPON_SINGLE, "blob/hit1.wav", 1, ATTN_NORM);
 			this.attack_finished = time + 0.5;
 		}
 	}
+	else if(IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "blob_hrot/land1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_WEAPON_SINGLE, "blob/land1.wav", 1, ATTN_NORM);
 
@@ -156,7 +161,10 @@ void tbaby_die2(entity this)
 	set_anim(this, anim_tbaby_exp, tbaby_run1);
 	T_RadiusDamage(this, this, 120, DEATH_MONSTER_SPAWN.m_id, NULL);
 
-	_sound(this, CH_VOICE, "blob/death1.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_VOICE, "blob_hrot/death1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "blob/death1.wav", 1, ATTN_NORM);
 	this.origin = this.origin - 8 * normalize(this.velocity);
 
 	te_tarexplosion(this.origin);
@@ -320,6 +328,17 @@ METHOD(Spawn, mr_setup, bool(Spawn this, entity actor))
 		_setmodel(actor, "progs/spawn_qbj.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		precache_sound("blob_hrot/death1.wav");
+		precache_sound("blob_hrot/hit1.wav");
+		precache_sound("blob_hrot/land1.wav");
+		precache_sound("blob_hrot/sight1.wav");
+
+		precache_model("progs/tarbaby_hrot.mdl");
+		_setmodel(actor, "progs/tarbaby_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 
     actor.health = 80;
     actor.th_stand = tbaby_stand1;
@@ -330,7 +349,11 @@ METHOD(Spawn, mr_setup, bool(Spawn this, entity actor))
 	actor.th_die = tbaby_die1;
 
 	precache_sound("blob/mytosis.wav");
-	if(actor.spawnflags & 8)
+	if(IsHROTMap())
+	{
+		// no other skins, prevent the others!
+	}
+	else if(actor.spawnflags & 8)
 	{
 		actor.th_pain = tbaby_mitosis;
 		actor.skin = 2;

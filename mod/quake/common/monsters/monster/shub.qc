@@ -84,7 +84,10 @@ void old_thrash1(entity this)
 {
 	set_animofs(this, anim_old_shake, 1, old_thrash2);
 	shub_lightstyle(this, 0, "m");
-	_sound(this, CH_TRIGGER_SINGLE, "boss2/death.wav", 1, ATTN_SHUB);
+	if(IsHROTMap())
+		_sound(this, CH_TRIGGER_SINGLE, "boss2_hrot/death.wav", 1, ATTN_SHUB);
+	else
+		_sound(this, CH_TRIGGER_SINGLE, "boss2/death.wav", 1, ATTN_SHUB);
 
 	// only do epic screen shakes on special ending maps
 	if(world.model == "maps/end.bsp" || world.model == "maps/udobend.bsp")
@@ -190,7 +193,10 @@ void finale_4(entity this)
 	//entity shub = this.owner;
 
 	// throw tons of meat chunks
-	_sound(this, CH_TRIGGER_SINGLE, "boss2/pop2.wav", 1, ATTN_SHUB);
+	if(IsHROTMap())
+		_sound(this, CH_TRIGGER_SINGLE, "boss2_hrot/pop2.wav", 1, ATTN_SHUB);
+	else
+		_sound(this, CH_TRIGGER_SINGLE, "boss2/pop2.wav", 1, ATTN_SHUB);
 	
 	vector oldo = this.origin;
 
@@ -322,9 +328,24 @@ METHOD(Shub, mr_setup, bool(Shub this, entity actor))
 {
 	TC(Shub, this);
 
-	precache_sound("boss2/death.wav");
-	precache_sound("boss2/idle.wav");
-	precache_sound("boss2/pop2.wav");
+	if(IsHROTMap())
+	{
+		precache_sound("boss2_hrot/death.wav");
+		precache_sound("boss2_hrot/idle.wav");
+		precache_sound("boss2_hrot/pop2.wav");
+
+		precache_sound("boss2_hrot/sight.wav");
+
+		precache_model("progs/boss2_hrot.mdl");
+		_setmodel(actor, "progs/boss2_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
+	else
+	{
+		precache_sound("boss2/death.wav");
+		precache_sound("boss2/idle.wav");
+		precache_sound("boss2/pop2.wav");
+	}
 
 	if(!actor.strength)
 		actor.strength = 3;

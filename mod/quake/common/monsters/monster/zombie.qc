@@ -68,7 +68,12 @@ void zombie_cruc1(entity this)
 	set_animofs(this, anim_zombie_cruc, 1, zombie_cruc2);
 	zombie_lurk(this);
 	if(random() < 0.1)
-		_sound(this, CH_VOICE, "zombie/idle_w2.wav", 1, ATTN_STATIC);
+	{
+		if(IsHROTMap())
+			_sound(this, CH_VOICE, "zombie_hrot/idle_w2.wav", 1, ATTN_STATIC);
+		else
+			_sound(this, CH_VOICE, "zombie/idle_w2.wav", 1, ATTN_STATIC);
+	}
 }
 
 void zombie_walk1(entity this)
@@ -99,7 +104,12 @@ void zombie_walk1(entity this)
 		{
 			mspeed = 0;
 			if(random() < 0.2)
-				_sound(this, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
+			{
+				if(IsHROTMap())
+					_sound(this, CH_VOICE, "zombie_hrot/z_idle.wav", 1, ATTN_IDLE);
+				else
+					_sound(this, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
+			}
 			break;
 		}
 	}
@@ -135,9 +145,19 @@ void zombie_run1(entity this)
 		{
 			mspeed = 8;
 			if(random() < 0.2)
-				_sound(this, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
-			if(random() > 0.8)
-				_sound(this, CH_VOICE, "zombie/z_idle1.wav", 1, ATTN_IDLE);
+			{
+				if(IsHROTMap())
+					_sound(this, CH_VOICE, "zombie_hrot/z_idle.wav", 1, ATTN_IDLE);
+				else
+					_sound(this, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
+			}
+			else if(random() > 0.8)
+			{
+				if(IsHROTMap())
+					_sound(this, CH_VOICE, "zombie_hrot/z_idle1.wav", 1, ATTN_IDLE);
+				else
+					_sound(this, CH_VOICE, "zombie/z_idle1.wav", 1, ATTN_IDLE);
+			}
 		}
 	}
 
@@ -288,11 +308,17 @@ void ZombieGrenadeTouch(entity this, entity toucher)
 	if(toucher.takedamage)
 	{
 		T_Damage(toucher, this, this.owner, 10, this.projectiledeathtype);
-		_sound(this, CH_WEAPON_SINGLE, "zombie/z_hit.wav", 1, ATTN_NORM);
+		if(IsHROTMap())
+			_sound(this, CH_SHOTS_SINGLE, "zombie_hrot/z_hit.wav", 1, ATTN_NORM);
+		else
+			_sound(this, CH_SHOTS_SINGLE, "zombie/z_hit.wav", 1, ATTN_NORM);
 		delete(this);
 		return;
 	}
-	_sound(this, CH_WEAPON_SINGLE, "zombie/z_miss.wav", 1, ATTN_NORM);	// bounce sound
+	if(IsHROTMap())
+		_sound(this, CH_SHOTS_SINGLE, "zombie_hrot/z_miss.wav", 1, ATTN_NORM);	// bounce sound
+	else
+		_sound(this, CH_SHOTS_SINGLE, "zombie/z_miss.wav", 1, ATTN_NORM);	// bounce sound
 	this.velocity = '0 0 0';
 	this.avelocity = '0 0 0';
 	settouch(this, ZombieGrenadeTouch_Remove);
@@ -305,7 +331,10 @@ ZombieFireGrenade
 */
 void ZombieFireGrenade(entity this, vector st)
 {
-	_sound(this, CH_WEAPON_SINGLE, "zombie/z_shot1.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "zombie_hrot/z_shot1.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_WEAPON_SINGLE, "zombie/z_shot1.wav", 1, ATTN_NORM);
 
 	if(IsQBJMap())
 	{
@@ -411,7 +440,14 @@ void zombie_paina1(entity this)
 
 	switch(this.walkframe + 1)
 	{
-		case 1: _sound(this, CH_VOICE, "zombie/z_pain.wav", 1, ATTN_NORM); break;
+		case 1:
+		{
+			if(IsHROTMap())
+				_sound(this, CH_VOICE, "zombie_hrot/z_pain.wav", 1, ATTN_NORM);
+			else
+				_sound(this, CH_VOICE, "zombie/z_pain.wav", 1, ATTN_NORM);
+			break;
+		}
 		case 2: ai_painforward(this, 3); break;
 		case 3: ai_painforward(this, 1); break;
 		case 4: ai_pain(this, 1); break;
@@ -426,12 +462,26 @@ void zombie_painb1(entity this)
 
 	switch(this.walkframe + 1)
 	{
-		case 1: _sound(this, CH_VOICE, "zombie/z_pain1.wav", 1, ATTN_NORM); break;
+		case 1:
+		{
+			if(IsHROTMap())
+				_sound(this, CH_VOICE, "zombie/z_pain1.wav", 1, ATTN_NORM);
+			else
+				_sound(this, CH_VOICE, "zombie_hrot/z_pain1.wav", 1, ATTN_NORM);
+			break;
+		}
 		case 2: ai_pain(this, 2); break;
 		case 3: ai_pain(this, 8); break;
 		case 4: ai_pain(this, 6); break;
 		case 5: ai_pain(this, 2); break;
-		case 9: _sound(this, CH_PLAYER, "zombie/z_fall.wav", 1, ATTN_NORM); break;
+		case 9:
+		{
+			if(IsHROTMap())
+				_sound(this, CH_PLAYER, "zombie_hrot/z_fall.wav", 1, ATTN_NORM);
+			else
+				_sound(this, CH_PLAYER, "zombie/z_fall.wav", 1, ATTN_NORM);
+			break;
+		}
 		case 25: ai_painforward(this, 1); break;
 		case 26: monster_footstep(this, false); break;
 	}
@@ -443,7 +493,14 @@ void zombie_painc1(entity this)
 
 	switch(this.walkframe + 1)
 	{
-		case 1: _sound(this, CH_VOICE, "zombie/z_pain1.wav", 1, ATTN_NORM); break;
+		case 1:
+		{
+			if(IsHROTMap())
+				_sound(this, CH_VOICE, "zombie_hrot/z_pain1.wav", 1, ATTN_NORM);
+			else
+				_sound(this, CH_VOICE, "zombie/z_pain1.wav", 1, ATTN_NORM);
+			break;
+		}
 		case 3: ai_pain(this, 3); break;
 		case 4: ai_pain(this, 1); break;
 		case 11: ai_painforward(this, 1); break;
@@ -457,7 +514,14 @@ void zombie_paind1(entity this)
 
 	switch(this.walkframe + 1)
 	{
-		case 1: _sound(this, CH_VOICE, "zombie/z_pain.wav", 1, ATTN_NORM); break;
+		case 1:
+		{
+			if(IsHROTMap())
+				_sound(this, CH_VOICE, "zombie_hrot/z_pain.wav", 1, ATTN_NORM);
+			else
+				_sound(this, CH_VOICE, "zombie/z_pain.wav", 1, ATTN_NORM);
+			break;
+		}
 		case 9: ai_pain(this, 1); break;
 	}
 }
@@ -486,7 +550,14 @@ void zombie_paine12(entity this)
 	set_animofs(this, anim_zombie_paine, 12, zombie_paine13);
 	// see if ok to stand up
 	this.health = 60;
-	_sound(this, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
+	if(IsHROTMap())
+	{
+		if(this.model == "progs/zombie_hrot.mdl")
+			_setmodel(this, "progs/zombienm_hrot.mdl");
+		_sound(this, CH_VOICE, "zombie_hrot/z_res.wav", 1, ATTN_IDLE);
+	}
+	else
+		_sound(this, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
 	this.solid = SOLID_SLIDEBOX;
 	setsize(this, VEC_HULL_MIN, VEC_HULL_MAX);
 	DropToFloor_QC_DelayedInit(this);
@@ -513,7 +584,10 @@ void zombie_paine11(entity this)
 void zombie_paine10(entity this)
 {
 	set_animofs(this, anim_zombie_paine, 10, zombie_paine11);
-	_sound(this, CH_PLAYER, "zombie/z_fall.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_PLAYER, "zombie_hrot/z_fall.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_PLAYER, "zombie/z_fall.wav", 1, ATTN_NORM);
 	this.solid = SOLID_CORPSE;
 }
 void zombie_paine9(entity this) { set_animofs(this, anim_zombie_paine, 9, zombie_paine10); ai_pain(this, 2); }
@@ -527,16 +601,30 @@ void zombie_paine2(entity this) { set_animofs(this, anim_zombie_paine, 2, zombie
 void zombie_paine1(entity this)
 {
 	set_animofs(this, anim_zombie_paine, 1, zombie_paine2);
-	_sound(this, CH_VOICE, "zombie/z_pain.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_VOICE, "zombie_hrot/z_pain.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "zombie/z_pain.wav", 1, ATTN_NORM);
 	this.health = 60;
 	this.solid = SOLID_CORPSE;
 }
 
 void zombie_gib(entity this, entity inflictor)
 {
-	_sound(this, CH_VOICE, "zombie/z_gib.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(this, CH_VOICE, "zombie_hrot/z_gib.wav", 1, ATTN_NORM);
+	else
+		_sound(this, CH_VOICE, "zombie/z_gib.wav", 1, ATTN_NORM);
+
 	if(IsQBJMap())
 		ThrowGib(this, inflictor, "progs/gibs/gibhead_zombie.mdl", this.health);
+	else if(IsHROTMap())
+	{
+		if(this.model == "progs/zombienm_hrot.mdl")
+			ThrowGib(this, inflictor, "progs/h_zombnm_hrot.mdl", this.health);
+		else
+			ThrowGib(this, inflictor, "progs/h_zombie_hrot.mdl", this.health);
+	}
 	else
 		ThrowGib(this, inflictor, "progs/h_zombie.mdl", this.health);
 	ThrowGib(this, inflictor, "progs/gib1.mdl", this.health);
@@ -693,7 +781,10 @@ void zombie_escape16(entity this)
 	this.th_run = zombie_run1;
 	this.th_missile = zombie_missile;
 	this.health = 60;
-	_sound(this, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
+	if(IsHROTMap())
+		_sound(this, CH_VOICE, "zombie_hrot/z_idle.wav", 1, ATTN_IDLE);
+	else
+		_sound(this, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
 
 	DropToFloor_QC_DelayedInit(this);
 }
@@ -813,6 +904,31 @@ METHOD(Zombie, mr_setup, bool(Zombie this, entity actor))
 			_setmodel(actor, "progs/zombie_qbj.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		precache_model("progs/zombie_hrot.mdl");
+		precache_model("progs/h_zombie_hrot.mdl");
+		precache_model("progs/zombienm_hrot.mdl");
+		precache_model("progs/h_zombnm_hrot.mdl");
+
+		precache_sound("zombie_hrot/z_idle.wav");
+		precache_sound("zombie_hrot/z_idle1.wav");
+		precache_sound("zombie_hrot/z_shot1.wav");
+		precache_sound("zombie_hrot/z_gib.wav");
+		precache_sound("zombie_hrot/z_pain.wav");
+		precache_sound("zombie_hrot/z_pain1.wav");
+		precache_sound("zombie_hrot/z_fall.wav");
+		precache_sound("zombie_hrot/z_miss.wav");
+		precache_sound("zombie_hrot/z_hit.wav");
+		precache_sound("zombie_hrot/z_res.wav");
+		precache_sound("zombie_hrot/idle_w2.wav");
+
+		if(random() < 0.33)
+			_setmodel(actor, "progs/zombienm_hrot.mdl");
+		else
+			_setmodel(actor, "progs/zombie_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 	else if(random() <= 0.1 && fexists("progs/mon_zombieking.mdl"))
 	{
 		precache_model("progs/mon_zombieking.mdl");
@@ -887,7 +1003,10 @@ METHOD(Zombie, mr_sight, bool(Zombie this, entity actor))
 {
 	TC(Zombie, this);
 
-	_sound(actor, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(actor, CH_VOICE, "zombie_hrot/z_idle.wav", 1, ATTN_NORM);
+	else
+		_sound(actor, CH_VOICE, "zombie/z_idle.wav", 1, ATTN_NORM);
 
 	return true;
 }

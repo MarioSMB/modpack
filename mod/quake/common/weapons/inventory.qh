@@ -16,7 +16,7 @@ ENDCLASS(Inventory)
 REGISTER_NET_LINKED(ENT_CLIENT_INVENTORY)
 
 const int Inventory_groups_minor = 24; // must be a multiple of 8 (one byte) to optimize bandwidth usage
-const int Inventory_groups_major = 4; // must be >= ceil(REGISTRY_COUNT(Weapons) / Inventory_groups_minor)
+const int Inventory_groups_major = 6; // must be >= ceil(REGISTRY_COUNT(Weapons) / Inventory_groups_minor)
 #endif
 
 #ifdef GAMEQC

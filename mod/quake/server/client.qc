@@ -165,7 +165,11 @@ void parms_read(entity this)
 	}
 
 	if(gametype == GAMETYPE_INSTAGIB)
+	{
+		if(this.(weaponentity))
+			this.(weaponentity).cnt = WEP_KATANA.m_id;
 		this.items |= IT_GRAPPLE;
+	}
 }
 
 void parms_write(entity this)
@@ -253,6 +257,12 @@ void parms_reset(entity this)
 	{
 		start_weapon = WEP_WRENCH;
 		prev_weapon = WEP_PISTOL;
+	}
+	else if(IsHROTMap())
+	{
+		start_weapon = WEP_SICKLE;
+		prev_weapon = WEP_SICKLE;
+		fallback_weapon = WEP_SICKLE;
 	}
 
 	string myid = parms_getid(this);
@@ -342,6 +352,7 @@ void SetChangeParms(entity this)
 		// remove items
 		this.items &= ~(IT_KEY1 | IT_KEY2 | IT_KEY3);
 		this.items &= ~IT_TANK;
+		this.items &= ~IT_GOLDSICKLE;
 		this.items &= ~IT_SUPERHEALTH; // rogue
 		this.gravity = 1.0;
 
@@ -2034,6 +2045,8 @@ void PutPlayerInServer(entity this)
 	this.sunbeam = NULL;
 	this.jetpack_status = false;
 	this.cannon_fired = false;
+	this.items &= ~IT_TANK;
+	this.items &= ~IT_GOLDSICKLE;
 
 	if(Challenge_Active(CHALLENGE_ONEHP))
 	{
@@ -3206,6 +3219,10 @@ string getcdtrack(int numb)
 		case 10: return "track010";
 		case 11: return "track011";
 	}
+
+	// TODO: we actually need a more generic way to do this...
+	if(IsHROTMap())
+		return sprintf("hrot/track%02d", numb);
 
 	return sprintf("track%02d", numb);
 }

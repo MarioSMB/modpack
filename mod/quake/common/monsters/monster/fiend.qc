@@ -40,6 +40,8 @@ void demon1_walk1(entity this)
 	{
 		if(season == SEASON_XMAS)
 			_sound(this, CH_VOICE, "demon_xmas/idle1.wav", 1, ATTN_IDLE);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "demon_hrot/idle1.wav", 1, ATTN_IDLE);
 		else
 			_sound(this, CH_VOICE, "demon/idle1.wav", 1, ATTN_IDLE);
 	}
@@ -60,6 +62,8 @@ void demon1_run1(entity this)
 	{
 		if(season == SEASON_XMAS)
 			_sound(this, CH_VOICE, "demon_xmas/idle1.wav", 1, ATTN_IDLE);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "demon_hrot/idle1.wav", 1, ATTN_IDLE);
 		else
 			_sound(this, CH_VOICE, "demon/idle1.wav", 1, ATTN_IDLE);
 	}
@@ -153,6 +157,8 @@ void demon1_pain(entity this, entity attacker, float damage, int deathtype)
 	this.pain_finished = time + 1;
 	if(season == SEASON_XMAS)
 		_sound(this, CH_VOICE, "demon_xmas/dpain1.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "demon_hrot/dpain1.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "demon/dpain1.wav", 1, ATTN_NORM);
 
@@ -180,6 +186,8 @@ void demon_die(entity this, entity inflictor, entity attacker, int deathtype)
 				ThrowGib(this, inflictor, "progs/h_demon_xmas.mdl", this.health);
 			else if(IsQBJMap())
 				ThrowGib(this, inflictor, "progs/gibs/gibhead_demon.mdl", this.health);
+			else if(IsHROTMap())
+				ThrowGib(this, inflictor, "progs/h_demon_hrot.mdl", this.health);
 			else
 				ThrowGib(this, inflictor, "progs/h_demon.mdl", this.health);
 			ThrowGib(this, inflictor, "progs/gib1.mdl", this.health);
@@ -193,6 +201,8 @@ void demon_die(entity this, entity inflictor, entity attacker, int deathtype)
 	this.solid = SOLID_NOT;
 	if(season == SEASON_XMAS)
 		_sound(this, CH_VOICE, "demon_xmas/ddeath.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(this, CH_VOICE, "demon_hrot/ddeath.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_VOICE, "demon/ddeath.wav", 1, ATTN_NORM);
 
@@ -267,6 +277,8 @@ bool DemonCheckAttack(entity this)
 		this.attack_state = AS_MISSILE;
 		if(season == SEASON_XMAS)
 			_sound(this, CH_VOICE, "demon_xmas/djump.wav", 1, ATTN_NORM);
+		else if(IsHROTMap())
+			_sound(this, CH_VOICE, "demon_hrot/djump.wav", 1, ATTN_NORM);
 		else
 			_sound(this, CH_VOICE, "demon/djump.wav", 1, ATTN_NORM);
 		return true;
@@ -290,6 +302,8 @@ void Demon_Melee(entity this, float side)
 
 	if(season == SEASON_XMAS)
 		_sound(this, CH_WEAPON_SINGLE, "demon_xmas/dhit2.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(this, CH_WEAPON_SINGLE, "demon_hrot/dhit2.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_WEAPON_SINGLE, "demon/dhit2.wav", 1, ATTN_NORM);
 	float ldmg = 10 + 5*random();
@@ -378,6 +392,21 @@ METHOD(Fiend, mr_setup, bool(Fiend this, entity actor))
 		_setmodel(actor, "progs/demon_xmas.mdl");
 		setsize(actor, this.m_mins, this.m_maxs);
 	}
+	else if(IsHROTMap())
+	{
+		precache_model("progs/demon_hrot.mdl");
+		precache_model("progs/h_demon_hrot.mdl");
+
+		precache_sound("demon_hrot/ddeath.wav");
+		precache_sound("demon_hrot/dhit2.wav");
+		precache_sound("demon_hrot/djump.wav");
+		precache_sound("demon_hrot/dpain1.wav");
+		precache_sound("demon_hrot/idle1.wav");
+		precache_sound("demon_hrot/sight2.wav");
+
+		_setmodel(actor, "progs/demon_hrot.mdl");
+		setsize(actor, this.m_mins, this.m_maxs);
+	}
 	else
 	{
 		precache_model("progs/h_demon.mdl");
@@ -420,6 +449,8 @@ METHOD(Fiend, mr_sight, bool(Fiend this, entity actor))
 
 	if(season == SEASON_XMAS)
 		_sound(actor, CH_VOICE, "demon_xmas/sight2.wav", 1, ATTN_NORM);
+	else if(IsHROTMap())
+		_sound(actor, CH_VOICE, "demon_hrot/sight2.wav", 1, ATTN_NORM);
 	else
 		_sound(actor, CH_VOICE, "demon/sight2.wav", 1, ATTN_NORM);
 

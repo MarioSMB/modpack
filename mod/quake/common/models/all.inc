@@ -183,4 +183,10 @@ MODEL(PROJECTILE_LETTER_Z,                  "progs/s_sns_z.spr");
 MODEL(PROJECTILE_MINISHARK_BULLET,          "progs/spike.mdl");
 MODEL(PROJECTILE_MEGASHARK_BULLET,          "progs/spike.mdl");
 MODEL(PROJECTILE_GOAT,                      "progs/player_goat.mdl");
+MODEL(PROJECTILE_PINE_NEEDLE,               "progs/pine_needle.mdl");
+MODEL(PROJECTILE_ORNAMENT,                  "progs/proj_ornament.mdl");
+MODEL(PROJECTILE_FESTIVE_BOMB,              "progs/festive_bomb.mdl");
+MODEL(PROJECTILE_LASER_HROT,                "progs/laser_hrot.mdl");
+MODEL(PROJECTILE_VORE_SPIKE_HROT,           "progs/v_spike_hrot.mdl");
+MODEL(PROJECTILE_GRENADE_HROT,              "progs/grenade_hrot.mdl");
 #endif
