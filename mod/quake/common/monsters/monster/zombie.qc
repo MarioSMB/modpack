@@ -465,9 +465,9 @@ void zombie_painb1(entity this)
 		case 1:
 		{
 			if(IsHROTMap())
-				_sound(this, CH_VOICE, "zombie/z_pain1.wav", 1, ATTN_NORM);
-			else
 				_sound(this, CH_VOICE, "zombie_hrot/z_pain1.wav", 1, ATTN_NORM);
+			else
+				_sound(this, CH_VOICE, "zombie/z_pain1.wav", 1, ATTN_NORM);
 			break;
 		}
 		case 2: ai_pain(this, 2); break;
