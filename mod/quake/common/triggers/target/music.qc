@@ -66,6 +66,9 @@ void target_music_use(entity this, entity actor, entity trigger)
 }
 spawnfunc(target_music)
 {
+	if((!this.noise || this.noise == "") && this.sounds)
+		strcpy(this.noise, getcdtrack(this.sounds));
+
 	this.use = target_music_use;
 	if(!this.volume)
 		this.volume = 1;

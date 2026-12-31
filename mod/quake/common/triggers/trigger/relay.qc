@@ -13,17 +13,57 @@ including entities that aren't real triggers but are named trigger_*
 ================================================================
 */
 
+const int SPAWN_RELAY_MSGONCE = 1;
+const int SPAWN_RELAY_RANDOM = 2;
+const int SPAWN_RELAY_HOLD = 4;
+
 void sound_delayed(entity on, float _chan, string _noise, float _volume, float _distance, float _delay);
+
+void trigger_relay_release(entity this)
+{
+	this.attack_finished = 0;
+	if(this.spawnflags & SPAWN_ALT_TARG)
+	{
+		SUB_UseTargets_CopperAlt(this, this.enemy, NULL, BIT(1) | BIT(2) | BIT(4));
+		SUB_UseTargets_CopperAlt(this, this.enemy, NULL, BIT(1) | BIT(2) | BIT(3));
+	}
+	else
+		SUB_UseTargets(this, this.enemy, NULL);
+
+	if(this.noise2 && this.noise2 != "")
+	{
+		if(this.delay > 0)
+			sound_delayed(this, CH_TRIGGER_SINGLE, this.noise2, 1, ATTN_NORM, this.delay);
+		else
+			_sound(this, CH_TRIGGER_SINGLE, this.noise2, 1, ATTN_NORM);
+	}
+}
+
 void trigger_relay_use(entity this, entity actor, entity trigger)
 {
 	if(this.customflags & CFL_LOCKED)
 		return;
+
+	if((this.spawnflags & SPAWN_RELAY_HOLD) && this.attack_finished > time)
+	{
+		this.attack_finished = time + this.wait;
+		this.nextthink = time + this.wait;
+		return;
+	}
 	
 	this.enemy = actor;
-	
-	SUB_UseTargets(this, actor, trigger);
 
-	if(this.spawnflags & 1)
+	if(this.spawnflags & SPAWN_RELAY_RANDOM)
+		SUB_UseTargets(this, actor, trigger);
+	else if((this.spawnflags & SPAWN_RELAY_HOLD) && (this.spawnflags & SPAWN_ALT_TARG))
+	{
+		SUB_UseTargets_CopperAlt(this, actor, trigger, BIT(2) | BIT(3) | BIT(4));
+		SUB_UseTargets_CopperAlt(this, actor, trigger, BIT(1) | BIT(3) | BIT(4));
+	}
+	else
+		SUB_UseTargets(this, actor, trigger);
+
+	if(this.spawnflags & SPAWN_RELAY_MSGONCE)
 		this.message = string_null;
 	
 	if(!this.noise || this.noise == "")
@@ -39,7 +79,17 @@ void trigger_relay_use(entity this, entity actor, entity trigger)
 	{
 		this.count -= 1;
 		if(this.count == 0)
+		{
 			delete(this);
+			return;
+		}
+	}
+
+	if(this.spawnflags & SPAWN_RELAY_HOLD)
+	{
+		this.attack_finished = time + this.wait;
+		this.nextthink = time + this.wait;
+		setthink(this, trigger_relay_release);
 	}
 }
 

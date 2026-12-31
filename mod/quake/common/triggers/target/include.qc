@@ -1,5 +1,6 @@
 #include "include.qh"
 
+#include "fade.qc"
 #include "kill.qc"
 #include "lock.qc"
 #include "move.qc"

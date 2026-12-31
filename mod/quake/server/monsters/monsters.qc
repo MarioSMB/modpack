@@ -481,7 +481,7 @@ Monster monster_randomize(entity this, Monster mon)
 		return mon; // temporary workaround for maps that are always broken in nightmare
 	if(substring(world.model, 0, 12) == "maps/dogjam_")
 		return mon; // dogs only please
-	if(IsQBJMap() || mon == MON_SWARMER || mon == MON_BLISTER || mon == MON_AMALGAM)
+	if(IsQBJMap() || IsHROTMap() || mon == MON_SWARMER || mon == MON_BLISTER || mon == MON_AMALGAM)
 		return mon; // unique monster models
 
 	if(mon.spawnflags & MON_FLAG_HIDDEN)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "fade.qh"
 #include "kill.qh"
 #include "lock.qh"
 #include "multiprint.qh"

@@ -127,6 +127,11 @@ void func_wall_touch_hacked(entity this, entity toucher)
 	delete(this);
 }
 
+void func_wall_tick(entity this, float dt)
+{
+	CSQCMODEL_AUTOUPDATE(this);
+}
+
 /*QUAKED func_wall(0 .5 .8) ?
 This is just a solid wall if not inhibitted
 */
@@ -183,6 +188,10 @@ spawnfunc(func_wall)
 		bmodel_lightstyle(this, 1);
 		this.state = STATE_BOTTOM;
 	}
+
+	CSQCMODEL_AUTOINIT(this);
+	this.tick = func_wall_tick;
+	RegisterFrameTickEntity(this);
 }
 
 void func_illusionary_think(entity this)

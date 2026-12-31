@@ -7,7 +7,13 @@ const int anim_tbaby_jump = 50; //'50 55 0'
 const int anim_tbaby_fly = 56; //'56 59 0'
 const int anim_tbaby_exp = 60; //'60 60 0'
 
-void tbaby_stand1(entity this) { set_animofs(this, anim_tbaby_walk, 1, tbaby_stand1); ai_stand(this); }
+void tbaby_stand1(entity this)
+{
+	set_animofs(this, anim_tbaby_walk, 1, tbaby_stand1);
+	ai_stand(this);
+	if(IsHROTMap() && random() < 0.025)
+		_sound(this, CH_VOICE, "blob_hrot/idle.wav", 1, ATTN_NORM);
+}
 
 void tbaby_hang1(entity this) { set_animofs(this, anim_tbaby_walk, 1, tbaby_hang1); ai_stand(this); }
 
@@ -36,7 +42,13 @@ void tbaby_walk5(entity this) { set_animofs(this, anim_tbaby_walk, 5, tbaby_walk
 void tbaby_walk4(entity this) { set_animofs(this, anim_tbaby_walk, 4, tbaby_walk5); ai_turn(this); }
 void tbaby_walk3(entity this) { set_animofs(this, anim_tbaby_walk, 3, tbaby_walk4); ai_turn(this); }
 void tbaby_walk2(entity this) { set_animofs(this, anim_tbaby_walk, 2, tbaby_walk3); ai_turn(this); }
-void tbaby_walk1(entity this) { set_animofs(this, anim_tbaby_walk, 1, tbaby_walk2); ai_turn(this); }
+void tbaby_walk1(entity this)
+{
+	set_animofs(this, anim_tbaby_walk, 1, tbaby_walk2);
+	ai_turn(this);
+	if(IsHROTMap() && random() < 0.25)
+		_sound(this, CH_VOICE, "blob_hrot/idle.wav", 1, ATTN_NORM);
+}
 
 void tbaby_run1(entity this);
 void tbaby_run25(entity this) { set_animofs(this, anim_tbaby_run, 25, tbaby_run1); ai_run(this, 2); }
@@ -63,7 +75,14 @@ void tbaby_run5(entity this) { set_animofs(this, anim_tbaby_run, 5, tbaby_run6);
 void tbaby_run4(entity this) { set_animofs(this, anim_tbaby_run, 4, tbaby_run5); ai_face(this); }
 void tbaby_run3(entity this) { set_animofs(this, anim_tbaby_run, 3, tbaby_run4); ai_face(this); }
 void tbaby_run2(entity this) { set_animofs(this, anim_tbaby_run, 2, tbaby_run3); ai_face(this); }
-void tbaby_run1(entity this) { set_animofs(this, anim_tbaby_run, 1, tbaby_run2); ai_face(this); }
+void tbaby_run1(entity this)
+{
+	set_animofs(this, anim_tbaby_run, 1, tbaby_run2);
+	ai_face(this);
+
+	if(IsHROTMap() && random() < 0.25)
+		_sound(this, CH_VOICE, "blob_hrot/idle.wav", 1, ATTN_NORM);
+}
 
 
 //============================================================================
@@ -334,6 +353,7 @@ METHOD(Spawn, mr_setup, bool(Spawn this, entity actor))
 		precache_sound("blob_hrot/hit1.wav");
 		precache_sound("blob_hrot/land1.wav");
 		precache_sound("blob_hrot/sight1.wav");
+		precache_sound("blob_hrot/idle.wav");
 
 		precache_model("progs/tarbaby_hrot.mdl");
 		_setmodel(actor, "progs/tarbaby_hrot.mdl");
@@ -394,7 +414,10 @@ METHOD(Spawn, mr_sight, bool(Spawn this, entity actor))
 {
 	TC(Spawn, this);
 
-	_sound(actor, CH_VOICE, "blob/sight1.wav", 1, ATTN_NORM);
+	if(IsHROTMap())
+		_sound(actor, CH_VOICE, "blob_hrot/sight1.wav", 1, ATTN_NORM);
+	else
+		_sound(actor, CH_VOICE, "blob/sight1.wav", 1, ATTN_NORM);
 
 	return true;
 }

@@ -26,6 +26,7 @@ STATIC_INIT(Sounds_renumber) { FOREACH(Sounds, true, it.m_id = i); }
 
 PRECACHE(Sounds) {
 #ifdef SVQC
+    precache_sound("misc/null.wav"); // always cache the null sound, it's used everywhere
     if(autocvar_sv_quake_newsounds)
         return;
 #endif

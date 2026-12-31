@@ -287,7 +287,7 @@ void knight_die(entity this, entity inflictor, entity attacker, int deathtype)
 			_sound(this, CH_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 			if(!(this.spawnflags & MON_KNIGHT_STATUE) && IsQBJMap())
 				ThrowGib(this, inflictor, "progs/gibs/gibhead_knight.mdl", this.health);
-			else if(IsHROTMap())
+			else if(!(this.spawnflags & MON_KNIGHT_STATUE) && IsHROTMap())
 				ThrowGib(this, inflictor, "progs/h_knight_hrot.mdl", this.health);
 			else
 				ThrowGib(this, inflictor, "progs/h_knight.mdl", this.health);
