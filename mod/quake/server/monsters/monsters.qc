@@ -423,6 +423,7 @@ void Monster_Appear(entity this, entity actor, entity trigger)
 		timer = this.wait + random() * this.rand;
 	setthink(this, Monster_Appear_Delayed);
 	this.nextthink = time + timer;
+	this.targetname = string_null; // prevent future activations though
 	this.use = func_null; // will be set to a normal value upon spawning
 	if((this.spawnflags & SPAWN_INSTAWAKE) && (IS_MONSTER(actor) || IS_PLAYER(actor)))
 	{
