@@ -27,6 +27,8 @@ float lerpfloat(float a, float b, float mix)
 #define TIME_START healthtime
 #define TIME_END pain_finished
 
+.entity fade_next;
+
 // targetname scanning 20 times a frame is a little rude, so we check for
 // targets up front and remember them
 void target_fade_add(entity this, entity e)
@@ -41,8 +43,8 @@ void target_fade_add(entity this, entity e)
 		fader.classname = "fader";
 		set_movetype(fader, MOVETYPE_NONE);
 		fader.enemy = e;
-		fader.chain = this.chain;
-		this.chain = fader;
+		fader.fade_next = this.fade_next;
+		this.fade_next = fader;
 	}
 	else
 	{
@@ -50,50 +52,44 @@ void target_fade_add(entity this, entity e)
 	}
 }
 
+void target_fade_addlist(entity this, string targ_field)
+{
+	if(targ_field == "" || !targ_field)
+		return;
+
+	FOREACH_ENTITY_STRING(targetname, targ_field,
+	{
+		target_fade_add(this, it);
+	});
+}
+
 void target_fade_find(entity this)
 {
 	if(this.enemy)
 		return;
-	
-	entity tf = NULL;
-	if(this.target && this.target != "") do {
-		tf = find(tf, targetname, this.target);
-		if(!tf) break;
-		target_fade_add(this, tf);
-	} while (1);
+
+	target_fade_addlist(this, this.target);
 
 	if(!(this.spawnflags & SPAWN_ALT_TARG))
 	{
-		if(this.target2 && this.target2 != "") do {
-			tf = find(tf, targetname, this.target2);
-			if(!tf) break;
-			target_fade_add(this, tf);
-		} while (1);
-		if(this.target3 && this.target3 != "") do {
-			tf = find(tf, targetname, this.target3);
-			if(!tf) break;
-			target_fade_add(this, tf);
-		} while (1);
-		if(this.target4 && this.target4 != "") do {
-			tf = find(tf, targetname, this.target4);
-			if(!tf) break;
-			target_fade_add(this, tf);
-		} while (1);
+		target_fade_addlist(this, this.target2);
+		target_fade_addlist(this, this.target3);
+		target_fade_addlist(this, this.target4);
 	}
 }
 
 void target_fade_cleanup(entity this)
 {
-	entity t = this.chain;
+	entity t = this.fade_next;
 	entity ot;
 	while(t)
 	{
 		ot = t;
-		t = t.chain;
+		t = t.fade_next;
 		delete(ot);
 	}
 	this.enemy = NULL;
-	this.chain = NULL;
+	this.fade_next = NULL;
 }
 
 void target_fade_set(entity this, float f)
@@ -104,19 +100,20 @@ void target_fade_set(entity this, float f)
 	if(f == 0)
 		f = -1;
 	entity t = this;
-	entity e;
-	while (t)
+	while(t)
 	{
-		e = t.enemy;		
+		entity e = t.enemy;
+		t = t.fade_next;
+		if(!e)
+			continue;
 		e.alpha = f;
-		if((e.style || e.switchshadstyle))
+		if(e.style || e.switchshadstyle)
 		{
 			if(e.alpha2)
 				bmodel_lightstyle(e, zeroconvert(e.alpha2));
 			else if(e.style)
 				lightstyle(e.style, light_str(f));
-		}	
-		t = t.chain;
+		}
 	}
 	
 	if(this.style)

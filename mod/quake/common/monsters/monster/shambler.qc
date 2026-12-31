@@ -287,8 +287,6 @@ void sham_magic6(entity this)
 	CastLightning(this);
 	if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsQBJMap())
 		_sound(this, CH_WEAPON_SINGLE, "shambler/shambler_sboom.wav", 1, ATTN_NORM);
-	else if(season != SEASON_XMAS && !(this.spawnflags & MON_SHAMBLER_COOKIE) && IsQBJMap())
-		_sound(this, CH_WEAPON_SINGLE, "shambler_hrot/sboom.wav", 1, ATTN_NORM);
 	else
 		_sound(this, CH_WEAPON_SINGLE, "shambler/sboom.wav", 1, ATTN_NORM);
 }
@@ -586,7 +584,6 @@ METHOD(Shambler, mr_setup, bool(Shambler this, entity actor))
 	else if(IsHROTMap())
 	{
 		precache_sound("shambler_hrot/sattck1.wav");
-		precache_sound("shambler_hrot/sboom.wav");
 		precache_sound("shambler_hrot/sdeath.wav");
 		precache_sound("shambler_hrot/shurt2.wav");
 		precache_sound("shambler_hrot/sidle.wav");
