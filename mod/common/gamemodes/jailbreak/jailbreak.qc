@@ -159,10 +159,8 @@ void SUB_ForEachTarget_Init() { ++foreachtarget_callid; }
 void JB_count_alive_players()
 {
 	total_players = 0;
-	for (int i = 1; i <= NUM_TEAMS; ++i)
-	{
-		Team_SetNumberOfAlivePlayers(Team_GetTeamFromIndex(i), 0);
-	}
+	for (int i = 1; i <= AVAILABLE_TEAMS; ++i)
+		Team_GetTeamFromIndex(i).m_num_players_alive = 0;
 	FOREACH_CLIENT(IS_PLAYER(it) && Entity_HasValidTeam(it),
 	{
 		++total_players;
@@ -170,49 +168,17 @@ void JB_count_alive_players()
 		{
 			continue;
 		}
-		entity team_ = Entity_GetTeam(it);
-		int num_alive = Team_GetNumberOfAlivePlayers(team_);
-		++num_alive;
-		Team_SetNumberOfAlivePlayers(team_, num_alive);
+		++Entity_GetTeam(it).m_num_players_alive;
 	});
 	FOREACH_CLIENT(IS_REAL_CLIENT(it),
 	{
-		STAT(REDALIVE, it) = Team_GetNumberOfAlivePlayers(Team_GetTeamFromIndex(
-			1));
-		STAT(BLUEALIVE, it) = Team_GetNumberOfAlivePlayers(
-			Team_GetTeamFromIndex(2));
-		STAT(YELLOWALIVE, it) = Team_GetNumberOfAlivePlayers(
-			Team_GetTeamFromIndex(3));
-		STAT(PINKALIVE, it) = Team_GetNumberOfAlivePlayers(
-			Team_GetTeamFromIndex(4));
+		STAT(REDALIVE, it) = Team_GetTeamFromIndex(1).m_num_players_alive;
+		STAT(BLUEALIVE, it) = Team_GetTeamFromIndex(2).m_num_players_alive;
+		STAT(YELLOWALIVE, it) = Team_GetTeamFromIndex(3).m_num_players_alive;
+		STAT(PINKALIVE, it) = Team_GetTeamFromIndex(4).m_num_players_alive;
 	});
 
 	eliminatedPlayers.SendFlags |= 1;
-}
-
-int JB_GetWinnerTeam()
-{
-	int winner_team = 0;
-	if (Team_GetNumberOfAlivePlayers(Team_GetTeamFromIndex(1)) >= 1)
-	{
-		winner_team = NUM_TEAM_1;
-	}
-	for (int i = 2; i <= NUM_TEAMS; ++i)
-	{
-		if (Team_GetNumberOfAlivePlayers(Team_GetTeamFromIndex(i)) >= 1)
-		{
-			if (winner_team != 0)
-			{
-				return 0;
-			}
-			winner_team = Team_IndexToTeam(i);
-		}
-	}
-	if (winner_team)
-	{
-		return winner_team;
-	}
-	return -1; // no player left
 }
 
 bool JB_JailIsOpen(int theteam);
@@ -246,10 +212,10 @@ bool JB_CheckWinner()
 	if(Team_GetNumberOfAliveTeams() > 1)
 		return 0;
 
-	int winner_team = JB_GetWinnerTeam();
+	int winner_team = Team_GetWinnerAliveTeam();
 
 	if(JB_JailIsOpen(winner_team))
-		return 0; // ???
+		return false; // ???
 
 	if(winner_team > 0)
 	{
@@ -299,14 +265,13 @@ bool JB_CheckTeams()
 	allowed_to_spawn = true;
 	JB_count_alive_players();
 	missing_teams_mask = 0;
-	if(Team_GetNumberOfAliveTeams() == NumTeams(jb_teams))
+	if(Team_GetNumberOfAliveTeams() == AVAILABLE_TEAMS)
 		return true;
 	if(total_players == 0)
 		return false;
-	for (int i = 1; i <= NUM_TEAMS; ++i)
+	for (int i = 1; i <= AVAILABLE_TEAMS; ++i)
 	{
-		if ((jb_teams & Team_IndexToBit(i)) &&
-			(Team_GetNumberOfAlivePlayers(Team_GetTeamFromIndex(i)) == 0))
+		if ((teamplay_bitmask & Team_IndexToBit(i)) && !Team_GetTeamFromIndex(i).m_num_players_alive)
 		{
 			missing_teams_mask |= Team_IndexToBit(i);
 		}
@@ -1351,12 +1316,6 @@ MUTATOR_HOOKFUNCTION(jb, GiveFragsForKill)
 	}
 }
 
-MUTATOR_HOOKFUNCTION(jb, TeamBalance_CheckAllowedTeams)
-{
-	M_ARGV(0, float) = jb_teams;
-	return true;
-}
-
 MUTATOR_HOOKFUNCTION(jb, AllowMobSpawning)
 {
 	entity caller = M_ARGV(0, entity);
@@ -1449,7 +1408,7 @@ void jb_DelayedInit(entity this)
 
 void jb_Initialize()
 {
-	jb_teams = autocvar_g_jailbreak_teams_override;
+	int jb_teams = autocvar_g_jailbreak_teams_override;
 	if (jb_teams < 2) jb_teams = autocvar_g_jailbreak_teams;
 	jb_teams = BITS(bound(2, jb_teams, 4));
 

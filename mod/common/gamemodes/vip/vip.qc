@@ -41,17 +41,12 @@ REGISTER_MUTATOR(vip, false)
 void VIP_count_players()
 {
 	total_players = 0;
-	for (int i = 1; i <= NUM_TEAMS; ++i)
-	{
-		Team_SetNumberOfAlivePlayers(Team_GetTeamFromIndex(i), 0);
-	}
+	for (int i = 1; i <= AVAILABLE_TEAMS; ++i)
+		Team_GetTeamFromIndex(i).m_num_players_alive = 0;
 	FOREACH_CLIENT(IS_PLAYER(it) && Entity_HasValidTeam(it),
 	{
 		++total_players;
-		entity team_ = Entity_GetTeam(it);
-		int num_alive = Team_GetNumberOfAlivePlayers(team_);
-		++num_alive;
-		Team_SetNumberOfAlivePlayers(team_, num_alive);
+		++Entity_GetTeam(it).m_num_players_alive;
 	});
 }
 
@@ -207,29 +202,28 @@ bool VIP_CheckTeams()
 	allowed_to_spawn = true;
 	VIP_count_players();
 	missing_teams_mask = 0;
-	if(vip_count[0] < rc || vip_count[1] < bc || (NumTeams(vip_teams) >= 3 && vip_count[2] < yc) || (NumTeams(vip_teams) >= 4 && vip_count[3] < pc))
+	if(vip_count[0] < rc || vip_count[1] < bc || (AVAILABLE_TEAMS >= 3 && vip_count[2] < yc) || (AVAILABLE_TEAMS >= 4 && vip_count[3] < pc))
 	{
-		if(!g_vip_soulgems || redgem_count < 1 || bluegem_count < 1 || (NumTeams(vip_teams) >= 3 && yellowgem_count < 1) || (NumTeams(vip_teams) >= 4 && pinkgem_count < 1))
+		if(!g_vip_soulgems || redgem_count < 1 || bluegem_count < 1 || (AVAILABLE_TEAMS >= 3 && yellowgem_count < 1) || (AVAILABLE_TEAMS >= 4 && pinkgem_count < 1))
 			vip_SelectVIPs();
 
 		FOREACH_CLIENT(IS_PLAYER(it),
 		{
 			if((it.team == NUM_TEAM_1 && vip_count[0] > 0) || (it.team == NUM_TEAM_2 && vip_count[1] > 0)
-				|| (NumTeams(vip_teams) >= 3 && it.team == NUM_TEAM_3 && vip_count[2] > 0) || (NumTeams(vip_teams) >= 4 && it.team == NUM_TEAM_4 && vip_count[3] > 0))
+				|| (AVAILABLE_TEAMS >= 3 && it.team == NUM_TEAM_3 && vip_count[2] > 0) || (AVAILABLE_TEAMS >= 4 && it.team == NUM_TEAM_4 && vip_count[3] > 0))
 				Send_Notification(NOTIF_ONE, it, MSG_CENTER, CENTER_VIP_MISSING_ENEMY);
 			else
 				Send_Notification(NOTIF_ONE, it, MSG_CENTER, CENTER_VIP_MISSING);
 		});
 		return false;
 	}
-	if(Team_GetNumberOfAliveTeams() == NumTeams(vip_teams))
+	if(Team_GetNumberOfAliveTeams() == AVAILABLE_TEAMS)
 		return true;
 	if(total_players == 0)
 		return false;
 	for (int i = 1; i <= NUM_TEAMS; ++i)
 	{
-		if ((vip_teams & Team_IndexToBit(i)) &&
-			(Team_GetNumberOfAlivePlayers(Team_GetTeamFromIndex(i)) == 0))
+		if ((teamplay_bitmask & Team_IndexToBit(i)) && !Team_GetTeamFromIndex(i).m_num_players_alive)
 		{
 			missing_teams_mask |= Team_IndexToBit(i);
 		}
@@ -444,12 +438,6 @@ MUTATOR_HOOKFUNCTION(vip, OnEntityPreSpawn)
 		vip_SpawnSoulGem(ent.origin, NUM_TEAM_4);
 		return true;
 	}
-}
-
-MUTATOR_HOOKFUNCTION(vip, TeamBalance_CheckAllowedTeams)
-{
-	M_ARGV(0, float) = vip_teams;
-	return true;
 }
 
 vector vip_SoulGemColormod(int theteam, bool iseffect)
@@ -683,7 +671,7 @@ void vip_ScoreRules(int teams)
 
 void vip_DelayedInit(entity this) // Do this check with a delay so we can wait for teams to be set up.
 {
-	vip_teams = 0;
+	int vip_teams = 0;
 
 	if(redgem_count > 0) 	vip_teams |= BIT(0);
 	if(bluegem_count > 0) 	vip_teams |= BIT(1);

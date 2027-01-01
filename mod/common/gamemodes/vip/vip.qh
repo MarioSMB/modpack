@@ -105,6 +105,4 @@ int vip_count[4];
 
 // score rule declarations
 const int ST_VIP_SCORE = 1;
-
-int vip_teams;
 #endif

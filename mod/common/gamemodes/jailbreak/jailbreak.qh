@@ -62,7 +62,6 @@ void JB_NonJBInit(entity this);
 .entity jb_imprisoner;
 
 bool jb_roundover;
-int jb_teams;
 
 int jb_cp_num;
 
